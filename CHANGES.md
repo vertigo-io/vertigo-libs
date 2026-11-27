@@ -10,6 +10,8 @@ more to come :)
 
 Running 4.5.1-SNAPSHOT - 2027-XX-XX
 ----------------------
+* **[Ui] Stricter update of the view context by the requests : only a form post (POST, PUT, PATCH or DELETE carrying its CTX) updates it, and only on the fields rendered as editable by the last rendered page ; the other objects bound from the requests (`@ModelAttribute`) bind only the fields allowed by a controller `@InitBinder("name")` ; `AbstractVSpringMvcController.initBinder` is final**
+
 more to come :)
 
 

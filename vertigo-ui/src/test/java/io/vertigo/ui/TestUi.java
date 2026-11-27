@@ -26,14 +26,18 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -44,8 +48,12 @@ import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
+import io.vertigo.core.node.Node;
 import io.vertigo.ui.boot.JettyBoot;
 import io.vertigo.ui.boot.JettyBootParams;
+import io.vertigo.ui.data.domain.movies.Movie;
+import io.vertigo.ui.data.services.movies.MovieServices;
+import io.vertigo.vega.webservice.model.UiObject;
 
 //@Disabled("Disabled because it requires a local Firefox installation and a local Firefox driver installation")
 public class TestUi {
@@ -183,6 +191,143 @@ public class TestUi {
 		Assertions.assertEquals(baseUrl + "/test/movie/1000", driver.getCurrentUrl());
 		assertEquals("Home", waitElement(By.xpath("/html/body//div[1]//div[3]"), 5000).getText());
 		assertTrue(driver.getPageSource().contains("Due to technical reasons your last action has been lost"));
+	}
+
+	@Test
+	public void testFormFieldIsUpdated() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = openMovieInEditMode(http);
+		final HttpResponse<String> response = http.post("/test/movie/_save", Map.of("CTX", ctx, "vContext[movie][title]", "Title updated by the form"));
+		assertTrue(response.statusCode() < 400, "status " + response.statusCode());
+		assertEquals("Title updated by the form", getMovieServices().get(1000L).getTitle());
+	}
+
+	@Test
+	public void testFormFieldIsUpdatedByAPatch() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = openMovieInEditMode(http);
+		http.patch("/test/movie/_save", Map.of("CTX", ctx, "vContext[movie][title]", "Title updated by a patch"));
+		assertEquals("Title updated by a patch", getMovieServices().get(1000L).getTitle());
+	}
+
+	@Test
+	public void testMultipleValuesFieldIsUpdated() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = openMovieInEditMode(http);
+		final HttpResponse<String> response = http.post("/test/movie/_save", List.of(
+				Map.entry("CTX", ctx),
+				Map.entry("vContext[movie][tags]", "1001"),
+				Map.entry("vContext[movie][tags]", "1002")));
+		assertTrue(response.statusCode() < 400, "status " + response.statusCode());
+		assertEquals("1001;1002", getMovieServices().get(1000L).getTags());
+	}
+
+	@Test
+	public void testFieldNotInTheFormIsNotUpdated() throws Exception {
+		final String initialRated = getMovieServices().get(1000L).getRated();
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = openMovieInEditMode(http);
+		http.post("/test/movie/_save", Map.of("CTX", ctx, "vContext[movie][rated]", "NC-17"));
+		assertEquals(initialRated, getMovieServices().get(1000L).getRated());
+	}
+
+	@Test
+	public void testGetDoesNotUpdateTheViewContext() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final HttpResponse<String> response = http.get("/test/movie/1000?" + URLEncoder.encode("vContext[movie][title]", StandardCharsets.UTF_8) + "=" + URLEncoder.encode("Title from a link", StandardCharsets.UTF_8));
+		assertEquals(403, response.statusCode());
+	}
+
+	@Test
+	public void testGetWithAnOtherParameterIsAccepted() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final HttpResponse<String> response = http.get("/test/movie/1000?prevContext=list");
+		assertEquals(200, response.statusCode());
+	}
+
+	@Test
+	public void testFormFieldOfListRowIsUpdated() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/modifiableTableDemo/").body());
+		final HttpResponse<String> response = http.post("/test/modifiableTableDemo/_saveList", Map.of("CTX", ctx, "vContext[moviesModifiable][0][title]", "Row title updated by the form"));
+		assertEquals(200, response.statusCode());
+		assertEquals("Row title updated by the form", readStoredRow(http, response, 0).getTitle());
+	}
+
+	@Test
+	public void testFieldOfListRowNotInTheFormIsNotUpdated() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/modifiableTableDemo/").body());
+		final HttpResponse<String> response = http.post("/test/modifiableTableDemo/_saveList", Map.of("CTX", ctx, "vContext[moviesModifiable][0][rated]", "NC-17"));
+		assertRowsNotUpdated(http, response, Movie::getRated);
+	}
+
+	@Test
+	public void testFormFieldOfListRowIsUpdatedAfterAValidationError() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/modifiableTableDemo/").body());
+		final HttpResponse<String> errorPage = http.post("/test/modifiableTableDemo/_saveList", Map.of("CTX", ctx, "vContext[moviesModifiable][0][title]", "Title with an error"));
+		assertEquals(422, errorPage.statusCode()); // the form is displayed again with its validation error
+		final HttpResponse<String> response = http.post("/test/modifiableTableDemo/_saveList", Map.of("CTX", ViewContextHttpTestSupport.extractCtx(errorPage.body()), "vContext[moviesModifiable][0][title]", "Title corrected"));
+		assertEquals(200, response.statusCode());
+		assertEquals("Title corrected", readStoredRow(http, response, 0).getTitle());
+	}
+
+	@Test
+	public void testFieldIsNotUpdatedAfterBackToReadMode() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/modifiableTableDemo/").body());
+		final HttpResponse<String> readPage = http.post("/test/modifiableTableDemo/_read", Map.of("CTX", ctx));
+		final HttpResponse<String> response = http.post("/test/modifiableTableDemo/_saveList", Map.of("CTX", ViewContextHttpTestSupport.extractCtx(readPage.body()), "vContext[moviesModifiable][0][title]", "NC-17"));
+		assertRowsNotUpdated(http, response, Movie::getTitle);
+	}
+
+	@Test
+	public void testObjectOutsideTheViewContextIsNotBoundByDefault() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final HttpResponse<String> response = http.get("/test/requestBindingDemo/criteria?title=Title&year=2000");
+		assertEquals(200, response.statusCode());
+		assertEquals("null/null", response.body());
+	}
+
+	@Test
+	public void testObjectOutsideTheViewContextIsBoundOnItsAllowedFields() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final HttpResponse<String> response = http.get("/test/requestBindingDemo/allowedCriteria?title=Title&year=2000");
+		assertEquals(200, response.statusCode());
+		assertEquals("Title/null", response.body());
+	}
+
+	private static String httpBaseUrl() {
+		return "http://localhost:" + port;
+	}
+
+	private static MovieServices getMovieServices() {
+		return Node.getNode().getComponentSpace().resolve(MovieServices.class);
+	}
+
+	private static String openMovieInEditMode(final ViewContextHttpTestSupport http) throws Exception {
+		final HttpResponse<String> page = http.get("/test/movie/1000");
+		final HttpResponse<String> editPage = http.post("/test/movie/_edit", Map.of("CTX", ViewContextHttpTestSupport.extractCtx(page.body())));
+		return ViewContextHttpTestSupport.extractCtx(editPage.body());
+	}
+
+	private static List<UiObject<Movie>> readStoredRows(final ViewContextHttpTestSupport http, final HttpResponse<String> response) {
+		final var storedContext = http.readStoredContext(ViewContextHttpTestSupport.extractCtx(response.body())).orElseThrow();
+		return (List<UiObject<Movie>>) storedContext.get("moviesModifiable");
+	}
+
+	private static Movie readStoredRow(final ViewContextHttpTestSupport http, final HttpResponse<String> response, final int index) {
+		return readStoredRows(http, response).get(index).getServerSideObject();
+	}
+
+	/** The request is refused, or the stored rows keep their value. */
+	private static void assertRowsNotUpdated(final ViewContextHttpTestSupport http, final HttpResponse<String> response, final Function<Movie, String> field) {
+		if (response.statusCode() != 200) {
+			assertEquals(403, response.statusCode());
+			return;
+		}
+		readStoredRows(http, response).forEach(row -> Assertions.assertNotEquals("NC-17", field.apply(row.getServerSideObject())));
 	}
 
 	@Test
@@ -327,16 +472,21 @@ public class TestUi {
 		assertEquals(fileDownloader4Tests.getHTTPStatusOfLastDownloadAttempt(), 200);
 	}
 
-	@Disabled
 	@Test
-	public void testUpload() throws InterruptedException {
-		driver.get(baseUrl + "/test/componentsDemo/");
-
-		final File file = new File(getClass().getResource("/data/insee.csv").getFile());
-		dropFile("uploadermyFilesUris", file);
-
-		assertEquals("Fichier recu : insee.csv (application/octet-stream)", waitElement(By.cssSelector("span")).getText());
-		assertEquals("Previous file : insee.csv (application/octet-stream)", waitElement(By.id("uploadFile")).getText());
+	public void testUploadedFileIsSavedWithTheForm() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/componentsDemo/").body());
+		final HttpResponse<String> upload = http.postFile("/test/commons/upload", "file", "uploaded.txt", "uploaded by the tests".getBytes(StandardCharsets.UTF_8));
+		assertEquals(200, upload.statusCode());
+		final String uploadedFile = upload.body().replace("\"", "");
+		final HttpResponse<String> response = http.post("/test/componentsDemo/_saveFilesOnly", Map.of("CTX", ctx, "vContext[myFilesUris1]", uploadedFile));
+		assertEquals(200, response.statusCode());
+		final var storedContext = http.readStoredContext(ViewContextHttpTestSupport.extractCtx(response.body())).orElseThrow();
+		final String storedFiles = storedContext.entrySet().stream() //the raw stored value, as sent by the form
+				.filter(entry -> "myFilesUris1".equals(entry.getKey()))
+				.map(entry -> entry.getValue() instanceof final String[] values ? String.join(",", values) : String.valueOf(entry.getValue()))
+				.findFirst().orElseThrow();
+		assertTrue(storedFiles.contains(uploadedFile), "stored : " + storedFiles);
 	}
 
 	@Test
@@ -359,25 +509,6 @@ public class TestUi {
 		assertTrue(waitElement(By.xpath("/html/body/table/tbody/tr[3]/td")).getText().contains("Forbidden action"));
 		assertTrue(waitElement(By.xpath("/html/body/table/tbody/tr[2]/td")).getText().contains("403"));
 
-	}
-
-	private static final String JS_SEND_FILE = """
-			var targetName = arguments[0],\
-			myFile = arguments[1];\
-			    VUiPage.$refs[targetName].addFiles(myFile.files);""";
-	private static final String JS_CREATE_FILE = """
-			var input = document.createElement('INPUT');\
-			input.type = 'file';\
-			input.onchange = function () {\
-			  setTimeout(function () { document.body.removeChild(input); }, 500);\
-			};\
-			document.body.appendChild(input);\
-			return input;""";
-
-	static void dropFile(final String targetName, final File file) {
-		final WebElement createdInput = (WebElement) ((JavascriptExecutor) driver).executeScript(JS_CREATE_FILE);
-		createdInput.sendKeys(file.getAbsolutePath());
-		((JavascriptExecutor) driver).executeScript(JS_SEND_FILE, targetName, createdInput);
 	}
 
 	private static void sendKeysJs(final By elementBy, final String keysToSend) {

@@ -132,6 +132,16 @@ public final class ViewContextUpdateSecurity implements Serializable {
 		}
 	}
 
+	/**
+	 * Forgets the updatable fields : the page rendered next registers again the fields it lets update (include-data).
+	 * Called before rendering a whole page, so only the fields of the last rendered page are accepted.
+	 */
+	public void clearUpdatableKeys() {
+		updatablesKeys.clear();
+		updatablesRows.clear();
+		allowedFields.clear();
+	}
+
 	private boolean isAllowedField(final String paramName) {
 		if (allowedFields.contains(paramName)) {
 			return true;
