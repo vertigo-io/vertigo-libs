@@ -2484,8 +2484,13 @@ function li(e, t, n, r, i, a) {
 					dense: "",
 					flat: "",
 					icon: e.$q.iconSet.uploader.clear,
+					"aria-label": e.$q.lang.vui.uploader.remove,
 					onClick: (e) => t.removeFile(n)
-				}, null, 8, ["icon", "onClick"])) : W("", !0)
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				])) : W("", !0)
 			])], 2))], 64))), 128)), (H(!0), G(Vr, null, Br(e.files, (t) => (H(), G("div", {
 				key: t.name,
 				class: "q-uploader__file relative-position q-uploader__file--uploaded"
@@ -2527,10 +2532,15 @@ function li(e, t, n, r, i, a) {
 			a.globalCanAddFiles(t.files) ? (H(), G("div", ci, [
 				V(s, {
 					icon: e.$q.iconSet.uploader.add,
+					"aria-label": e.$q.lang.vui.uploader.add,
 					flat: "",
 					dense: "",
 					onClick: t.pickFiles
-				}, null, 8, ["icon", "onClick"]),
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				]),
 				V(o, null, {
 					default: B(() => [Rr(z(e.$q.lang.vui.uploader.add), 1)]),
 					_: 1
@@ -2541,6 +2551,7 @@ function li(e, t, n, r, i, a) {
 				key: 2,
 				type: "a",
 				icon: e.$q.iconSet.uploader.clear,
+				"aria-label": e.$q.lang.vui.uploader.abort,
 				flat: "",
 				dense: "",
 				onClick: t.abort
@@ -2550,7 +2561,11 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0)
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0)
 		])) : W("", !0)]), Ur(e.$slots, "footer")]),
 		_: 2
 	}, [e.$props.simple ? {
@@ -2564,6 +2579,7 @@ function li(e, t, n, r, i, a) {
 				key: 0,
 				type: "a",
 				icon: e.$q.iconSet.uploader.clear_all,
+				"aria-label": e.$q.lang.vui.uploader.clear_all,
 				flat: "",
 				dense: "",
 				onClick: t.removeQueuedFiles
@@ -2573,7 +2589,11 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0),
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0),
 			K("div", qr, [e.$props.label === void 0 ? W("", !0) : (H(), G("div", Jr, z(e.$props.label), 1)), t.isUploading ? (H(), G("div", Yr, z(a.getGlobalSizeLabel()) + " / " + z(t.uploadProgressLabel), 1)) : (H(), G("div", Xr, z(a.getGlobalSizeLabel()), 1))]),
 			t.isUploading ? (H(), U(c, {
 				key: 1,
@@ -2584,6 +2604,7 @@ function li(e, t, n, r, i, a) {
 				type: "a",
 				href: "#",
 				icon: e.$q.iconSet.uploader.clear,
+				"aria-label": e.$q.lang.vui.uploader.abort,
 				flat: "",
 				dense: "",
 				onClick: t.abort
@@ -2593,14 +2614,23 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0),
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0),
 			a.globalCanAddFiles(t.files) && !t.readonly ? (H(), G("div", Zr, [
 				V(s, {
 					icon: e.$q.iconSet.uploader.add,
+					"aria-label": e.$q.lang.vui.uploader.add,
 					flat: "",
 					dense: "",
 					onClick: t.pickFiles
-				}, null, 8, ["icon", "onClick"]),
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				]),
 				V(o, null, {
 					default: B(() => [Rr(z(e.$q.lang.vui.uploader.add), 1)]),
 					_: 1
