@@ -18,6 +18,7 @@
 package io.vertigo.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -298,6 +299,16 @@ public class TestUi {
 		final HttpResponse<String> response = http.get("/test/requestBindingDemo/allowedCriteria?title=Title&year=2000");
 		assertEquals(200, response.statusCode());
 		assertEquals("Title/null", response.body());
+	}
+
+	@Test
+	public void testSessionIsKeptByACookieOnly() throws Exception {
+		// the first page of a session : its urls are written before the browser sends the session cookie
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final HttpResponse<String> response = http.get("/test/fileUploadDemo/");
+		assertEquals(200, response.statusCode());
+		assertTrue(response.headers().allValues("Set-Cookie").stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")), "no session cookie");
+		assertFalse(response.body().contains(";jsessionid="), "the session is written in the urls of the page");
 	}
 
 	private static String httpBaseUrl() {

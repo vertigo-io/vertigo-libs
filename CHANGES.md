@@ -13,6 +13,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-451)
 
 * **[Ui] Stricter update of the view context by the requests : only a form post (POST, PUT, PATCH or DELETE carrying its CTX) updates it, and only on the fields rendered as editable by the last rendered page ; the other objects bound from the requests (`@ModelAttribute`) bind only the fields allowed by a controller `@InitBinder("name")` ; `AbstractVSpringMvcController.initBinder` is final**
+* **[Ui] The session of a user is kept by a cookie only : its identifier is no longer written in the urls of the pages (`;jsessionid=`), a browser refusing cookies no longer keeps a session**
 
 more to come :)
 
