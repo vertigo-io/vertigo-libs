@@ -18,6 +18,7 @@
 package io.vertigo.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -29,6 +30,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -487,6 +489,81 @@ public class TestUi {
 				.map(entry -> entry.getValue() instanceof final String[] values ? String.join(",", values) : String.valueOf(entry.getValue()))
 				.findFirst().orElseThrow();
 		assertTrue(storedFiles.contains(uploadedFile), "stored : " + storedFiles);
+	}
+
+	@Test
+	public void testUploadedFileIsSavedInAnObjectField() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/fileUploadDemo/").body());
+		final String uploadedFile = uploadFile(http, "main-picture.txt");
+		final HttpResponse<String> response = http.post("/test/fileUploadDemo/_save", Map.of("CTX", ctx, "vContext[movie][mainPicture]", uploadedFile));
+		assertEquals(200, response.statusCode(), response.body());
+		assertNotNull(readStoredMovie(http, response).getMainPicture(), "the uploaded file is not saved");
+	}
+
+	@Test
+	public void testFileOfAnObjectFieldIsKeptWhenSavedAgain() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/fileUploadDemo/").body());
+		final String uploadedFile = uploadFile(http, "kept-picture.txt");
+		final HttpResponse<String> firstSave = http.post("/test/fileUploadDemo/_save", Map.of("CTX", ctx, "vContext[movie][mainPicture]", uploadedFile));
+		final var saved = readStoredMovie(http, firstSave).getMainPicture();
+		final HttpResponse<String> secondSave = http.post("/test/fileUploadDemo/_save",
+				Map.of("CTX", ViewContextHttpTestSupport.extractCtx(firstSave.body()), "vContext[movie][mainPicture]", uploadedFile));
+		assertEquals(200, secondSave.statusCode(), secondSave.body());
+		assertEquals(saved, readStoredMovie(http, secondSave).getMainPicture());
+	}
+
+	@Test
+	public void testUploadedFilesAreSavedInAListField() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/fileUploadDemo/").body());
+		final String firstFile = uploadFile(http, "picture-1.txt");
+		final String secondFile = uploadFile(http, "picture-2.txt");
+		final HttpResponse<String> response = http.post("/test/fileUploadDemo/_save", List.of(
+				Map.entry("CTX", ctx),
+				Map.entry("vContext[movie][pictures]", firstFile),
+				Map.entry("vContext[movie][pictures]", secondFile)));
+		assertEquals(200, response.statusCode(), response.body());
+		assertEquals(2, readStoredMovie(http, response).getPictures().size());
+	}
+
+	@Test
+	public void testPublishedFilesOfAnObjectAreKeptWhenPostedBack() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String page = http.get("/test/fileUploadDemo/").body();
+		final List<String> pictures = ViewContextHttpTestSupport.extractFileReferences(page, "\"movie\"", "\"pictures\"");
+		assertEquals(3, pictures.size(), "files of the page");
+		final List<Map.Entry<String, String>> params = new ArrayList<>();
+		params.add(Map.entry("CTX", ViewContextHttpTestSupport.extractCtx(page)));
+		pictures.forEach(picture -> params.add(Map.entry("vContext[movie][pictures]", picture)));
+		final HttpResponse<String> response = http.post("/test/fileUploadDemo/_save", params);
+		assertEquals(200, response.statusCode(), response.body());
+		assertEquals(3, readStoredMovie(http, response).getPictures().size());
+	}
+
+	@Test
+	public void testPublishedFilesOfAContextKeyAreKeptWhenPostedBack() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String page = http.get("/test/componentsDemo/").body();
+		final List<String> files = ViewContextHttpTestSupport.extractFileReferences(page, "\"myFilesUris1\"");
+		assertEquals(2, files.size(), "files of the page");
+		final List<Map.Entry<String, String>> params = new ArrayList<>();
+		params.add(Map.entry("CTX", ViewContextHttpTestSupport.extractCtx(page)));
+		files.forEach(file -> params.add(Map.entry("vContext[myFilesUris1]", file)));
+		final HttpResponse<String> response = http.post("/test/componentsDemo/_saveFilesOnly", params);
+		assertEquals(200, response.statusCode(), response.body());
+	}
+
+	private static String uploadFile(final ViewContextHttpTestSupport http, final String fileName) throws Exception {
+		final HttpResponse<String> upload = http.postFile("/test/commons/upload", "file", fileName, "uploaded by the tests".getBytes(StandardCharsets.UTF_8));
+		assertEquals(200, upload.statusCode());
+		return upload.body().replace("\"", "");
+	}
+
+	private static Movie readStoredMovie(final ViewContextHttpTestSupport http, final HttpResponse<String> response) {
+		final var storedContext = http.readStoredContext(ViewContextHttpTestSupport.extractCtx(response.body())).orElseThrow();
+		return ((UiObject<Movie>) storedContext.get("movie")).getServerSideObject();
 	}
 
 	@Test

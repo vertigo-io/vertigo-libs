@@ -25,6 +25,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -99,6 +100,27 @@ final class ViewContextHttpTestSupport {
 		return httpClient.send(HttpRequest.newBuilder(URI.create(baseUrl + path))
 				.header("Content-Type", "multipart/form-data; boundary=" + boundary)
 				.POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	/**
+	 * @param html the page
+	 * @param path the json keys to follow in the page data (an object, then its field), the last one being a list of files
+	 * @return the protected references of the files of this list, as the page received them
+	 */
+	static List<String> extractFileReferences(final String html, final String... path) {
+		int index = 0;
+		for (final String key : path) {
+			index = html.indexOf(key + ":", index);
+			Assertions.assertTrue(index >= 0, "no " + key + " in the page");
+		}
+		final int start = html.indexOf('[', index);
+		final int end = html.indexOf(']', start);
+		final var matcher = Pattern.compile("\"([^\"]+)\"").matcher(html.substring(start, end));
+		final List<String> references = new ArrayList<>();
+		while (matcher.find()) {
+			references.add(matcher.group(1));
+		}
+		return references;
 	}
 
 	static String extractCtx(final String html) {
