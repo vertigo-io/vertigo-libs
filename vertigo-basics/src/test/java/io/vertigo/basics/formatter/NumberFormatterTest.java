@@ -90,6 +90,13 @@ public class NumberFormatterTest {
 		Assertions.assertEquals(3.14D, formatterNumber.stringToValue("3,14", BasicType.Double));
 		Assertions.assertEquals(.14D, formatterNumber.stringToValue("0.14", BasicType.Double));
 		Assertions.assertEquals("3,14", formatterNumber.valueToString(3.14D, BasicType.Double));
+		//no exponent
+		Assertions.assertThrows(FormatterException.class, () -> formatterNumber.stringToValue("3E2", BasicType.BigDecimal));
+		Assertions.assertThrows(FormatterException.class, () -> formatterNumber.stringToValue("3e2", BasicType.Double));
+		//at most 38 digits
+		Assertions.assertEquals(new BigDecimal("12345678901234567890.123456789012345678"), formatterNumber.stringToValue("12 345 678 901 234 567 890,123456789012345678", BasicType.BigDecimal));
+		Assertions.assertThrows(FormatterException.class, () -> formatterNumber.stringToValue("1".repeat(39), BasicType.BigDecimal));
+		Assertions.assertThrows(FormatterException.class, () -> formatterNumber.stringToValue("0," + "1".repeat(39), BasicType.Double));
 	}
 
 	/**

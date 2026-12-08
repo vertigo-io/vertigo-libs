@@ -47,6 +47,11 @@ import io.vertigo.datamodel.smarttype.definitions.FormatterException;
 public class FormatterNumber implements Formatter {
 	private static final char NON_BREAKING_SPACE = (char) 160;
 	/**
+	 * Max digits of a number : 38 is the max precision of the sql numbers (Oracle NUMBER, SQL Server DECIMAL), a long has 19.
+	 * A BigDecimal is used for exact decimals (no rounding as a double), not for unbounded numbers : its parsing cost grows with its digits.
+	 */
+	private static final int MAX_DIGITS = 38;
+	/**
 	 * Format d'affichage des nombres.
 	 */
 	private String pattern;
@@ -127,6 +132,7 @@ public class FormatterNumber implements Formatter {
 			 * Cela pour utiliser le Number.valueOf plutot que le parse de NumberFormat.
 			 */
 			sValue = cleanStringNumber(sValue, decimalFormatSymbols);
+			checkDigits(sValue);
 			switch (dataType) {
 				case BigDecimal:
 					return new BigDecimal(sValue);
@@ -143,6 +149,18 @@ public class FormatterNumber implements Formatter {
 			// cas des erreurs sur les formats de nombre
 			throw (FormatterException) new FormatterException(Resources.DYNAMOX_NUMBER_NOT_FORMATTED)
 					.initCause(e);
+		}
+	}
+
+	private static void checkDigits(final String sValue) {
+		int digits = 0;
+		for (int i = 0; i < sValue.length(); i++) {
+			final char c = sValue.charAt(i);
+			if (c == 'e' || c == 'E') {
+				throw new NumberFormatException("Exponent not supported");
+			} else if (Character.isDigit(c) && ++digits > MAX_DIGITS) {
+				throw new NumberFormatException("Too many digits (max " + MAX_DIGITS + ")");
+			}
 		}
 	}
 

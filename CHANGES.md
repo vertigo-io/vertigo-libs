@@ -21,6 +21,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[DataFactory] A user criteria of a search is read with a white list of the ElasticSearch syntax (words, phrases, groups, signs, `AND`, `OR`, `NOT`), anything else is searched as a text ; its text is always in a block of its field (`ALL:(Test)`) ; it holds at most 5000 characters, beyond the search is refused (`DATAFACTORY_SEARCH_QUERY_TOO_LONG`)**
 * **[DataFactory] A `field:value` typed by the user is a filter added to the query pattern (`+(pattern) +field:(value)`) on an allowed field only, else a text : the fields of the index for ElasticSearch, restricted by the new param `userRestrictionFields` of `RestClientESSearchServicesPlugin` ; add `ListFilterBuilder.withAllowedFields`**
 * [DataFactory] Fix the query patterns with several fields (`[F1,F2]:#query#`) : each field gets the phrases, wildcards and operators of the user, the clauses before the fields and the suffix of each field are kept ; fix the user criteria in a bound of a range (`YEAR:[2000 TO #query#]`, a range by word), in a quoted pattern (`F:"#query#"`, a phrase) and in quoted terms (`F:#"query"#`)
+* **[Basics] `FormatterNumber` refuses a number written with an exponent (`3E2`) or with more than 38 digits ; `ConstraintBigDecimal` checks the digits before the decimal point of a very large number**
 
 more to come :)
 

@@ -186,6 +186,10 @@ public final class ConstraintTest {
 		bd = new BigDecimal("123.234");
 		testBDFalse(bd);
 		testBDFalse(bd.negate());
+
+		bd = new BigDecimal("1E+2147483647");
+		testBDFalse(bd);
+		testBDFalse(bd.negate());
 	}
 
 	/**
