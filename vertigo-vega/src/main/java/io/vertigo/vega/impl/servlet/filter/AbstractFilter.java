@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.Node;
 import io.vertigo.core.param.ParamEnvUtil;
 import io.vertigo.core.param.ParamManager;
@@ -36,6 +37,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author npiedeloup
@@ -50,6 +52,9 @@ public abstract class AbstractFilter implements Filter {
 	/** Filter parameter name for exclude some url. */
 	protected static final String EXCLUDE_PATTERN_PARAM_NAME = "url-exclude-pattern";
 	protected static final String INCLUDE_PATTERN_PARAM_NAME = "url-include-pattern";
+
+	/** Error message of an url with a '.' or '..' path segment. */
+	private static final String DOT_SEGMENT_ERROR = "Invalid url : the path segments '.' and '..' are not allowed";
 
 	protected static final Set<String> DEFAULT_RESERVED_PARAM_NAME = new HashSet<>(Arrays.asList(EXCLUDE_PATTERN_PARAM_NAME, INCLUDE_PATTERN_PARAM_NAME));
 
@@ -70,6 +75,9 @@ public abstract class AbstractFilter implements Filter {
 	/** {@inheritDoc} */
 	@Override
 	public final void doFilter(final ServletRequest req, final ServletResponse res, final FilterChain chain) throws IOException, ServletException {
+		if (req instanceof final HttpServletRequest httpRequest && refuseDotSegment(httpRequest, (HttpServletResponse) res)) {
+			return;
+		}
 		if (patternIncludeOpt.isPresent() && !isUrlMatch(req, patternIncludeOpt) || isUrlMatch(req, patternExcludeOpt)) {
 			chain.doFilter(req, res);
 			return;
@@ -102,28 +110,83 @@ public abstract class AbstractFilter implements Filter {
 	 */
 	protected static final boolean isUrlMatch(final ServletRequest req, final Optional<Pattern> pattern) {
 		if (pattern.isPresent() && req instanceof final HttpServletRequest httpRequest) {
-			return isUrlMatch(httpRequest.getContextPath(), httpRequest.getRequestURI(), pattern.get());
+			return isUrlMatch(getPathInApplication(httpRequest), pattern.get());
 		}
 		return false;
 	}
 
 	/**
-	 * Test si l'url (hors domain et context) correspond au pattern.
+	 * A request with a '.' or '..' path segment is refused : the error 400 is sent.
 	 *
-	 * @param context Context de la webapp
-	 * @param requestUri uri complete de la request
-	 * @param pattern Pattern de test
-	 * @return si l'url match le pattern, ou false si pas de pattern ou si pas httprequest.
+	 * @param request the request
+	 * @param response the response
+	 * @return if the request is refused
+	 * @throws IOException if the error can't be sent
 	 */
-	protected static final boolean isUrlMatch(final String context, final String requestUri, final Pattern pattern) {
-		String url = requestUri;
-		if (requestUri.indexOf(context) >= 0) {
-			url = requestUri.substring(requestUri.indexOf(context) + context.length());
+	public static final boolean refuseDotSegment(final HttpServletRequest request, final HttpServletResponse response) throws IOException {
+		if (hasDotSegment(request.getRequestURI())) {
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST, DOT_SEGMENT_ERROR);
+			return true;
 		}
-		if (url.contains(";")) { //pour les ;jsessionid qui ne doivent pas etre pris en compte par les patterns
-			url = url.substring(0, url.indexOf(';'));
+		return false;
+	}
+
+	/**
+	 * A '.' or '..' path segment (even encoded as %2e, or followed by ;params) : a browser never sends it, it is refused.
+	 *
+	 * @param requestUri the raw request uri
+	 * @return if the uri has a '.' or '..' path segment
+	 */
+	static boolean hasDotSegment(final String requestUri) {
+		Assertion.check().isNotNull(requestUri);
+		//---
+		int segmentStart = 0;
+		for (int i = 0; i <= requestUri.length(); i++) {
+			if (i == requestUri.length() || requestUri.charAt(i) == '/') {
+				if (isDotSegment(requestUri, segmentStart, i)) {
+					return true;
+				}
+				segmentStart = i + 1;
+			}
 		}
-		final Matcher matcher = pattern.matcher(url);
+		return false;
+	}
+
+	private static boolean isDotSegment(final String uri, final int start, final int end) {
+		int dots = 0;
+		int i = start;
+		while (i < end && uri.charAt(i) != ';') {
+			if (uri.charAt(i) == '.') {
+				i++;
+			} else if (uri.startsWith("%2e", i) || uri.startsWith("%2E", i)) {
+				i += 3;
+			} else {
+				return false;
+			}
+			dots++;
+		}
+		return dots == 1 || dots == 2;
+	}
+
+	/**
+	 * @param httpRequest Request
+	 * @return the path of the request in the application (without context), as resolved by the servlet container :
+	 * decoded, normalized, without path parameters (as ;jsessionid)
+	 */
+	public static final String getPathInApplication(final HttpServletRequest httpRequest) {
+		final String pathInfo = httpRequest.getPathInfo();
+		return pathInfo == null ? httpRequest.getServletPath() : httpRequest.getServletPath() + pathInfo;
+	}
+
+	/**
+	 * Test si le chemin de la request dans l'application correspond au pattern.
+	 *
+	 * @param path chemin de la request dans l'application (hors domain et context)
+	 * @param pattern Pattern de test
+	 * @return si le chemin match le pattern
+	 */
+	protected static final boolean isUrlMatch(final String path, final Pattern pattern) {
+		final Matcher matcher = pattern.matcher(path);
 		return matcher.matches();
 	}
 

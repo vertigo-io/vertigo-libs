@@ -24,6 +24,7 @@ import javax.inject.Inject;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import io.vertigo.core.util.InjectorUtil;
+import io.vertigo.vega.impl.servlet.filter.AbstractFilter;
 import io.vertigo.vega.ratelimiting.RateLimitingManager;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,20 +45,15 @@ public final class RateLimitingHandlerInterceptor implements HandlerInterceptor 
 		this.urlPrefixes = urlPrefixes;
 	}
 
-	protected static String getRequestUrl(final String context, final String requestUri) {
-		String url = requestUri.substring(requestUri.indexOf(context) + context.length());
-		if (url.contains(";")) { //pour les ;jsessionid qui ne doivent pas etre pris en compte par les patterns
-			url = url.substring(0, url.indexOf(';'));
-		}
-		return url;
-	}
-
 	@Override
 	public boolean preHandle(final HttpServletRequest request, final HttpServletResponse response, final Object handler) throws Exception {
 		if (!rateLimitingManager.isActive()) { //fast bypass
 			return true;
 		}
-		final String requestUrl = getRequestUrl(request.getContextPath(), request.getRequestURI());
+		if (AbstractFilter.refuseDotSegment(request, response)) {
+			return false;
+		}
+		final String requestUrl = AbstractFilter.getPathInApplication(request);
 		boolean requestRateLimited = false;
 		for (final String urlPrefix : urlPrefixes) {
 			if (requestUrl.startsWith(urlPrefix)) {
