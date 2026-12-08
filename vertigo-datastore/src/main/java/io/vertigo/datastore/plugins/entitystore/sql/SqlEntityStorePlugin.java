@@ -277,7 +277,9 @@ public final class SqlEntityStorePlugin implements EntityStorePlugin {
 		Assertion.check()
 				.isNotNull(dataDefinition)
 				.isNotNull(criteria)
-				.isNotNull(dtListState);
+				.isNotNull(dtListState)
+				.when(dtListState.getSortFieldName().isPresent(), () -> Assertion.check()
+						.isTrue(dataDefinition.contains(dtListState.getSortFieldName().get()), "Sort field must be a field of {0}", dataDefinition.getName()));
 		//---
 		final var entityName = getEntityName(dataDefinition);
 		final var tableName = StringUtil.camelToConstCase(entityName);

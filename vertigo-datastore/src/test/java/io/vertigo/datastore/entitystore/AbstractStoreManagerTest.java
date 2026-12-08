@@ -283,6 +283,14 @@ public abstract class AbstractStoreManagerTest {
 	}
 
 	@Test
+	public void testSelectCarDtListStateSortOnUnknownField() {
+		try (var tx = transactionManager.createCurrentTransaction()) {
+			Assertions.assertThrows(IllegalStateException.class,
+					() -> entityStoreManager.find(dataDefinitionCar, Criterions.alwaysTrue(), DtListState.of(3, 0, "unknownField", false)));
+		}
+	}
+
+	@Test
 	public void testSelectCarAndTestMasterDataEnum() {
 		try (var tx = transactionManager.createCurrentTransaction()) {
 			final DtList<Car> dtcEssence = entityStoreManager.find(

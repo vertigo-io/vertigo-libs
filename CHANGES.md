@@ -16,6 +16,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Ui] The session of a user is kept by a cookie only : its identifier is no longer written in the urls of the pages (`;jsessionid=`), a browser refusing cookies no longer keeps a session**
 * [Ui] Accessibility of the uploader of `vu:fileupload` : its buttons are named (add files, cancel all, cancel the upload, remove a failed file), they only had a tooltip
 * **[Vega] The url patterns of the filters and of the rate limiting are tested on the path of the request resolved by the servlet container, an url with a `.` or `..` path segment is refused (400) ; `AbstractFilter.isUrlMatch(String, String, Pattern)` is removed, add `AbstractFilter.getPathInApplication(request)`**
+* **[DataStore] The sort field of a criteria query on a sql store must be a field of the entity**
 
 more to come :)
 
