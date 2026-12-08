@@ -235,6 +235,41 @@ public class TestUi {
 	}
 
 	@Test
+	public void testSessionIdRenewedAtTheLogin() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/sessionLogin/").body());
+		final String anonymousSessionId = http.sessionId();
+
+		final HttpResponse<String> response = http.post("/test/sessionLogin/_login", Map.of("CTX", ctx));
+		assertTrue(response.statusCode() < 400, "status " + response.statusCode());
+		//the redirect answering the login gives the new session id, with the session content
+		final var loginResponse = response.previousResponse().orElseThrow();
+		assertTrue(loginResponse.headers().allValues("set-cookie").stream().anyMatch(cookie -> cookie.startsWith("JSESSIONID=")), "no new session id in the login response");
+		final String loggedSessionId = http.sessionId();
+		Assertions.assertNotEquals(anonymousSessionId, loggedSessionId);
+
+		assertEquals("true", http.get("/test/sessionLogin/_status").body());
+		//the previous session id is not authenticated
+		assertEquals("false", http.getWithSessionId("/test/sessionLogin/_status", anonymousSessionId).body());
+	}
+
+	@Test
+	public void testViewContextOfThePageRenderedByTheLogin() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/sessionLogin/").body());
+		final String anonymousSessionId = http.sessionId();
+
+		final HttpResponse<String> loginResponse = http.post("/test/sessionLogin/_loginAndStay", Map.of("CTX", ctx));
+		assertTrue(loginResponse.statusCode() < 400, "status " + loginResponse.statusCode());
+		Assertions.assertNotEquals(anonymousSessionId, http.sessionId());
+
+		//the page rendered by the login keeps its context
+		final HttpResponse<String> nextResponse = http.post("/test/sessionLogin/_next", Map.of("CTX", ViewContextHttpTestSupport.extractCtx(loginResponse.body())));
+		assertTrue(nextResponse.statusCode() < 400, "status " + nextResponse.statusCode());
+		assertTrue(nextResponse.body().contains("next after logged"), "context lost");
+	}
+
+	@Test
 	public void testGetDoesNotUpdateTheViewContext() throws Exception {
 		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
 		final HttpResponse<String> response = http.get("/test/movie/1000?" + URLEncoder.encode("vContext[movie][title]", StandardCharsets.UTF_8) + "=" + URLEncoder.encode("Title from a link", StandardCharsets.UTF_8));

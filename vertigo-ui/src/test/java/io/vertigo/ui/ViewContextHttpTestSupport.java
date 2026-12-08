@@ -63,6 +63,21 @@ final class ViewContextHttpTestSupport {
 		return httpClient.send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET().build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	/** @return the id of the http session of this client (its session cookie) */
+	String sessionId() {
+		return cookieManager.getCookieStore().getCookies().stream()
+				.filter(cookie -> "JSESSIONID".equals(cookie.getName()))
+				.map(HttpCookie::getValue)
+				.findFirst()
+				.orElseThrow();
+	}
+
+	/** Sends a GET with the given session id, from another client (no cookie of this one). */
+	HttpResponse<String> getWithSessionId(final String path, final String sessionId) throws Exception {
+		return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(baseUrl + path)).header("Cookie", "JSESSIONID=" + sessionId).GET().build(),
+				HttpResponse.BodyHandlers.ofString());
+	}
+
 	/** Sends a PATCH with its parameters in the query string (the servlet container reads a form body only for a POST). */
 	HttpResponse<String> patch(final String path, final Map<String, String> params) throws Exception {
 		final String query = params.entrySet().stream()

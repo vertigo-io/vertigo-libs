@@ -37,6 +37,7 @@ import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,24 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testLogin() {
 		assertStatusCode(HttpStatus.SC_NO_CONTENT, "/test/login");
+	}
+
+	@Test
+	public void testSessionIdRenewedAfterLogin() {
+		final SessionFilter sessionFilter = new SessionFilter();
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_OK).when().get("/test/downloadFileContentType?id=1");
+		final String anonymousSessionId = sessionFilter.getSessionId();
+		Assertions.assertNotNull(anonymousSessionId);
+		//the login renews the session id
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_NO_CONTENT).when().get("/test/login");
+		final String loginSessionId = sessionFilter.getSessionId();
+		Assertions.assertNotEquals(anonymousSessionId, loginSessionId);
+		//the previous session id is not authenticated
+		RestAssured.given().sessionId(anonymousSessionId).expect().statusCode(HttpStatus.SC_UNAUTHORIZED).when().get("/test/authentifiedTest");
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_OK).when().get("/test/authentifiedTest");
+		//only once
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_NO_CONTENT).when().get("/test/login");
+		Assertions.assertEquals(loginSessionId, sessionFilter.getSessionId());
 	}
 
 	@Test

@@ -69,11 +69,17 @@ public final class SessionWebServiceHandlerPlugin implements WebServiceHandlerPl
 	public Object handle(final HttpServletRequest request, final HttpServletResponse response, final WebServiceCallContext routeContext, final HandlerChain chain) throws SessionException {
 		final HttpSession session = request.getSession(true); //obtain session (create if needed)
 		final UserSession user = obtainUserSession(session);
+		final boolean authenticatedBefore = user.isAuthenticated();
 		try {
 			// Bind userSession to SecurityManager
 			securityManager.startCurrentUserSession(user);
 
-			return chain.handle(request, response, routeContext);
+			final Object result = chain.handle(request, response, routeContext);
+			if (!authenticatedBefore && user.isAuthenticated() && !response.isCommitted()) {
+				//this web service did the login, its result is not sent yet : renews the session id, its content is kept
+				request.changeSessionId();
+			}
+			return result;
 		} catch (final VSecurityException e) {
 			if (session.isNew()) {
 				//If a new session is badly use, we invalid it (light protection against DDOS)

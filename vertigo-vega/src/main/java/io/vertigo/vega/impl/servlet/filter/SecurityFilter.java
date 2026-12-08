@@ -19,9 +19,13 @@ package io.vertigo.vega.impl.servlet.filter;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import javax.inject.Inject;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import io.vertigo.account.security.UserSession;
 import io.vertigo.account.security.VSecurityManager;
@@ -50,6 +54,8 @@ public final class SecurityFilter extends AbstractFilter {
 
 	private static final String NO_AUTHENTIFICATION_PATTERN_PARAM_NAME = "url-no-authentification";
 
+	private static final Logger LOG = LogManager.getLogger(SecurityFilter.class);
+
 	/**
 	 * Le gestionnaire de sécurité
 	 */
@@ -60,6 +66,8 @@ public final class SecurityFilter extends AbstractFilter {
 	private Optional<WebAuthenticationManager> webAuthenticationManagerOpt;
 
 	private Optional<Pattern> noAuthentificationPattern;
+
+	private final AtomicBoolean sessionIdNotRenewedLogged = new AtomicBoolean();
 
 	/** {@inheritDoc} */
 	@Override
@@ -79,6 +87,8 @@ public final class SecurityFilter extends AbstractFilter {
 		final boolean hasSession = httpRequest.getSession(false) != null;
 		// On récupère la session de l'utilisateur
 		final var user = obtainUserSession(httpRequest);
+		final boolean authenticatedBefore = user.isAuthenticated();
+		String sessionIdBefore = null;
 
 		try {
 			// on place la session en ThreadLocal
@@ -86,6 +96,7 @@ public final class SecurityFilter extends AbstractFilter {
 
 			// Persistance de UserSession dans la session HTTP.
 			bindUser(httpRequest, user);
+			sessionIdBefore = httpRequest.getSession().getId();
 
 			// Rien de plus à faire si la page ne nécessite pas d'authentification
 			if (!needsAuthentification) {
@@ -123,6 +134,21 @@ public final class SecurityFilter extends AbstractFilter {
 		} finally {
 			// On retire le user du ThreadLocal (il est déjà en session)
 			securityManager.stopCurrentUserSession();
+			checkSessionIdRenewedAtLogin(httpRequest, user, authenticatedBefore, sessionIdBefore);
+		}
+	}
+
+	/**
+	 * A request doing the login of the user must renew the session id : the project calls
+	 * request.changeSessionId() at the login, before the response (the session and its content are kept).
+	 */
+	private void checkSessionIdRenewedAtLogin(final HttpServletRequest request, final UserSession user, final boolean authenticatedBefore, final String sessionIdBefore) {
+		if (!authenticatedBefore && user.isAuthenticated()) {
+			final var session = request.getSession(false);
+			if (session != null && session.getId().equals(sessionIdBefore) && !sessionIdNotRenewedLogged.getAndSet(true)) {
+				LOG.warn("The session id was not renewed at the login of the user : call request.changeSessionId() at the login, before the response "
+						+ "(OWASP Session Management Cheat Sheet : renew the session ID after any privilege level change)");
+			}
 		}
 	}
 
