@@ -57,6 +57,12 @@
 				"etaCd<PUB"				
 			]
 		},{
+			"__comment": "Tests uniquement",
+			"name": "test2LTFirst", "label" : "Test Enum",
+			"rules": [
+				"etaCd<CRE"
+			]
+		},{
             "__comment": "Tests uniquement",
             "name": "test2LTE", "label" : "Test Enum",
             "rules": [

@@ -574,7 +574,7 @@ public final class VSecurityManagerTest {
 			Assertions.assertEquals("(+amount:<=100.0) (+utiIdOwner:1000)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.read));
 			Assertions.assertEquals("(amount:<=100.0 utiIdOwner:1000)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.read2));
 			Assertions.assertEquals("((+amount:<=100.0 -utiIdOwner:1000) (+amount:>100.0 +utiIdOwner:1000))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.read3));
-			Assertions.assertEquals("", authorizationManager.getSearchSecurity(Record.class, RecordOperations.readHp));
+			Assertions.assertEquals("_exists_:always_false", authorizationManager.getSearchSecurity(Record.class, RecordOperations.readHp));
 			Assertions.assertEquals("(+utiIdOwner:1000 +etaCd:('CRE' 'VAL' 'PUB' 'NOT' 'REA')) (+typId:10 +amount:>0 +amount:<=100.0 +etaCd:('CRE' 'VAL' 'PUB' 'NOT' 'REA'))",
 					authorizationManager.getSearchSecurity(Record.class, RecordOperations.write));
 			Assertions.assertEquals("(+typId:10 +amount:<=100.0)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.create));
@@ -596,7 +596,7 @@ public final class VSecurityManagerTest {
 
 			final boolean canReadNotify = authorizationManager.hasAuthorization(RecordAuthorizations.AtzRecord$notify);
 			Assertions.assertFalse(canReadNotify);
-			Assertions.assertEquals("", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
+			Assertions.assertEquals("_exists_:always_false", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
 		} finally {
 			securityManager.stopCurrentUserSession();
 		}
@@ -699,7 +699,23 @@ public final class VSecurityManagerTest {
 
 			final boolean canReadNotify = authorizationManager.hasAuthorization(RecordAuthorizations.AtzRecord$notify);
 			Assertions.assertFalse(canReadNotify);
-			Assertions.assertEquals("", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
+			Assertions.assertEquals("_exists_:always_false", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
+		} finally {
+			securityManager.stopCurrentUserSession();
+		}
+	}
+
+	@Test
+	public void testSecurityEnumBeforeFirstValue() {
+		final UserSession userSession = securityManager.<TestUserSession>createUserSession();
+		try {
+			securityManager.startCurrentUserSession(userSession);
+			authorizationManager.obtainUserAuthorizations()
+					.addAuthorization(getAuthorization(RecordAuthorizations.AtzRecord$test2LTFirst));
+
+			//etaCd<CRE : no value before the first one
+			Assertions.assertEquals("(+_exists_:always_false)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2LTFirst));
+			Assertions.assertEquals("false", authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2LTFirst).toString());
 		} finally {
 			securityManager.stopCurrentUserSession();
 		}
@@ -819,7 +835,7 @@ public final class VSecurityManagerTest {
 
 			final boolean canReadNotify = authorizationManager.hasAuthorization(RecordAuthorizations.AtzRecord$notify);
 			Assertions.assertFalse(canReadNotify);
-			Assertions.assertEquals("", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
+			Assertions.assertEquals("_exists_:always_false", authorizationManager.getSearchSecurity(Record.class, RecordOperations.notify));
 		} finally {
 			securityManager.stopCurrentUserSession();
 		}

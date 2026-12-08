@@ -172,13 +172,13 @@ public final class CriteriaSecurityRuleTranslator<E extends Entity> extends Abst
 			case EQ:
 				return Criterions.isEqualTo(fieldName, value);
 			case GT:
-				return Criterions.in(fieldName, toStringArray(subValues(securityDimension.getValues(), false, value, false)));
+				return inValues(fieldName, subValues(securityDimension.getValues(), false, value, false));
 			case GTE:
-				return Criterions.in(fieldName, toStringArray(subValues(securityDimension.getValues(), false, value, true)));
+				return inValues(fieldName, subValues(securityDimension.getValues(), false, value, true));
 			case LT:
-				return Criterions.in(fieldName, toStringArray(subValues(securityDimension.getValues(), true, value, false)));
+				return inValues(fieldName, subValues(securityDimension.getValues(), true, value, false));
 			case LTE:
-				return Criterions.in(fieldName, toStringArray(subValues(securityDimension.getValues(), true, value, true)));
+				return inValues(fieldName, subValues(securityDimension.getValues(), true, value, true));
 			case NEQ:
 				return Criterions.isNotEqualTo(fieldName, value);
 			default:
@@ -186,8 +186,11 @@ public final class CriteriaSecurityRuleTranslator<E extends Entity> extends Abst
 		}
 	}
 
-	private static Serializable[] toStringArray(final List<Serializable> subValues) {
-		return subValues.toArray(new String[subValues.size()]);
+	private Criteria<E> inValues(final DataFieldName<E> fieldName, final List<Serializable> subValues) {
+		if (subValues.isEmpty()) {
+			return Criterions.alwaysFalse(); //no value : no access
+		}
+		return Criterions.in(fieldName, subValues.toArray(new String[subValues.size()]));
 	}
 
 	private Criteria<E> treeToCriteria(final SecurityDimension securityDimension, final ValueOperator operator, final Serializable value) {
