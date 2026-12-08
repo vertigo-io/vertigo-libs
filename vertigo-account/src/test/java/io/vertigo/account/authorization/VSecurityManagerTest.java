@@ -310,7 +310,7 @@ public final class VSecurityManagerTest {
 					"(((utiIdOwner is null OR utiIdOwner != #utiIdOwner0# ) AND (amount < #amount1# OR amount = #amount1# OR amount <= #amount1#)) OR (utiIdOwner = #utiIdOwner0# AND (amount > #amount1# OR amount = #amount1# OR amount >= #amount1#)))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test).toString());
 			Assertions.assertEquals(
-					"(etaCd in (CRE, VAL, PUB) OR etaCd in (CRE, VAL, PUB) OR etaCd = #etaCd0# OR (etaCd is null OR etaCd != #etaCd0# ) OR etaCd in (PUB, NOT, REA, ARC) OR etaCd in (PUB, NOT, REA, ARC))",
+					"(etaCd in (CRE, VAL, PUB) OR etaCd in (CRE, VAL, PUB) OR etaCd = #etaCd0# OR (etaCd is null OR etaCd != #etaCd0# ) OR etaCd in (PUB, NOT, REA, ARC, EXP) OR etaCd in (PUB, NOT, REA, ARC, EXP))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2).toString());
 
 			//L'utilisateur est positionné sur un département
@@ -403,7 +403,7 @@ public final class VSecurityManagerTest {
 					"(((UTI_ID_OWNER is null OR UTI_ID_OWNER != #utiIdOwner0# ) AND (AMOUNT < #amount1# OR AMOUNT = #amount1# OR AMOUNT <= #amount1#)) OR (UTI_ID_OWNER = #utiIdOwner0# AND (AMOUNT > #amount1# OR AMOUNT = #amount1# OR AMOUNT >= #amount1#)))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test).toStringAnCtx(sqlCriteriaEncoder).val1());
 			Assertions.assertEquals(
-					"(ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD = #etaCd0# OR (ETA_CD is null OR ETA_CD != #etaCd0# ) OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC') OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC'))",
+					"(ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD = #etaCd0# OR (ETA_CD is null OR ETA_CD != #etaCd0# ) OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC', 'EXP') OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC', 'EXP'))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2).toStringAnCtx(sqlCriteriaEncoder).val1());
 			//TODO
 			Assertions.assertEquals(
@@ -507,7 +507,7 @@ public final class VSecurityManagerTest {
 			Assertions.assertEquals("(((UTI_ID_OWNER is null OR UTI_ID_OWNER != #utiIdOwner0# ) AND ((0=1 OR 0=1) OR 0=1)) OR (UTI_ID_OWNER = #utiIdOwner0# AND ((0=1 OR 0=1) OR 0=1)))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test).toStringAnCtx(sqlCriteriaEncoder).val1());
 			Assertions.assertEquals(
-					"(ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD = #etaCd0# OR (ETA_CD is null OR ETA_CD != #etaCd0# ) OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC') OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC'))",
+					"(ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD in ('CRE', 'VAL', 'PUB') OR ETA_CD = #etaCd0# OR (ETA_CD is null OR ETA_CD != #etaCd0# ) OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC', 'EXP') OR ETA_CD in ('PUB', 'NOT', 'REA', 'ARC', 'EXP'))",
 					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2).toStringAnCtx(sqlCriteriaEncoder).val1());
 			//TODO
 			Assertions.assertEquals("(((((0=1 OR 0=1) OR 0=1) OR 0=1) OR 0=1) OR 0=1)",
@@ -582,7 +582,7 @@ public final class VSecurityManagerTest {
 
 			Assertions.assertEquals("((-utiIdOwner:1000 +(amount:<100.0 amount:100.0 amount:<=100.0)) (+utiIdOwner:1000 +(amount:>100.0 amount:100.0 amount:>=100.0)))",
 					authorizationManager.getSearchSecurity(Record.class, RecordOperations.test));
-			Assertions.assertEquals("(etaCd:('CRE' 'VAL' 'PUB') etaCd:('CRE' 'VAL' 'PUB') etaCd:'PUB' (-etaCd:'PUB') etaCd:('PUB' 'NOT' 'REA' 'ARC') etaCd:('PUB' 'NOT' 'REA' 'ARC'))",
+			Assertions.assertEquals("(etaCd:('CRE' 'VAL' 'PUB') etaCd:('CRE' 'VAL' 'PUB') etaCd:'PUB' (-etaCd:'PUB') etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP') etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP'))",
 					authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2));
 			//GEO<${geo} OR GEO<=${geo} OR GEO=${geo} OR GEO!=${geo} OR GEO>${geo} OR GEO>=${geo}
 			//user geo, new Long[] { REG_ID_1, DEP_ID_2, null }
@@ -664,16 +664,16 @@ public final class VSecurityManagerTest {
 			Assertions.assertEquals("(+etaCd:('CRE' 'VAL' 'PUB'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2LTE));
 			Assertions.assertEquals("(+etaCd:'PUB')", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2EQ));
 			Assertions.assertEquals("(-etaCd:'PUB')", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2NEQ));
-			Assertions.assertEquals("(+etaCd:('NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GT));
-			Assertions.assertEquals("(+etaCd:('PUB' 'NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GTE));
+			Assertions.assertEquals("(+etaCd:('NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GT));
+			Assertions.assertEquals("(+etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GTE));
 
 			//etaCd<NOT OR etaCd<=PUB OR etaCd=PUB OR etaCd!=PUB OR etaCd>VAL OR etaCd>=PUB
 			Assertions.assertEquals("(etaCd:('CRE' 'VAL' 'PUB') "
 					+ "etaCd:('CRE' 'VAL' 'PUB') "
 					+ "etaCd:'PUB' "
 					+ "(-etaCd:'PUB') " //need ( ) for optional not
-					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC') "
-					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2));
+					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP') "
+					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2));
 
 			//GEO<${geo} OR GEO<=${geo} OR GEO=${geo} OR GEO!=${geo} OR GEO>${geo} OR GEO>=${geo}
 			//"(REG_ID = # AND DEP_ID = # AND COM_ID is not null)
@@ -706,16 +706,20 @@ public final class VSecurityManagerTest {
 	}
 
 	@Test
-	public void testSecurityEnumBeforeFirstValue() {
+	public void testSecurityEnumOutOfValues() {
 		final UserSession userSession = securityManager.<TestUserSession>createUserSession();
 		try {
 			securityManager.startCurrentUserSession(userSession);
 			authorizationManager.obtainUserAuthorizations()
-					.addAuthorization(getAuthorization(RecordAuthorizations.AtzRecord$test2LTFirst));
+					.addAuthorization(getAuthorization(RecordAuthorizations.AtzRecord$test2LTFirst))
+					.addAuthorization(getAuthorization(RecordAuthorizations.AtzRecord$test2GTLast));
 
 			//etaCd<CRE : no value before the first one
 			Assertions.assertEquals("(+_exists_:always_false)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2LTFirst));
 			Assertions.assertEquals("false", authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2LTFirst).toString());
+			//etaCd>EXP : no value after the last one
+			Assertions.assertEquals("(+_exists_:always_false)", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GTLast));
+			Assertions.assertEquals("false", authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.test2GTLast).toString());
 		} finally {
 			securityManager.stopCurrentUserSession();
 		}
@@ -804,16 +808,16 @@ public final class VSecurityManagerTest {
 			Assertions.assertEquals("(+etaCd:('CRE' 'VAL' 'PUB'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2LTE));
 			Assertions.assertEquals("(+etaCd:'PUB')", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2EQ));
 			Assertions.assertEquals("(-etaCd:'PUB')", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2NEQ));
-			Assertions.assertEquals("(+etaCd:('NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GT));
-			Assertions.assertEquals("(+etaCd:('PUB' 'NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GTE));
+			Assertions.assertEquals("(+etaCd:('NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GT));
+			Assertions.assertEquals("(+etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2GTE));
 
 			//etaCd<NOT OR etaCd<=PUB OR etaCd=PUB OR etaCd!=PUB OR etaCd>VAL OR etaCd>=PUB
 			Assertions.assertEquals("(etaCd:('CRE' 'VAL' 'PUB') "
 					+ "etaCd:('CRE' 'VAL' 'PUB') "
 					+ "etaCd:'PUB' "
 					+ "(-etaCd:'PUB') " //need ( ) for optional not
-					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC') "
-					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2));
+					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP') "
+					+ "etaCd:('PUB' 'NOT' 'REA' 'ARC' 'EXP'))", authorizationManager.getSearchSecurity(Record.class, RecordOperations.test2));
 
 			//GEO<${geo} OR GEO<=${geo} OR GEO=${geo} OR GEO!=${geo} OR GEO>${geo} OR GEO>=${geo}
 			//"(REG_ID = # AND DEP_ID = # AND COM_ID is not null)

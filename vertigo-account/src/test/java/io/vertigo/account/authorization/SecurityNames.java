@@ -36,7 +36,7 @@ public final class SecurityNames {
 	public enum RecordAuthorizations implements AuthorizationName {
 		AtzRecord$read, AtzRecord$read2, AtzRecord$read3, AtzRecord$read4, AtzRecord$readHp, //
 		AtzRecord$delete, AtzRecord$notify, AtzRecord$create, AtzRecord$write, //
-		AtzRecord$test, AtzRecord$test2, AtzRecord$test2LT, AtzRecord$test2LTFirst, AtzRecord$test2LTE, AtzRecord$test2EQ, AtzRecord$test2NEQ, AtzRecord$test2GTE, AtzRecord$test2GT, //
+		AtzRecord$test, AtzRecord$test2, AtzRecord$test2LT, AtzRecord$test2LTFirst, AtzRecord$test2LTE, AtzRecord$test2EQ, AtzRecord$test2NEQ, AtzRecord$test2GTE, AtzRecord$test2GT, AtzRecord$test2GTLast, //
 		AtzRecord$test3, AtzRecord$test3LT, AtzRecord$test3LTE, AtzRecord$test3EQ, AtzRecord$test3NEQ, AtzRecord$test3GTE, AtzRecord$test3GT, //
 		AtzRecord$test4, AtzRecord$test5, AtzRecord$test6
 	}
@@ -47,7 +47,7 @@ public final class SecurityNames {
 	public enum RecordOperations implements OperationName<Record> {
 		read, read2, read3, read4, readHp, //
 		write, create, delete, notify, //
-		test, test2, test2LT, test2LTFirst, test2LTE, test2EQ, test2NEQ, test2GTE, test2GT, //
+		test, test2, test2LT, test2LTFirst, test2LTE, test2EQ, test2NEQ, test2GTE, test2GT, test2GTLast, //
 		test3, test3LT, test3LTE, test3EQ, test3NEQ, test3GTE, test3GT, //
 		test4, test5, test6
 	}

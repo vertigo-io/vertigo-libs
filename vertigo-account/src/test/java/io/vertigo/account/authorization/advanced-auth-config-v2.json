@@ -93,6 +93,12 @@
                 "etaCd>=PUB"             
             ]
         },{
+            "__comment": "Tests uniquement",
+            "name": "test2GTLast", "label" : "Test Enum",
+            "rules": [
+                "etaCd>EXP"
+            ]
+        },{
 			"__comment": "Tests uniquement",
 			"name": "test3", "label" : "Test Tree",
 			"rules": [
