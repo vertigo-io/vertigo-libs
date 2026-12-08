@@ -35,4 +35,9 @@ public enum SearchResource implements LocaleMessageKey {
 	 */
 	DATAFACTORY_SEARCH_INDEX_FIELDDATA_ERROR,
 
+	/**
+	 * Search too long.\nUse at most {0} characters.
+	 */
+	DATAFACTORY_SEARCH_QUERY_TOO_LONG,
+
 }

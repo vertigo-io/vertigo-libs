@@ -38,9 +38,11 @@ import io.vertigo.datamodel.data.definitions.DataField;
  * @author npiedeloup
  */
 public final class SearchQuery implements Serializable {
-	private static final long serialVersionUID = -3215786603726103410L;
+	private static final long serialVersionUID = -3215786603726103411L;
 
 	private final Object queryCriteria;
+	private final String listFilterBuilderQuery;
+	private final Class<? extends ListFilterBuilder> listFilterBuilderClass;
 	private final ListFilter queryListFilter;
 	private final Optional<DslGeoExpression> dslGeoExpression;
 	private final Optional<ListFilter> securityListFilter;
@@ -95,17 +97,9 @@ public final class SearchQuery implements Serializable {
 		//-----
 		this.facetedQuery = facetedQuery;
 		this.queryCriteria = queryCriteria;
-
-		if (listFilterBuilderQuery.isEmpty() || "*:*".equals(listFilterBuilderQuery)) {
-			queryListFilter = ListFilter.of("*:*");
-		} else {
-			final ListFilterBuilder<Object> listFilterBuilder = InjectorUtil.newInstance(listFilterBuilderClass);
-			final var listFilter = listFilterBuilder
-					.withListFilterQuery(listFilterBuilderQuery)
-					.withCriteria(queryCriteria)
-					.build();
-			queryListFilter = listFilter.getFilterValue().isEmpty() ? ListFilter.of("*:*") : listFilter;
-		}
+		this.listFilterBuilderQuery = listFilterBuilderQuery;
+		this.listFilterBuilderClass = listFilterBuilderClass;
+		queryListFilter = buildListFilter(Set.of());
 
 		dslGeoExpression = geoSearchQuery.map(DslParserUtil::parseGeoExpression);
 
@@ -162,6 +156,30 @@ public final class SearchQuery implements Serializable {
 	 */
 	public ListFilter getListFilter() {
 		return queryListFilter;
+	}
+
+	/**
+	 * Filtre principal correspondant aux critères de la recherche, l'utilisateur pouvant restreindre la recherche sur ces champs (field:value).
+	 * @param allowedFields the fields a user may restrict the search on (the fields of the searched index)
+	 * @return Valeur du filtre
+	 */
+	public ListFilter getListFilter(final Set<String> allowedFields) {
+		Assertion.check().isNotNull(allowedFields);
+		//-----
+		return allowedFields.isEmpty() ? queryListFilter : buildListFilter(allowedFields);
+	}
+
+	private ListFilter buildListFilter(final Set<String> allowedFields) {
+		if (listFilterBuilderQuery.isEmpty() || "*:*".equals(listFilterBuilderQuery)) {
+			return ListFilter.of("*:*");
+		}
+		final ListFilterBuilder<Object> listFilterBuilder = InjectorUtil.newInstance(listFilterBuilderClass);
+		final var listFilter = listFilterBuilder
+				.withListFilterQuery(listFilterBuilderQuery)
+				.withCriteria(queryCriteria)
+				.withAllowedFields(allowedFields)
+				.build();
+		return listFilter.getFilterValue().isEmpty() ? ListFilter.of("*:*") : listFilter;
 	}
 
 	/**

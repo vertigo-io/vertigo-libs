@@ -44,6 +44,7 @@ import io.vertigo.datafactory.collections.data.TestCollectionsSmartTypes;
 import io.vertigo.datafactory.collections.data.domain.SmartItem;
 import io.vertigo.datafactory.collections.data.domain.SmartItemCd;
 import io.vertigo.datafactory.collections.data.domain.SmartItemIhm;
+import io.vertigo.datafactory.impl.search.dsl.DslListFilterBuilder;
 import io.vertigo.datamodel.DataModelFeatures;
 import io.vertigo.datamodel.criteria.Criterions;
 import io.vertigo.datamodel.data.definitions.DataDefinition;
@@ -141,6 +142,37 @@ public class CollectionsManagerTest {
 				.apply(createItems());
 		Assertions.assertEquals(3, result.size());
 
+	}
+
+	@Test
+	public void testFilterWithSlashes() {
+		final DtList<SmartItem> dtc = new DtList<>(SmartItem.class);
+		for (final String label : new String[] { "000/12345", "000/99999", "111/12345", "01/02/2026", "autre" }) {
+			final SmartItem item = new SmartItem();
+			item.setId(seqId++);
+			item.setLabel(label);
+			dtc.add(item);
+		}
+		//the slashes are tokenized as in the indexed data : as a search with spaces
+		Assertions.assertEquals(List.of("000/12345", "000/99999", "111/12345"), filterLabels(dtc, "label:#query#", "000/12345"));
+		Assertions.assertEquals(filterLabels(dtc, "label:#query#", "000 12345"), filterLabels(dtc, "label:#query#", "000/12345"));
+		Assertions.assertEquals(List.of("01/02/2026"), filterLabels(dtc, "label:#query#", "01/02/2026"));
+		//an exact code with a phrase
+		Assertions.assertEquals(List.of("000/12345"), filterLabels(dtc, "label:\"#query#\"", "000/12345"));
+	}
+
+	private List<String> filterLabels(final DtList<SmartItem> dtc, final String listFilterQuery, final String criteria) {
+		final ListFilter listFilter = new DslListFilterBuilder<String>()
+				.withListFilterQuery(listFilterQuery)
+				.withCriteria(criteria)
+				.build();
+		return collectionsManager.<SmartItem> createIndexDtListFunctionBuilder()
+				.filter(listFilter)
+				.build()
+				.apply(dtc)
+				.stream()
+				.map(SmartItem::getLabel)
+				.toList();
 	}
 
 	@Test

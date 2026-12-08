@@ -18,6 +18,9 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] The url patterns of the filters and of the rate limiting are tested on the path of the request resolved by the servlet container, an url with a `.` or `..` path segment is refused (400) ; `AbstractFilter.isUrlMatch(String, String, Pattern)` is removed, add `AbstractFilter.getPathInApplication(request)`**
 * **[DataStore] The sort field of a criteria query on a sql store must be a field of the entity**
 * **[Account] `getSearchSecurity` gives a filter matching no document when there is no user session or no authorization for the operation ; an ENUM rule selecting no value of the dimension gives no access (search and criteria)**
+* **[DataFactory] A user criteria of a search is read with a white list of the ElasticSearch syntax (words, phrases, groups, signs, `AND`, `OR`, `NOT`), anything else is searched as a text ; its text is always in a block of its field (`ALL:(Test)`) ; it holds at most 5000 characters, beyond the search is refused (`DATAFACTORY_SEARCH_QUERY_TOO_LONG`)**
+* **[DataFactory] A `field:value` typed by the user is a filter added to the query pattern (`+(pattern) +field:(value)`) on an allowed field only, else a text : the fields of the index for ElasticSearch, restricted by the new param `userRestrictionFields` of `RestClientESSearchServicesPlugin` ; add `ListFilterBuilder.withAllowedFields`**
+* [DataFactory] Fix the query patterns with several fields (`[F1,F2]:#query#`) : each field gets the phrases, wildcards and operators of the user, the clauses before the fields and the suffix of each field are kept ; fix the user criteria in a bound of a range (`YEAR:[2000 TO #query#]`, a range by word), in a quoted pattern (`F:"#query#"`, a phrase) and in quoted terms (`F:#"query"#`)
 
 more to come :)
 
