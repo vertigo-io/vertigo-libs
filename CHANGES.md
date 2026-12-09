@@ -30,6 +30,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] A web service with `@RequireApiKey` needs the `ApiKeyWebServiceHandlerPlugin` (`VegaFeatures.withApiKey`), the startup fails without it ; an empty api key is refused, the api key is compared in a constant time**
 * [Stella] The REST master limits in memory what the nodes give it : 1000 nodes (a node beyond is ignored and gets no work), 1000 work types asked by the nodes, 100 work types by node (a heartbeat with more is refused, a node asking more gets no work for the other types, logged once)
 * [DataStore] The memory cache removes its expired elements when an element is put, at most 100 by put (they were removed only when read)
+* **[Vega] `CompressionFilter` refuses a compressed request body with a compression ratio beyond 250 (checked from 1 MB decompressed) or beyond 100 MB decompressed**
 
 more to come :)
 
