@@ -20,6 +20,7 @@ package io.vertigo.stella.plugins.work.rest.master;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.vertigo.core.lang.Assertion;
 
@@ -35,6 +36,7 @@ final class NodeState {
 	private final Set<String> nodeWorkTypes = Collections.synchronizedSet(new HashSet<String>());
 	private volatile long lastSeen; //written by the webservices threads, read by the dead node daemon
 	private volatile int timeoutSeconds; //given by the node with its heartBeat (like the Redis workers timeoutSeconds)
+	private final AtomicBoolean workTypeIgnored = new AtomicBoolean(); //a work type beyond the limit was given
 
 	/**
 	 * Constructeur.
@@ -69,10 +71,23 @@ final class NodeState {
 
 	/**
 	 * @param nodeWorkType type de work pris en charge (cumulatif)
+	 * @return if this work type is recorded for this node (at most MAX_WORK_TYPES_BY_NODE work types : memory limit)
 	 */
-	public void touch(final String nodeWorkType) {
+	public boolean touch(final String nodeWorkType) {
 		lastSeen = System.currentTimeMillis();
-		nodeWorkTypes.add(nodeWorkType);
+		if (nodeWorkTypes.size() < RestQueueServer.MAX_WORK_TYPES_BY_NODE) { //memory limit
+			nodeWorkTypes.add(nodeWorkType);
+			return true;
+		}
+		return nodeWorkTypes.contains(nodeWorkType);
+	}
+
+	/**
+	 * Marks that a work type beyond the limit was given by this node.
+	 * @return true the first time only : it is logged once by node
+	 */
+	public boolean markWorkTypeIgnored() {
+		return workTypeIgnored.compareAndSet(false, true);
 	}
 
 	/**

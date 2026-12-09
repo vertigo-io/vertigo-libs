@@ -49,6 +49,10 @@ final class RestQueueServer {
 	private final Map<String, BlockingQueue<WaitingWorkInfos>> workQueueMap = new HashMap<>();
 
 	private static final Logger LOG = LogManager.getLogger(RestQueueServer.class);
+	//memory limits of what the nodes give (large : an application has a few work types and nodes)
+	private static final int MAX_WORK_QUEUES = 1000;
+	private static final int MAX_NODES = 1000;
+	static final int MAX_WORK_TYPES_BY_NODE = 100;
 
 	//On conserve l'état des work en cours, afin de pouvoir les relancer si besoin (avec un autre uuid)
 	private final ConcurrentMap<String, RunningWorkInfos> runningWorkInfosMap = new ConcurrentHashMap<>();
@@ -155,12 +159,21 @@ final class RestQueueServer {
 	 * Le type de work annoncé, vient compléter les précédents.
 	 * @param nodeUID UID du node
 	 * @param nodeWorkType Type de work traité
+	 * @return if the node and this work type are recorded (a node beyond MAX_NODES, a work type beyond MAX_WORK_TYPES_BY_NODE are not)
 	 */
-	private void touchNode(final String nodeUID, final String nodeWorkType) {
-		final NodeState nodeState = knownNodes.putIfAbsent(nodeUID, new NodeState(nodeUID, nodeWorkType, defaultNodeTimeOutSec));
-		if (nodeState != null) {
-			nodeState.touch(nodeWorkType);
+	private boolean touchNode(final String nodeUID, final String nodeWorkType) {
+		if (knownNodes.size() >= MAX_NODES && !knownNodes.containsKey(nodeUID)) {
+			LOG.warn("Too many nodes ({}) : node {} ignored", MAX_NODES, nodeUID);
+			return false;
 		}
+		final NodeState nodeState = knownNodes.putIfAbsent(nodeUID, new NodeState(nodeUID, nodeWorkType, defaultNodeTimeOutSec));
+		if (nodeState != null && !nodeState.touch(nodeWorkType)) {
+			if (nodeState.markWorkTypeIgnored()) {
+				LOG.warn("Too many work types ({}) for node {} : work type {} ignored", MAX_WORK_TYPES_BY_NODE, nodeUID, nodeWorkType);
+			}
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -173,6 +186,7 @@ final class RestQueueServer {
 		Assertion.check()
 				.isNotBlank(nodeUID)
 				.isNotNull(nodeWorkTypes)
+				.isTrue(nodeWorkTypes.size() <= MAX_WORK_TYPES_BY_NODE, "A node gives at most {0} work types : {1}", MAX_WORK_TYPES_BY_NODE, nodeWorkTypes.size())
 				.isTrue(nodeTimeoutSeconds > 0 && nodeTimeoutSeconds <= 60 * 60, "timeoutSeconds of the node must be between 1 and 3600s : {0}s", nodeTimeoutSeconds);
 		//-----
 		nodeWorkTypes.forEach(nodeWorkType -> touchNode(nodeUID, nodeWorkType));
@@ -190,8 +204,8 @@ final class RestQueueServer {
 	 */
 	String[] pollWork(final String workType, final String nodeId) {
 		//-----
-		touchNode(nodeId, workType);
-		final WorkItem workItem = pollWorkItem(workType, pullTimeoutSec);
+		//a node or a work type not tracked (too many nodes, too many work types for this node) gets no work : it would not be given again if this node dies
+		final WorkItem workItem = touchNode(nodeId, workType) ? pollWorkItem(workType, pullTimeoutSec) : null;
 		final String[] sendPack;
 		if (workItem != null) {
 			runningWorkInfosMap.put(workItem.getId(), new RunningWorkInfos(workItem, nodeId));
@@ -259,6 +273,16 @@ final class RestQueueServer {
 		return "1.0.0";
 	}
 
+	/** @return the number of work queues */
+	synchronized int getWorkQueuesCount() {
+		return workQueueMap.size();
+	}
+
+	/** @return the number of known nodes */
+	int getKnownNodesCount() {
+		return knownNodes.size();
+	}
+
 	/** @return true if a waiting copy of the work was removed */
 	private synchronized boolean removeWaitingWork(final String workId) {
 		boolean removed = false;
@@ -272,7 +296,11 @@ final class RestQueueServer {
 		try {
 			//take attend qu'un élément soit disponible toutes les secondes.
 			//Poll attend (1s) qu'un élément soit disponible et sinon renvoit null
-			final WaitingWorkInfos waitingWorkInfos = obtainWorkQueue(workType).poll(pullTimeoutInSeconds, TimeUnit.SECONDS);
+			final BlockingQueue<WaitingWorkInfos> workQueue = obtainPolledWorkQueue(workType);
+			if (workQueue == null) {
+				return null; //too many work types asked by the nodes : no work
+			}
+			final WaitingWorkInfos waitingWorkInfos = workQueue.poll(pullTimeoutInSeconds, TimeUnit.SECONDS);
 			return waitingWorkInfos != null ? waitingWorkInfos.getWorkItem() : null;
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt(); // Preserve interrupt status
@@ -299,6 +327,15 @@ final class RestQueueServer {
 			//dans le cas d'une interruption on interdit d'empiler de nouveaux Works
 			throw WrappedException.wrap(e, "putWorkItem");
 		}
+	}
+
+	/** @return the queue of a work type asked by a node, null if it is not known and there are too many */
+	private synchronized BlockingQueue<WaitingWorkInfos> obtainPolledWorkQueue(final String workType) throws InterruptedException {
+		if (!workQueueMap.containsKey(workType) && workQueueMap.size() >= MAX_WORK_QUEUES) {
+			LOG.warn("Too many work types ({}) : work type {} ignored", MAX_WORK_QUEUES, workType);
+			return null;
+		}
+		return obtainWorkQueue(workType);
 	}
 
 	private synchronized BlockingQueue<WaitingWorkInfos> obtainWorkQueue(final String workType) throws InterruptedException {
