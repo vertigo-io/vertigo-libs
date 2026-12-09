@@ -30,10 +30,10 @@ import io.vertigo.stella.master.WorkPromise;
  *
  * @author pchretien
  */
-final class WorkPromiseImpl implements WorkPromise {
-	private final Future internal;
+final class WorkPromiseImpl<R> implements WorkPromise<R> {
+	private final Future<R> internal;
 
-	WorkPromiseImpl(final Future future) {
+	WorkPromiseImpl(final Future<R> future) {
 		Assertion.check().isNotNull(future);
 		//---
 		internal = future;
@@ -55,17 +55,17 @@ final class WorkPromiseImpl implements WorkPromise {
 	}
 
 	@Override
-	public Object get() throws InterruptedException, ExecutionException {
+	public R get() throws InterruptedException, ExecutionException {
 		return internal.get();
 	}
 
 	@Override
-	public Object get(final long timeout, final TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
+	public R get(final long timeout, final TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
 		return internal.get(timeout, unit);
 	}
 
 	@Override
-	public Object join() {
+	public R join() {
 		try {
 			return internal.get();
 		} catch (final ExecutionException | InterruptedException e) {

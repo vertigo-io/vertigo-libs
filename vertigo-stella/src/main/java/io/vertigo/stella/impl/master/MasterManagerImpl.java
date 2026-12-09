@@ -105,7 +105,7 @@ public final class MasterManagerImpl implements MasterManager, Activeable {
 		};
 
 		final Future<R> future = submit(workItem, emptyWorkResultHandler);
-		return new WorkPromiseImpl(future);
+		return new WorkPromiseImpl<>(future);
 	}
 
 	@Override
