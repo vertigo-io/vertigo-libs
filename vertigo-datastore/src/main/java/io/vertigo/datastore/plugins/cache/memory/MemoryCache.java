@@ -18,23 +18,27 @@
 package io.vertigo.datastore.plugins.cache.memory;
 
 import java.io.Serializable;
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.vertigo.core.lang.Assertion;
 
 /**
  * Implementation d'un cache memoire.
- * La purge des éléments trop vieux se fait lors de la lecture.
+ * La purge des éléments trop vieux se fait lors de la lecture, et lors d'un ajout pour les plus anciens.
  *
  * @author npiedeloup
  */
 final class MemoryCache {
+	//at most this number of expired elements removed by a put : after a long idle time, removing all of them at once would hold the lock of the cache too long (the next puts remove the others)
+	private static final int MAX_EXPIRED_REMOVED_BY_PUT = 100;
 	private final String name;
 	private final int timeToLiveSeconds;
 	private long totalHits;
 	private long totalCalls;
-	private final Map<Serializable, MemoryCacheValue> cacheDatas = new HashMap<>();
+	//insertion order = creation order : the oldest elements first
+	private final Map<Serializable, MemoryCacheValue> cacheDatas = new LinkedHashMap<>();
 
 	/**
 	 * Constructor.
@@ -111,7 +115,14 @@ final class MemoryCache {
 	 * @param value Element
 	 */
 	synchronized void put(final Serializable key, final Object value) {
+		cacheDatas.remove(key); //put again : at the end, as the most recent
 		cacheDatas.put(key, new MemoryCacheValue(value));
+		//the expired elements are the oldest ones : removed from the start, until a living one
+		int removed = 0;
+		for (final Iterator<MemoryCacheValue> it = cacheDatas.values().iterator(); removed < MAX_EXPIRED_REMOVED_BY_PUT && it.hasNext() && !isAlive(it.next());) {
+			it.remove();
+			removed++;
+		}
 	}
 
 	/**

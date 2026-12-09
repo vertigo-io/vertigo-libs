@@ -17,11 +17,18 @@
  */
 package io.vertigo.datastore.cache.memory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import javax.inject.Inject;
+
+import org.junit.jupiter.api.Test;
+
 import io.vertigo.commons.CommonsFeatures;
 import io.vertigo.core.node.config.ModuleConfig;
 import io.vertigo.core.node.config.NodeConfig;
 import io.vertigo.datastore.DataStoreFeatures;
 import io.vertigo.datastore.cache.AbstractCacheManagerTest;
+import io.vertigo.datastore.cache.CacheManager;
 import io.vertigo.datastore.cache.TestCacheDefinitionProvider;
 
 /**
@@ -31,6 +38,9 @@ import io.vertigo.datastore.cache.TestCacheDefinitionProvider;
  */
 public class MemoryCacheManagerTest extends AbstractCacheManagerTest {
 	// Unit tests use abstract class methods
+
+	@Inject
+	private CacheManager cacheManager;
 
 	@Override
 	protected NodeConfig buildNodeConfig() {
@@ -45,5 +55,16 @@ public class MemoryCacheManagerTest extends AbstractCacheManagerTest {
 						.addDefinitionProvider(TestCacheDefinitionProvider.class)
 						.build())
 				.build();
+	}
+
+	@Test
+	public void testPutMoreElementsThanMaxElementsInMemory() {
+		//the elements of a list are put in the same cache : all of them stay readable, even beyond the maxElementsInMemory of the cache
+		for (int i = 0; i < 1500; i++) {
+			cacheManager.put(TestCacheDefinitionProvider.CONTEXT_MAX_1000, "key" + i, "value" + i);
+		}
+		for (int i = 0; i < 1500; i++) {
+			assertEquals("value" + i, cacheManager.get(TestCacheDefinitionProvider.CONTEXT_MAX_1000, "key" + i));
+		}
 	}
 }
