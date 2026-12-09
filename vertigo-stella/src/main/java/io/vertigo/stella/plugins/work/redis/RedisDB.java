@@ -73,10 +73,11 @@ public final class RedisDB {
 		this.codecManager = codecManager;
 	}
 
-	public void reset() {
-		final UnifiedJedis jedis = redisConnector.getClient();
-		jedis.flushAll();
-	}
+	// UNUSED 
+	//	public void reset() {
+	//		final UnifiedJedis jedis = redisConnector.getClient();
+	//		jedis.flushAll();
+	//	}
 
 	/**
 	 * @param nodeId Worker node id
