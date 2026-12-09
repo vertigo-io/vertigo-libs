@@ -34,7 +34,6 @@ import io.vertigo.stella.impl.master.listener.WorkListenerImpl;
 import io.vertigo.stella.impl.work.WorkItem;
 import io.vertigo.stella.master.MasterManager;
 import io.vertigo.stella.master.WorkPromise;
-import io.vertigo.stella.master.WorkResultHandler;
 import io.vertigo.stella.work.WorkEngine;
 
 /**
@@ -86,47 +85,20 @@ public final class MasterManagerImpl implements MasterManager, Activeable {
 
 	/** {@inheritDoc} */
 	@Override
-	public <W, R> WorkPromise<R> process(final W work, final Class<? extends WorkEngine<W, R>> workEngineClass) {
+	public <W, R> WorkPromise<R> submit(final W work, final Class<? extends WorkEngine<W, R>> workEngineClass) {
 		Assertion.check()
 				.isNotNull(work)
 				.isNotNull(workEngineClass);
 		//-----
 		final WorkItem<W, R> workItem = new WorkItem<>(nodeId, createWorkId(), work, workEngineClass);
-		final WorkResultHandler<R> emptyWorkResultHandler = new WorkResultHandler<>() {
-			@Override
-			public void onStart() {
-				//nothing
-			}
 
-			@Override
-			public void onDone(final R result, final Throwable error) {
-				//nothing
-			}
-		};
-
-		final Future<R> future = submit(workItem, emptyWorkResultHandler);
-		return new WorkPromiseImpl<>(future);
-	}
-
-	@Override
-	public <W, R> void schedule(final W work, final Class<? extends WorkEngine<W, R>> workEngineClass, final WorkResultHandler<R> workResultHandler) {
-		Assertion.check()
-				.isNotNull(work)
-				.isNotNull(workEngineClass)
-				.isNotNull(workResultHandler);
-		//-----
-		final WorkItem<W, R> workItem = new WorkItem<>(nodeId, createWorkId(), work, workEngineClass);
-		submit(workItem, workResultHandler);
-	}
-
-	private <W, R> Future<R> submit(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
 		workListener.onStart(workItem.workType());
 		boolean executed = false;
 		final long start = System.currentTimeMillis();
 		try {
-			final Future<R> future = masterCoordinator.submit(workItem, workResultHandler);
+			final Future<R> future = masterCoordinator.submit(workItem);
 			executed = true;
-			return future;
+			return new WorkPromiseImpl<>(future);
 		} finally {
 			workListener.onFinish(workItem.workEngineClass().getName(), System.currentTimeMillis() - start, executed);
 		}

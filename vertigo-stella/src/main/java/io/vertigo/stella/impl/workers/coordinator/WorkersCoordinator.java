@@ -25,16 +25,14 @@ import java.util.concurrent.TimeUnit;
 
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.NamedThreadFactory;
-import io.vertigo.stella.impl.work.Coordinator;
 import io.vertigo.stella.impl.work.WorkItem;
-import io.vertigo.stella.master.WorkResultHandler;
 
 /**
  * Implémentation d'un pool local de {@link Coordinator}.
  *
  * @author pchretien
  */
-public final class WorkersCoordinator implements Coordinator, Closeable {
+public final class WorkersCoordinator implements Closeable {
 	/** Pool de workers qui wrappent sur l'implémentation générique.*/
 	private final ExecutorService workers;
 
@@ -72,14 +70,12 @@ public final class WorkersCoordinator implements Coordinator, Closeable {
 
 	/**
 	 * Work devant être exécuté
-	 * WorkItem contient à la fois le Work et le callback.
 	 * @param workItem WorkItem
 	 * @param<R> result
 	 */
-	@Override
-	public <W, R> Future<R> submit(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
+	public <W, R> Future<R> submit(final WorkItem<W, R> workItem) {
 		Assertion.check().isNotNull(workItem);
 		//-----
-		return workers.submit(new Worker<>(workItem, workResultHandler));
+		return workers.submit(new Worker<>(workItem));
 	}
 }

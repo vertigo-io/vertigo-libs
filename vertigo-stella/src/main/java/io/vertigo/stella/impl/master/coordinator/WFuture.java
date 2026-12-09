@@ -26,28 +26,17 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.vertigo.core.lang.Assertion;
-import io.vertigo.stella.master.WorkResultHandler;
 
 /**
  * @author pchretien
  * @param<R> result
  */
-final class WFuture<R> implements Future<R>, WorkResultHandler<R> {
+final class WFuture<R> implements Future<R> {
 	private final AtomicBoolean done = new AtomicBoolean(false);
 	private final CountDownLatch countDownLatch = new CountDownLatch(1);
 	private Throwable myError;
 	private R myResult;
-	private final WorkResultHandler<R> redirect;
-
-	WFuture(final WorkResultHandler<R> redirect) {
-		Assertion.check().isNotNull(redirect);
-		//---
-		this.redirect = redirect;
-	}
-
-	/** {@inheritDoc} */
-	@Override
-	public void onDone(final R result, final Throwable error) {
+	void onDone(final R result, final Throwable error) {
 		Assertion.check().isTrue(result == null ^ error == null, "result xor error is null");
 		//-----
 		if (done.compareAndSet(false, true)) {
@@ -55,13 +44,6 @@ final class WFuture<R> implements Future<R>, WorkResultHandler<R> {
 			myError = error;
 			countDownLatch.countDown();
 		}
-		redirect.onDone(result, error);
-	}
-
-	/** {@inheritDoc} */
-	@Override
-	public void onStart() {
-		redirect.onStart();
 	}
 
 	/** {@inheritDoc} */

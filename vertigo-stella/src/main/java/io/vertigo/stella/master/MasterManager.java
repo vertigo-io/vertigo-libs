@@ -21,37 +21,17 @@ import io.vertigo.core.node.component.Manager;
 import io.vertigo.stella.work.WorkEngine;
 
 /**
- * Gestion synchrone, asynchrone des taches à effectuer.
- * Chaque réalisation est effectuée par un {@link WorkEngine}.
- *
- * Les exécutions peuvent être
- *  - locales ou distribuées (par configuration)
- *  - synchrones ou asynchrones (selon la méthode appelée)
- *
- * Toutes les exécutions distribuées sont techniquement réalisées de façon asynchrones.
- * Dans le cas des appels synchrones de méthodes distribuées, un mécanisme resynchronise le résultat
+ * Puts works in a queue, for the worker nodes.
+ * - a worker node executes each work with a {@link WorkEngine}
+ * - the work and its result travel between the nodes: they must be serializable
  *
  * @author pchretien
  */
 public interface MasterManager extends Manager {
 	/**
-	 * Exécution d'un travail de façon synchrone.
-	 * @param <W> Type de Work (Travail)
-	 * @param <R> Produit d'un work à l'issu de son exécution
-	 * @param work Travail à exécuter
-	 * @param workEngineProvider WorkEngine provider
-	 * @return result
+	 * Puts the work in the queue, and returns at once.
+	 * If the worker node dies, another worker node can execute the work again.
+	 * Cancel on the promise stops the wait, not the work.
 	 */
-	<W, R> WorkPromise<R> process(final W work, final Class<? extends WorkEngine<W, R>> workEngineClass);
-
-	/**
-	 * Lancement asynchrone d'un travail 'dès que possible'.
-	 * @param <W> Type de Work (Travail)
-	 * @param <R> Produit d'un work à l'issu de son exécution
-	 * @param work Travail à exécuter
-	 * @param workEngineProvider WorkEngine provider
-	 * @param workResultHandler Handler permettant un callback après exécution
-	 */
-	<W, R> void schedule(final W work, Class<? extends WorkEngine<W, R>> workEngineClass, WorkResultHandler<R> workResultHandler);
-
+	<W, R> WorkPromise<R> submit(final W work, final Class<? extends WorkEngine<W, R>> workEngineClass);
 }

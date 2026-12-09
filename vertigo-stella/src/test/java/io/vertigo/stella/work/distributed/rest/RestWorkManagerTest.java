@@ -19,6 +19,8 @@ package io.vertigo.stella.work.distributed.rest;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.inject.Inject;
 
@@ -29,8 +31,8 @@ import org.junit.jupiter.api.Test;
 
 import io.vertigo.core.node.config.NodeConfig;
 import io.vertigo.stella.master.MasterManager;
+import io.vertigo.stella.master.WorkPromise;
 import io.vertigo.stella.work.AbstractWorkManagerTest;
-import io.vertigo.stella.work.MyWorkResultHanlder;
 import io.vertigo.stella.work.distributed.ClientNode;
 import io.vertigo.stella.work.distributed.redis.MyNodeConfig;
 import io.vertigo.stella.work.mock.SlowWork;
@@ -95,24 +97,24 @@ public final class RestWorkManagerTest extends AbstractWorkManagerTest {
 	 */
 	@Test
 	public void testDeadNode() throws InterruptedException, IOException {
-		final MyWorkResultHanlder<Boolean> workResultHanlder = new MyWorkResultHanlder<>(1);
 		final SlowWork slowWork = new SlowWork(1000);
+		final List<WorkPromise<Boolean>> promises = new ArrayList<>();
 		for (int i = 0; i < 20; i++) {
-			masterManager.schedule(slowWork, SlowWorkEngine.class, workResultHanlder);
+			promises.add(masterManager.submit(slowWork, SlowWorkEngine.class));
 		}
-		final boolean firstsFinished = workResultHanlder.waitFinish(5, 6 * 1000);
-		Assertions.assertTrue(firstsFinished, "First 5 works should finished before 6s, to test deadnode failover (" + workResultHanlder.toString() + ")");
+		final boolean firstsFinished = waitDone(promises, 5, 6 * 1000);
+		Assertions.assertTrue(firstsFinished, "First 5 works should finished before 6s, to test deadnode failover");
 		//On stop le client1 avec des jobs en cours. Ils doivent être redispatchés après détection des noeuds morts
 		clientNode1.stop();
-		LOG.info("Stop ClientNode 1 : " + workResultHanlder.toString());
+		LOG.info("Stop ClientNode 1");
 		Thread.sleep(2000);
-		LOG.info("Start ClientNode 2 : " + workResultHanlder.toString());
+		LOG.info("Start ClientNode 2");
 		final ClientNode clientNode2 = startClientNode(2);
 		try {
-			final boolean finished = workResultHanlder.waitFinish(20, 85 * 1000); //Le timeout des nodes est configuré à 20s
-			LOG.info(workResultHanlder);
-			Assertions.assertEquals(null, workResultHanlder.getLastThrowable());
+			final boolean finished = waitDone(promises, 20, 85 * 1000); //Le timeout des nodes est configuré à 20s
 			Assertions.assertTrue(finished);
+			//join throws the error of a failed work
+			promises.forEach(WorkPromise::join);
 		} finally {
 			clientNode2.stop();
 		}

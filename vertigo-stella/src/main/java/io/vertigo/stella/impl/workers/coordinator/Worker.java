@@ -27,7 +27,6 @@ import io.vertigo.core.lang.WrappedException;
 import io.vertigo.core.util.InjectorUtil;
 import io.vertigo.stella.impl.work.WorkItem;
 import io.vertigo.stella.master.MasterManager;
-import io.vertigo.stella.master.WorkResultHandler;
 
 /**
  * Exécution d'un work.
@@ -41,19 +40,15 @@ final class Worker<R, W> implements Callable<R> {
 	private static final Logger LOGGER = LogManager.getLogger(MasterManager.class); //même logger que le WorkListenerImpl
 
 	private final WorkItem<W, R> workItem;
-	private final WorkResultHandler<R> workResultHandler;
 
 	/**
 	 * Constructeur.
 	 * @param workItem WorkItem à traiter
 	 */
-	Worker(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
-		Assertion.check()
-				.isNotNull(workItem)
-				.isNotNull(workResultHandler);
+	Worker(final WorkItem<W, R> workItem) {
+		Assertion.check().isNotNull(workItem);
 		//-----
 		this.workItem = workItem;
-		this.workResultHandler = workResultHandler;
 	}
 
 	private static <W, R> R executeNow(final WorkItem<W, R> workItem) {
@@ -67,14 +62,8 @@ final class Worker<R, W> implements Callable<R> {
 	@Override
 	public R call() {
 		try {
-			workResultHandler.onStart();
-			//---
-			final R result = executeNow(workItem);
-			//---
-			workResultHandler.onDone(result, null);
-			return result;
+			return executeNow(workItem);
 		} catch (final Exception e) {
-			workResultHandler.onDone(null, e);
 			logError(e);
 			throw WrappedException.wrap(e, "error calling {0} with id {1}", workItem.workEngineClass(), workItem.id());
 		} finally {

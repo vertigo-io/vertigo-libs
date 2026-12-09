@@ -249,7 +249,7 @@ final class RestQueueServer {
 	 * Ajoute un travail à faire.
 	 * @param<R> result
 	 * @param <W> Travail à effectué
-	 * @param workItem Work et WorkResultHandler
+	 * @param workItem Work
 	 */
 	<R, W> void putWorkItem(final WorkItem<R, W> workItem) {
 		Assertion.check().isNotNull(workItem);

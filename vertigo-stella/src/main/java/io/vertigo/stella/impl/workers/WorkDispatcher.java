@@ -24,11 +24,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import io.vertigo.core.analytics.AnalyticsManager;
-import io.vertigo.core.analytics.trace.Tracer;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.stella.impl.work.WorkItem;
 import io.vertigo.stella.impl.workers.coordinator.WorkersCoordinator;
-import io.vertigo.stella.master.WorkResultHandler;
 
 final class WorkDispatcher implements Runnable {
 	private static final Logger LOG = LogManager.getLogger(WorkDispatcher.class);
@@ -82,34 +80,19 @@ final class WorkDispatcher implements Runnable {
 		final WorkItem<W, R> workItem = workerPlugin.pollWorkItem(nodeId, workType);
 		if (workItem != null) { //if workitem is null, that's mean there is no workitem available;
 			analyticsManager.trace(ANALYTICS_CATEGORY, "workerProcess", tracer -> {
-				final Tracer localTracer = tracer;
 				tracer.setTag("workType", workItem.workType());
-
-				final WorkResultHandler<R> workResultHandler = new WorkResultHandler<>() {
-					private final long submitTime = System.currentTimeMillis();
-					private long startTime;
-
-					@Override
-					public void onStart() {
-						startTime = System.currentTimeMillis();
-						localTracer.setMeasure("workerPendingDuration", startTime - submitTime);
-						workerPlugin.putStart(nodeId, workType, workItem.id());
-					}
-
-					@Override
-					public void onDone(final R result, final Throwable error) {
-						localTracer.setMeasure("workerProcessDuration", System.currentTimeMillis() - startTime);
-						//nothing here, should be done by waiting the future result
-					}
-				};
+				workerPlugin.putStart(nodeId, workType, workItem.id());
+				final long startTime = System.currentTimeMillis();
 				//---Et on fait executer par le workerLocal
-				final Future<R> futureResult = localWorker.submit(workItem, workResultHandler);
+				final Future<R> futureResult = localWorker.submit(workItem);
 				R result;
 				try {
 					result = futureResult.get();
+					tracer.setMeasure("workerProcessDuration", System.currentTimeMillis() - startTime);
 					Assertion.check().isNotNull(result, "DistributedWork needs WorkEngine return non null result (WorkEngine:{0})", workItem.workEngineClass().getName());
 					workerPlugin.putResult(workItem.callerNodeId(), nodeId, workType, workItem.id(), result, null);
 				} catch (final ExecutionException e) {
+					tracer.setMeasure("workerProcessDuration", System.currentTimeMillis() - startTime);
 					workerPlugin.putResult(workItem.callerNodeId(), nodeId, workType, workItem.id(), null, e.getCause());
 				} catch (final InterruptedException e) {
 					//in case of interrupt we won't push result : might succeed, let the work to be retried

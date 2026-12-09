@@ -38,14 +38,12 @@ import io.vertigo.core.lang.NamedThreadFactory;
 import io.vertigo.core.node.component.Activeable;
 import io.vertigo.stella.impl.master.MasterPlugin;
 import io.vertigo.stella.impl.master.WorkResult;
-import io.vertigo.stella.impl.work.Coordinator;
 import io.vertigo.stella.impl.work.WorkItem;
-import io.vertigo.stella.master.WorkResultHandler;
 
 /**
  * @author pchretien, npiedeloup
  */
-public final class MasterCoordinator implements Coordinator, Activeable {
+public final class MasterCoordinator implements Activeable {
 	private static final String ANALYTICS_CATEGORY = "distributedwork";
 	private static final int MAX_WORK_RETRY_COUNT = 3;
 	private final String nodeId;
@@ -97,28 +95,26 @@ public final class MasterCoordinator implements Coordinator, Activeable {
 		}
 	}
 
-	/** {@inheritDoc} */
-	@Override
-	public <W, R> Future<R> submit(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
+	public <W, R> Future<R> submit(final WorkItem<W, R> workItem) {
 		//2. On attend les notifs sur un thread séparé, la main est rendue de suite
-		final WFuture<R> future = new WFuture(workResultHandler);
+		final WFuture<R> future = new WFuture<>();
 		putWorkItem(workItem, future);
 		return future;
 	}
 
-	private <W, R> void putWorkItem(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
+	private <W, R> void putWorkItem(final WorkItem<W, R> workItem, final WFuture<R> future) {
 		analyticsManager.trace(ANALYTICS_CATEGORY, "workSubmit", tracer -> {
 			tracer.setTag("workType", workItem.workType());
-			workProcessingInfos.put(workItem.id(), new WorkProcessingInfo(workItem.workType(), Instant.now(), workResultHandler));
+			workProcessingInfos.put(workItem.id(), new WorkProcessingInfo(workItem.workType(), Instant.now(), future));
 			masterPlugin.putWorkItem(workItem);
 		});
 	}
 
-	private record WorkProcessingInfo(String workType, Instant submitInstant, WorkResultHandler workResultHandler) {
+	private record WorkProcessingInfo(String workType, Instant submitInstant, WFuture future) {
 		public WorkProcessingInfo {
 			Assertion.check().isNotBlank(workType)
 					.isNotNull(submitInstant)
-					.isNotNull(workResultHandler);
+					.isNotNull(future);
 		}
 	}
 
@@ -194,7 +190,7 @@ public final class MasterCoordinator implements Coordinator, Activeable {
 				tracer.incMeasure("processSuccess", error == null ? 100 : 0)
 						.setTag("workType", workProcessingInfo.workType);
 				//Que faire sinon
-				workProcessingInfo.workResultHandler.onDone(result, error);
+				workProcessingInfo.future.onDone(result, error);
 			});
 			return true;
 		} else {
