@@ -248,14 +248,22 @@ public abstract class AbstractUiListModifiable<D extends DataObject> extends Abs
 		return modifiableMaxRowsValue;
 	}
 
+	/**
+	 * Checks a row against the max rows of a modifiable list (UI_LIST_MODIFIABLE_MAX_ROWS).
+	 * @param row the row (index) to check
+	 */
+	static void checkModifiableMaxRows(final int row) {
+		final int modifiableMaxRowsValue = getModifiableMaxRows();
+		Assertion.check()
+				.isTrue(row <= modifiableMaxRowsValue, "UiListModifiable is limited to {0} elements (param {1})", modifiableMaxRowsValue, MODIFIABLE_MAX_ROWS_PARAM_NAME);
+	}
+
 	/** {@inheritDoc} */
 	@Override
 	public UiObject<D> get(final int row) {
 		//id>=0 : par index dans la UiList (pour boucle, uniquement dans la même request)
-		final int modifiableMaxRowsValue = getModifiableMaxRows();
-		Assertion.check()
-				.isTrue(row >= 0, "Used getter isn't the good one")
-				.isTrue(row <= modifiableMaxRowsValue, "UiListModifiable is limited to {0} elements (param {1})", modifiableMaxRowsValue, MODIFIABLE_MAX_ROWS_PARAM_NAME);
+		Assertion.check().isTrue(row >= 0, "Used getter isn't the good one");
+		checkModifiableMaxRows(row);
 
 		//SKE MLA : lazy initialisation of buffer uiObjects for size changing uiListModifiable
 		final DataDefinition dataDefinition = dataDefinitionId.get();

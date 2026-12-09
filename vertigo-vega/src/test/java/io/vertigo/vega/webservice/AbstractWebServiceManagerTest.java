@@ -18,6 +18,7 @@
 package io.vertigo.vega.webservice;
 
 import java.io.File;
+import java.lang.reflect.Type;
 import java.io.UnsupportedEncodingException;
 import java.net.URL;
 import java.net.URLDecoder;
@@ -42,6 +43,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.reflect.TypeToken;
+
 import io.restassured.RestAssured;
 import io.restassured.config.ObjectMapperConfig;
 import io.restassured.config.RestAssuredConfig;
@@ -52,6 +56,10 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import io.vertigo.core.lang.MapBuilder;
+import io.vertigo.core.node.Node;
+import io.vertigo.datamodel.data.model.DtList;
+import io.vertigo.vega.engines.webservice.json.JsonEngine;
+import io.vertigo.vega.webservice.data.domain.Contact;
 
 abstract class AbstractWebServiceManagerTest {
 
@@ -150,6 +158,23 @@ abstract class AbstractWebServiceManagerTest {
 		//only once
 		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_NO_CONTENT).when().get("/test/login");
 		Assertions.assertEquals(loginSessionId, sessionFilter.getSessionId());
+	}
+
+	@Test
+	public void testModifiableListLimitedWhenRead() {
+		final JsonEngine jsonEngine = Node.getNode().getComponentSpace().resolve(JsonEngine.class);
+		final Type contactsType = new TypeToken<DtList<Contact>>() {
+			//type of a list of contacts
+		}.getType();
+		//rows 0 to 250 (default UI_LIST_MODIFIABLE_MAX_ROWS) are read
+		Assertions.assertEquals(251, jsonEngine.uiListFromJson(contactsJson(251), contactsType).size());
+		//more is refused when the json is read
+		final Exception exception = Assertions.assertThrows(JsonSyntaxException.class, () -> jsonEngine.uiListFromJson(contactsJson(252), contactsType));
+		Assertions.assertTrue(exception.getCause() instanceof IllegalStateException && exception.getCause().getMessage().contains("limited to 250"), exception.toString());
+	}
+
+	private static String contactsJson(final int count) {
+		return "[" + String.join(",", Collections.nCopies(count, "{\"name\":\"Doe\"}")) + "]";
 	}
 
 	@Test

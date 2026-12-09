@@ -24,6 +24,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Basics] `FormatterNumber` refuses a number written with an exponent (`3E2`) or with more than 38 digits ; `ConstraintBigDecimal` checks the digits before the decimal point of a very large number**
 * **[Account] Fix the ENUM security rules `>` and `>=` : the last value of the dimension is included (`>` on the last value failed)**
 * **[Vega] A login renews the id of the http session (its content is kept) : a web service doing the login renews it, `SecurityFilter` logs a warning for a login that does not renew it**
+* [Vega] A list received in json is checked against `UI_LIST_MODIFIABLE_MAX_ROWS` before being built (it was checked when read)
 
 more to come :)
 
