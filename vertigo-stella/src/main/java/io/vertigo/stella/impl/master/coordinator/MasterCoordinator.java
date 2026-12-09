@@ -108,8 +108,8 @@ public final class MasterCoordinator implements Coordinator, Activeable {
 
 	private <W, R> void putWorkItem(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
 		analyticsManager.trace(ANALYTICS_CATEGORY, "workSubmit", tracer -> {
-			tracer.setTag("workType", workItem.getWorkType());
-			workProcessingInfos.put(workItem.getId(), new WorkProcessingInfo(workItem.getWorkType(), Instant.now(), workResultHandler));
+			tracer.setTag("workType", workItem.workType());
+			workProcessingInfos.put(workItem.id(), new WorkProcessingInfo(workItem.workType(), Instant.now(), workResultHandler));
 			masterPlugin.putWorkItem(workItem);
 		});
 	}

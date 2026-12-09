@@ -59,8 +59,8 @@ final class Worker<R, W> implements Callable<R> {
 	private static <W, R> R executeNow(final WorkItem<W, R> workItem) {
 		Assertion.check().isNotNull(workItem);
 		//-----
-		return InjectorUtil.newInstance(workItem.getWorkEngineClass())
-				.process(workItem.getWork());
+		return InjectorUtil.newInstance(workItem.workEngineClass())
+				.process(workItem.work());
 	}
 
 	/** {@inheritDoc} */
@@ -76,7 +76,7 @@ final class Worker<R, W> implements Callable<R> {
 		} catch (final Exception e) {
 			workResultHandler.onDone(null, e);
 			logError(e);
-			throw WrappedException.wrap(e, "error calling {0} with id {1}", workItem.getWorkEngineClass(), workItem.getId());
+			throw WrappedException.wrap(e, "error calling {0} with id {1}", workItem.workEngineClass(), workItem.id());
 		} finally {
 			try {
 				//Vide le threadLocal
@@ -89,7 +89,7 @@ final class Worker<R, W> implements Callable<R> {
 	}
 
 	private void logError(final Throwable e) {
-		LOGGER.error("Erreur de la tache de type : " + workItem.getWorkType(), e);
+		LOGGER.error("Erreur de la tache de type : " + workItem.workType(), e);
 	}
 
 	/**

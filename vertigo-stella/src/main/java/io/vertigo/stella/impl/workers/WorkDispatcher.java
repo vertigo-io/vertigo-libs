@@ -83,7 +83,7 @@ final class WorkDispatcher implements Runnable {
 		if (workItem != null) { //if workitem is null, that's mean there is no workitem available;
 			analyticsManager.trace(ANALYTICS_CATEGORY, "workerProcess", tracer -> {
 				final Tracer localTracer = tracer;
-				tracer.setTag("workType", workItem.getWorkType());
+				tracer.setTag("workType", workItem.workType());
 
 				final WorkResultHandler<R> workResultHandler = new WorkResultHandler<>() {
 					private final long submitTime = System.currentTimeMillis();
@@ -93,7 +93,7 @@ final class WorkDispatcher implements Runnable {
 					public void onStart() {
 						startTime = System.currentTimeMillis();
 						localTracer.setMeasure("workerPendingDuration", startTime - submitTime);
-						workerPlugin.putStart(nodeId, workType, workItem.getId());
+						workerPlugin.putStart(nodeId, workType, workItem.id());
 					}
 
 					@Override
@@ -107,10 +107,10 @@ final class WorkDispatcher implements Runnable {
 				R result;
 				try {
 					result = futureResult.get();
-					Assertion.check().isNotNull(result, "DistributedWork needs WorkEngine return non null result (WorkEngine:{0})", workItem.getWorkEngineClass().getName());
-					workerPlugin.putResult(workItem.getCallerNodeId(), nodeId, workType, workItem.getId(), result, null);
+					Assertion.check().isNotNull(result, "DistributedWork needs WorkEngine return non null result (WorkEngine:{0})", workItem.workEngineClass().getName());
+					workerPlugin.putResult(workItem.callerNodeId(), nodeId, workType, workItem.id(), result, null);
 				} catch (final ExecutionException e) {
-					workerPlugin.putResult(workItem.getCallerNodeId(), nodeId, workType, workItem.getId(), null, e.getCause());
+					workerPlugin.putResult(workItem.callerNodeId(), nodeId, workType, workItem.id(), null, e.getCause());
 				} catch (final InterruptedException e) {
 					//in case of interrupt we won't push result : might succeed, let the work to be retried
 					Thread.currentThread().interrupt();

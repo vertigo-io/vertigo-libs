@@ -21,65 +21,30 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.stella.work.WorkEngine;
 
 /**
+ * A work to do, with the node that waits for its result.
  *
  * @author pchretien
- * @param <R> result
  * @param <W> work
+ * @param <R> result
+ * @param callerNodeId the id of the node that waits for the result
+ * @param work null accepted
  */
-public final class WorkItem<W, R> {
-	private final W work;
-	private final Class<? extends WorkEngine<W, R>> workEngineClass;
-	private final String id;
-	private final String callerNodeId;
+public record WorkItem<W, R>(
+		String callerNodeId,
+		String id,
+		W work,
+		Class<? extends WorkEngine<W, R>> workEngineClass) {
 
-	/**
-	 * Constructor.
-	 * This workItem is used to define a synchronous work.
-	 * @param id Id
-	 * @param work Travail dont on représente l'état.
-	 */
-	public WorkItem(final String callerNodeId, final String id, final W work, final Class<? extends WorkEngine<W, R>> workEngineClass) {
+	public WorkItem {
 		Assertion.check()
 				.isNotNull(id)
-				//work can be null
 				.isNotNull(workEngineClass);
-		//-----
-		this.id = id;
-		this.callerNodeId = callerNodeId;
-		this.work = work;
-		this.workEngineClass = workEngineClass;
 	}
 
 	/**
-	 * @return WorkItem id
+	 * @return the name of the engine class
 	 */
-	public String getId() {
-		return id;
-	}
-
-	/**
-	 * @return caller NodeId
-	 */
-	public String getCallerNodeId() {
-		return callerNodeId;
-	}
-
-	public String getWorkType() {
+	public String workType() {
 		return workEngineClass.getName();
-	}
-
-	/**
-	 * Permet de récupérer les informations pour réaliser un traitement.
-	 * @return le work
-	 */
-	public W getWork() {
-		return work;
-	}
-
-	/**
-	 * @return WorkEngine provider
-	 */
-	public Class<? extends WorkEngine<W, R>> getWorkEngineClass() {
-		return workEngineClass;
 	}
 }

@@ -97,7 +97,7 @@ final class RestQueueServer {
 				if (deadNodes.contains(runningWorkInfos.getNodeUID())) {
 					//if retry < maxRetry else
 					putWorkItem(runningWorkInfos.getWorkItem());
-					retriedWorkId.add(runningWorkInfos.getWorkItem().getId());
+					retriedWorkId.add(runningWorkInfos.getWorkItem().id());
 				}
 			}
 		}
@@ -123,10 +123,10 @@ final class RestQueueServer {
 					final WaitingWorkInfos waitingWorkInfos = it.next();
 					if (waitingWorkInfos.getWaitingAge() > deadWorkTypeTimeoutSec * 1000) {
 						it.remove();
-						abandonnedWorkId.add(waitingWorkInfos.getWorkItem().getId());
-						LOG.info("waiting timeout ({})", waitingWorkInfos.getWorkItem().getId());
-						resultQueue.add(new WorkResult(waitingWorkInfos.getWorkItem().getId(), null, new IOException(
-								"Timeout workId " + waitingWorkInfos.getWorkItem().getId() + " after " + deadWorkTypeTimeoutSec + "s : No active node for this workType (" + workType + ")")));
+						abandonnedWorkId.add(waitingWorkInfos.getWorkItem().id());
+						LOG.info("waiting timeout ({})", waitingWorkInfos.getWorkItem().id());
+						resultQueue.add(new WorkResult(waitingWorkInfos.getWorkItem().id(), null, new IOException(
+								"Timeout workId " + waitingWorkInfos.getWorkItem().id() + " after " + deadWorkTypeTimeoutSec + "s : No active node for this workType (" + workType + ")")));
 					}
 				}
 			}
@@ -172,10 +172,10 @@ final class RestQueueServer {
 		final WorkItem workItem = pollWorkItem(workType, pullTimeoutSec);
 		final String[] sendPack;
 		if (workItem != null) {
-			runningWorkInfosMap.put(workItem.getId(), new RunningWorkInfos(workItem, nodeId));
-			final byte[] serializedWorkItem = codecManager.getCompressedSerializationCodec().encode((Serializable) workItem.getWork());
+			runningWorkInfosMap.put(workItem.id(), new RunningWorkInfos(workItem, nodeId));
+			final byte[] serializedWorkItem = codecManager.getCompressedSerializationCodec().encode((Serializable) workItem.work());
 			final String base64WorkItem = codecManager.getBase64Codec().encode(serializedWorkItem);
-			sendPack = new String[] { workItem.getId(), base64WorkItem };
+			sendPack = new String[] { workItem.id(), base64WorkItem };
 			LOG.info("pollWork({},{}) : 1 Work", workType, nodeId);
 		} else {
 			sendPack = new String[] {}; //vide si pas de tache en attente
@@ -253,11 +253,11 @@ final class RestQueueServer {
 	 */
 	<R, W> void putWorkItem(final WorkItem<R, W> workItem) {
 		Assertion.check().isNotNull(workItem);
-		if (!isActiveWorkType(workItem.getWorkType())) {
-			LOG.warn("No active node for this workType : {}", workItem.getWorkEngineClass().getName());
+		if (!isActiveWorkType(workItem.workType())) {
+			LOG.warn("No active node for this workType : {}", workItem.workEngineClass().getName());
 		}
 		try {
-			obtainWorkQueue(workItem.getWorkEngineClass().getName()).put(new WaitingWorkInfos(workItem));
+			obtainWorkQueue(workItem.workEngineClass().getName()).put(new WaitingWorkInfos(workItem));
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt(); // Preserve interrupt status
 			//dans le cas d'une interruption on interdit d'empiler de nouveaux Works

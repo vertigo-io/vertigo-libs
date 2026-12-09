@@ -120,7 +120,7 @@ public final class MasterManagerImpl implements MasterManager, Activeable {
 	}
 
 	private <W, R> Future<R> submit(final WorkItem<W, R> workItem, final WorkResultHandler<R> workResultHandler) {
-		workListener.onStart(workItem.getWorkType());
+		workListener.onStart(workItem.workType());
 		boolean executed = false;
 		final long start = System.currentTimeMillis();
 		try {
@@ -128,7 +128,7 @@ public final class MasterManagerImpl implements MasterManager, Activeable {
 			executed = true;
 			return future;
 		} finally {
-			workListener.onFinish(workItem.getWorkEngineClass().getName(), System.currentTimeMillis() - start, executed);
+			workListener.onFinish(workItem.workEngineClass().getName(), System.currentTimeMillis() - start, executed);
 		}
 	}
 

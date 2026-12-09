@@ -95,18 +95,18 @@ public final class RedisDB {
 	public <R, W> void putWorkItem(final WorkItem<R, W> workItem) {
 		Assertion.check().isNotNull(workItem);
 		//-----
-		final String workType = workItem.getWorkType();
+		final String workType = workItem.workType();
 		final Map<String, String> datas = new MapBuilder<String, String>()
-				.put("work64", encode(workItem.getWork()))
+				.put("work64", encode(workItem.work()))
 				.put("provider64", encode(workType))
-				.put("caller64", encode(workItem.getCallerNodeId()))
+				.put("caller64", encode(workItem.callerNodeId()))
 				.put("x-date", LocalDate.now().toString())
 				.build();
 		try (final Jedis jedis = redisConnector.getClient(workType)) {
 			try (final Transaction tx = jedis.multi()) {
-				tx.hmset(redisKeyWork(workType, workItem.getId()), datas);
+				tx.hmset(redisKeyWork(workType, workItem.id()), datas);
 				//On publie la demande de travaux
-				tx.lpush(redisKeyWorksTodo(workType), workItem.getId());
+				tx.lpush(redisKeyWorksTodo(workType), workItem.id());
 				tx.exec();
 			}
 		}

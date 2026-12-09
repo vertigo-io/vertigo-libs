@@ -70,7 +70,7 @@ public final class RedisMasterPlugin implements MasterPlugin {
 	/** {@inheritDoc} */
 	@Override
 	public <R, W> void putWorkItem(final WorkItem<R, W> workItem) {
-		workTypes.add(workItem.getWorkType());
+		workTypes.add(workItem.workType());
 		redisDB.putWorkItem(workItem);
 	}
 
