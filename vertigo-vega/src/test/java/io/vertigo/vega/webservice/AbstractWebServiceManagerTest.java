@@ -183,6 +183,30 @@ abstract class AbstractWebServiceManagerTest {
 	}
 
 	@Test
+	public void testNodeInfosNeedAuthentication() {
+		//only the health check is anonymous
+		assertStatusCode(HttpStatus.SC_OK, "/vertigo/healthcheck");
+		assertStatusCode(HttpStatus.SC_UNAUTHORIZED, "/vertigo/components");
+		assertStatusCode(HttpStatus.SC_UNAUTHORIZED, "/vertigo/definitions");
+		loggedAndExpect()
+				.statusCode(HttpStatus.SC_OK)
+				.when()
+				.get("/vertigo/components");
+	}
+
+	@Test
+	public void testNodeInfosWithoutParamValues() {
+		//the config of the node lists the params, not their values (MyNodeConfig : apiKey)
+		for (final String path : new String[] { "/vertigo/components", "/vertigo/components/modules" }) {
+			loggedAndExpect()
+					.statusCode(HttpStatus.SC_OK)
+					.body(Matchers.not(Matchers.containsString("MyTestApiKey")))
+					.when()
+					.get(path);
+		}
+	}
+
+	@Test
 	public void testAuthentifiedTest() {
 		loggedAndExpect()
 				.statusCode(HttpStatus.SC_OK)

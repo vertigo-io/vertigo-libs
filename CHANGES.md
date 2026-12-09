@@ -26,6 +26,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] A login renews the id of the http session (its content is kept) : a web service doing the login renews it, `SecurityFilter` logs a warning for a login that does not renew it**
 * [Vega] A list received in json is checked against `UI_LIST_MODIFIABLE_MAX_ROWS` before being built (it was checked when read)
 * **[Vega] The SAML2 authentication needs the `externalUrl` of its connector, the startup fails without it : the urls sent to the identity provider are no longer built from the request**
+* **[Vega] The web services `/vertigo/...` of `ComponentCmdWebServices` need an authenticated user, except `/vertigo/healthcheck` ; the config of the node hides the values of its params (`***`), `HttpAppNodeInfosPlugin` no longer reads the config of a distant node ; fix the web services of a module or a component (they failed)**
 
 more to come :)
 
