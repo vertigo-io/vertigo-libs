@@ -104,6 +104,7 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 	private final String urlHandlerPrefix;
 	private final String callbackUrl;
 	private final String logoutUrl;
+	private final String externalUrl;
 
 	private final String signatureType;
 
@@ -120,6 +121,10 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 				.filter(connector -> connectorName.equals(connector.getName()))
 				.findFirst().orElseThrow(() -> new IllegalArgumentException("Can't found Saml2DeploymentConnector named '" + connectorName + "' in " + saml2DeploymentConnectors));
 		saml2Parameters = saml2DeploymentConnector.getClient();
+		//the urls sent to the identity provider (and the checked Destination) must not be built from the request headers
+		io.vertigo.core.lang.Assertion.check().isTrue(saml2Parameters.getExternalUrlOpt().isPresent(),
+				"SAML2 needs the externalUrl of the application (param externalUrl of the SAML2 connector '{0}')", connectorName);
+		externalUrl = saml2Parameters.getExternalUrlOpt().get();
 		responseValidator = new SAML2ResponseValidator(saml2Parameters);
 		urlPrefix = urlPrefixOpt.orElse("/");
 		urlHandlerPrefix = urlHandlerPrefixOpt.orElse("/saml/");
@@ -172,7 +177,7 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 		response.setContentType("text/xml");
 		try {
 			response.getWriter()
-					.append(generateSamlSpMetadata(WebAuthenticationUtil.resolveExternalUrl(request, getExternalUrlOptional())));
+					.append(generateSamlSpMetadata(externalUrl));
 		} catch (final IOException e) {
 			throw WrappedException.wrap(e);
 		}
@@ -237,7 +242,7 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 	/** {@inheritDoc} */
 	@Override
 	public void doRedirectToSso(final HttpServletRequest request, final HttpServletResponse response) {
-		final var authnRequest = buildAuthnRequest(request);
+		final var authnRequest = buildAuthnRequest();
 		if (saml2Parameters.isCheckInResponseTo()) {
 			addPendingRequestId(request.getSession(), authnRequest.getID());
 		}
@@ -275,12 +280,12 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 		}
 	}
 
-	private AuthnRequest buildAuthnRequest(final HttpServletRequest request) {
+	private AuthnRequest buildAuthnRequest() {
 		final var authnRequest = new AuthnRequestBuilder().buildObject();
 		authnRequest.setIssueInstant(Instant.now());
 		authnRequest.setDestination(saml2Parameters.getLoginUrl());
 		authnRequest.setProtocolBinding(BINDING_TYPE);
-		authnRequest.setAssertionConsumerServiceURL(WebAuthenticationUtil.resolveExternalUrl(request, getExternalUrlOptional()) + getCallbackUrl());
+		authnRequest.setAssertionConsumerServiceURL(externalUrl + getCallbackUrl());
 		authnRequest.setID(OpenSAMLUtil.generateSecureRandomId());
 		authnRequest.setIssuer(OpenSAMLUtil.buildIssuer(saml2Parameters.getSamlClientName()));
 
@@ -314,7 +319,7 @@ public class SAML2WebAuthenticationPlugin implements WebAuthenticationPlugin<Ass
 			throw new VSystemException("SAML signature check fail.");
 		}
 
-		final var callbackUri = WebAuthenticationUtil.resolveExternalUrl(httpRequest, getExternalUrlOptional()) + getCallbackUrl();
+		final var callbackUri = externalUrl + getCallbackUrl();
 		responseValidator.validateResponse(response, callbackUri);
 
 		// read or decrypt assertion
