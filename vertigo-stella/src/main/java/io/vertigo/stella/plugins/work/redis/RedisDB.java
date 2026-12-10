@@ -51,7 +51,16 @@ public final class RedisDB {
 
 	//TODO : think about that : simpler if workId is parseable abd contains : {workType} - callerNodeId - an uuid
 
-	private static final String REDIS_KEY_PREFIX = "vertigo:work";
+	// The keys of the run. Each key starts with STELLA_RUN_KEY_PREFIX.
+	// The tag {type} puts the keys of one work type in the same cluster slot. LMOVE and MULTI need it.
+	//   LIST    works:todo:{type}                    -> [workId]
+	//   LIST    works:in_progress:<nodeId>:{type}    -> [workId]
+	//   LIST    works:done:<callerNodeId>:{type}     -> [workId]
+	//   STRING  works:orphan:{type}                  -> epochSeconds
+	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, x-date, result | error, status}
+	//   SET     workers:type:{type}                  -> {nodeId}
+	//   STRING  workers:node:{nodeId}  (TTL)         -> "type1;type2;…"
+	private static final String STELLA_RUN_KEY_PREFIX = "vertigo:stella:run:";
 	private static final int MAX_LOOP = 10_000;
 	private final RedisConnector redisConnector;
 	private final CodecManager codecManager;
@@ -198,7 +207,7 @@ public final class RedisDB {
 		jedis.setex(redisKeyNodeHealth(nodeId), timeoutSeconds, workTypes.stream().collect(Collectors.joining(";")));
 		for (final String workType : workTypes) {
 			jedis.sadd(redisKeyWorkers(workType), nodeId);
-			jedis.del(redisKeyWorksTimeout(workType)); //remove workType timeout
+			jedis.del(redisKeyWorksOrphan(workType)); //the workType is no longer orphan
 		}
 	}
 
@@ -254,9 +263,9 @@ public final class RedisDB {
 
 		for (final var workType : deadWorkType) {
 			//set time when dateWorkType was detected : after the timeoutSeconds (set on masterPlugin) : the workType is considered dead
-			final String setResult = jedis.set(redisKeyWorksTimeout(workType), String.valueOf(System.currentTimeMillis() / 1000), new SetParams().nx());
+			final String setResult = jedis.set(redisKeyWorksOrphan(workType), String.valueOf(System.currentTimeMillis() / 1000), new SetParams().nx());
 			if (setResult == null) { //if already exist ( Redis.SET with NX params return null or "OK", @see https://redis.io/commands/set/ )
-				final String timeDetectedStr = jedis.get(redisKeyWorksTimeout(workType));
+				final String timeDetectedStr = jedis.get(redisKeyWorksOrphan(workType));
 				final long timeDetected = timeDetectedStr != null ? Long.parseLong(timeDetectedStr) : 0; //0 by default : can't append : timeout
 				if (System.currentTimeMillis() / 1000 > timeDetected + timeoutSeconds) {
 					int loop = 0;
@@ -292,31 +301,31 @@ public final class RedisDB {
 	}
 
 	private static String redisKeyWorksTodo(final String workType) {
-		return REDIS_KEY_PREFIX + "s:todo:{" + workType + "}";
+		return STELLA_RUN_KEY_PREFIX + "works:todo:{" + workType + "}";
 	}
 
-	private static String redisKeyWorksTimeout(final String workType) {
-		return REDIS_KEY_PREFIX + "s:timeout:{" + workType + "}";
+	private static String redisKeyWorksOrphan(final String workType) {
+		return STELLA_RUN_KEY_PREFIX + "works:orphan:{" + workType + "}";
 	}
 
 	private static String redisKeyWorksInProgress(final String nodeId, final String workType) {
-		return REDIS_KEY_PREFIX + "s:in progress:" + nodeId + "{" + workType + "}";
+		return STELLA_RUN_KEY_PREFIX + "works:in_progress:" + nodeId + ":{" + workType + "}";
 	}
 
 	private static String redisKeyWorksDone(final String callerNodeId, final String workType) {
-		return REDIS_KEY_PREFIX + "s:done:" + callerNodeId + ":{" + workType + "}";
+		return STELLA_RUN_KEY_PREFIX + "works:done:" + callerNodeId + ":{" + workType + "}";
 	}
 
 	private static String redisKeyWork(final String workType, final String workId) {
-		return REDIS_KEY_PREFIX + ":{" + workType + "}" + workId;
+		return STELLA_RUN_KEY_PREFIX + "work:{" + workType + "}:" + workId;
 	}
 
 	private static String redisKeyNodeHealth(final String nodeId) {
-		return REDIS_KEY_PREFIX + "ers:node:{" + nodeId + "}";
+		return STELLA_RUN_KEY_PREFIX + "workers:node:{" + nodeId + "}";
 	}
 
 	private static String redisKeyWorkers(final String workType) {
-		return REDIS_KEY_PREFIX + "ers:{" + workType + "}";
+		return STELLA_RUN_KEY_PREFIX + "workers:type:{" + workType + "}";
 	}
 
 	private String encode(final Object toEncode) {
