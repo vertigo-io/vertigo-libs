@@ -57,7 +57,7 @@ public final class RedisDB {
 	//   LIST    works:in_progress:<nodeId>:{type}    -> [workId]
 	//   LIST    works:done:<callerNodeId>:{type}     -> [workId]
 	//   STRING  works:orphan:{type}                  -> epochSeconds
-	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, x-date, result | error, status}
+	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, x-date, result | error}
 	//   SET     workers:type:{type}                  -> {nodeId}
 	//   STRING  workers:node:{nodeId}  (TTL)         -> "type1;type2;…"
 	private static final String STELLA_RUN_KEY_PREFIX = "vertigo:stella:run:";
@@ -157,10 +157,8 @@ public final class RedisDB {
 		final Map<String, String> datas = new HashMap<>();
 		if (error == null) {
 			datas.put("result", encode(result));
-			datas.put("status", "ok");
 		} else {
 			datas.put("error", encode(error));
-			datas.put("status", "ko");
 		}
 		try (final Jedis jedis = redisConnector.getClient(workType);
 				final Transaction tx = jedis.multi()) {
