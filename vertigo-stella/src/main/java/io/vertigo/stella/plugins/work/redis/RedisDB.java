@@ -113,7 +113,7 @@ public final class RedisDB {
 				.build();
 		try (final Jedis jedis = redisConnector.getClient(workType)) {
 			try (final Transaction tx = jedis.multi()) {
-				tx.hmset(redisKeyWork(workType, workItem.id()), datas);
+				tx.hmset(redisKeyWorkItem(workType, workItem.id()), datas);
 				//On publie la demande de travaux
 				tx.lpush(redisKeyWorksTodo(workType), workItem.id());
 				tx.exec();
@@ -135,7 +135,7 @@ public final class RedisDB {
 		if (workId == null) {
 			return null;
 		}
-		final Map<String, String> hash = jedis.hgetAll(redisKeyWork(workType, workId));
+		final Map<String, String> hash = jedis.hgetAll(redisKeyWorkItem(workType, workId));
 		final W work = (W) decode(hash.get("work64"));
 		final String name = (String) decode(hash.get("provider64"));
 		final String callerNodeId = (String) decode(hash.get("caller64"));
@@ -162,7 +162,7 @@ public final class RedisDB {
 		}
 		try (final Jedis jedis = redisConnector.getClient(workType);
 				final Transaction tx = jedis.multi()) {
-			tx.hmset(redisKeyWork(workType, workId), datas);
+			tx.hmset(redisKeyWorkItem(workType, workId), datas);
 			tx.lrem(redisKeyWorksInProgress(nodeId, workType), 0, workId);
 			tx.lpush(redisKeyWorksDone(callerNodeId, workType), workId);
 			tx.exec();
@@ -190,11 +190,11 @@ public final class RedisDB {
 			return null;
 		}
 		final String workId = workIdResult.get(0);
-		final Map<String, String> hash = jedis.hgetAll(redisKeyWork(workType, workId));
+		final Map<String, String> hash = jedis.hgetAll(redisKeyWorkItem(workType, workId));
 		final R value = (R) decode(hash.get("result"));
-		final Throwable error = (Throwable) decode(jedis.hget(redisKeyWork(workType, workId), "error"));
+		final Throwable error = (Throwable) decode(jedis.hget(redisKeyWorkItem(workType, workId), "error"));
 		//et on détruit le work
-		jedis.del(redisKeyWork(workType, workId));
+		jedis.del(redisKeyWorkItem(workType, workId));
 		return new WorkResult<>(workId, value, error);
 	}
 
@@ -272,7 +272,7 @@ public final class RedisDB {
 						if (workId == null) {
 							break;
 						}
-						final String callerNodeId64 = jedis.hget(redisKeyWork(workType, workId), "caller64");
+						final String callerNodeId64 = jedis.hget(redisKeyWorkItem(workType, workId), "caller64");
 						if (callerNodeId64 == null) {
 							continue; //work not here ? shouldn't stop this detector for that
 						}
@@ -314,7 +314,7 @@ public final class RedisDB {
 		return STELLA_RUN_KEY_PREFIX + "works:done:" + callerNodeId + ":{" + workType + "}";
 	}
 
-	private static String redisKeyWork(final String workType, final String workId) {
+	private static String redisKeyWorkItem(final String workType, final String workId) {
 		return STELLA_RUN_KEY_PREFIX + "work:{" + workType + "}:" + workId;
 	}
 
