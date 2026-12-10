@@ -21,15 +21,11 @@ import io.vertigo.core.node.component.Manager;
 import io.vertigo.stella.work.WorkEngine;
 
 /**
- * Gestion synchrone, asynchrone des taches à effectuer.
- * Chaque réalisation est effectuée par un {@link WorkEngine}.
- *
- * Les exécutions peuvent être
- *  - locales ou distribuées (par configuration)
- *  - synchrones ou asynchrones (selon la méthode appelée)
- *
- * Toutes les exécutions distribuées sont techniquement réalisées de façon asynchrones.
- * Dans le cas des appels synchrones de méthodes distribuées, un mécanisme resynchronise le résultat
+ * Executes the works of the queue, on a worker node.
+ * - the param workTypes gives the work types that the node executes
+ * - a new {@link WorkEngine} executes each work, on one of the workersCount threads
+ * - the node sends a heartbeat. If the node dies, the master puts its works back in the queue
+ * - the manager has no method: it starts and stops with the node
  *
  * @author pchretien
  */
