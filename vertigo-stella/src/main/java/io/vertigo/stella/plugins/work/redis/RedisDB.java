@@ -56,7 +56,7 @@ public final class RedisDB {
 	//   LIST    works:todo:{type}                    -> [workId]
 	//   LIST    works:in_progress:<nodeId>:{type}    -> [workId]
 	//   LIST    works:done:<callerNodeId>:{type}     -> [workId]
-	//   STRING  works:orphan:{type}                  -> epochSeconds
+	//   STRING  works:orphan_since:{type}            -> epochSeconds
 	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, submitted_at, result | error}
 	//   SET     workers:type:{type}                  -> {nodeId}
 	//   STRING  workers:node:{nodeId}  (TTL)         -> "type1;type2;…"
@@ -303,7 +303,7 @@ public final class RedisDB {
 	}
 
 	private static String redisKeyWorksOrphan(final String workType) {
-		return STELLA_RUN_KEY_PREFIX + "works:orphan:{" + workType + "}";
+		return STELLA_RUN_KEY_PREFIX + "works:orphan_since:{" + workType + "}";
 	}
 
 	private static String redisKeyWorksInProgress(final String nodeId, final String workType) {
