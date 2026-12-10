@@ -192,7 +192,7 @@ public final class RedisDB {
 		final String workId = workIdResult.get(0);
 		final Map<String, String> hash = jedis.hgetAll(redisKeyWorkItem(workType, workId));
 		final R value = (R) decode(hash.get("result"));
-		final Throwable error = (Throwable) decode(jedis.hget(redisKeyWorkItem(workType, workId), "error"));
+		final Throwable error = (Throwable) decode(hash.get("error"));
 		//et on détruit le work
 		jedis.del(redisKeyWorkItem(workType, workId));
 		return new WorkResult<>(workId, value, error);
