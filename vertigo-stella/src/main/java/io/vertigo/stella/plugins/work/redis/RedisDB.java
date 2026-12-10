@@ -205,7 +205,7 @@ public final class RedisDB {
 		jedis.setex(redisKeyNodeHealth(nodeId), timeoutSeconds, workTypes.stream().collect(Collectors.joining(";")));
 		for (final String workType : workTypes) {
 			jedis.sadd(redisKeyWorkers(workType), nodeId);
-			jedis.del(redisKeyWorksOrphan(workType)); //the workType is no longer orphan
+			jedis.del(redisKeyWorksOrphanSince(workType)); //the workType is no longer orphan
 		}
 	}
 
@@ -261,9 +261,9 @@ public final class RedisDB {
 
 		for (final var workType : deadWorkType) {
 			//set time when dateWorkType was detected : after the timeoutSeconds (set on masterPlugin) : the workType is considered dead
-			final String setResult = jedis.set(redisKeyWorksOrphan(workType), String.valueOf(System.currentTimeMillis() / 1000), new SetParams().nx());
+			final String setResult = jedis.set(redisKeyWorksOrphanSince(workType), String.valueOf(System.currentTimeMillis() / 1000), new SetParams().nx());
 			if (setResult == null) { //if already exist ( Redis.SET with NX params return null or "OK", @see https://redis.io/commands/set/ )
-				final String timeDetectedStr = jedis.get(redisKeyWorksOrphan(workType));
+				final String timeDetectedStr = jedis.get(redisKeyWorksOrphanSince(workType));
 				final long timeDetected = timeDetectedStr != null ? Long.parseLong(timeDetectedStr) : 0; //0 by default : can't append : timeout
 				if (System.currentTimeMillis() / 1000 > timeDetected + timeoutSeconds) {
 					int loop = 0;
@@ -302,7 +302,7 @@ public final class RedisDB {
 		return STELLA_RUN_KEY_PREFIX + "works:todo:{" + workType + "}";
 	}
 
-	private static String redisKeyWorksOrphan(final String workType) {
+	private static String redisKeyWorksOrphanSince(final String workType) {
 		return STELLA_RUN_KEY_PREFIX + "works:orphan_since:{" + workType + "}";
 	}
 
