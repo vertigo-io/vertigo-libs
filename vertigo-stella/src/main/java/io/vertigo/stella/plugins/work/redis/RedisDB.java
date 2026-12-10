@@ -19,7 +19,7 @@ package io.vertigo.stella.plugins.work.redis;
 
 import java.io.IOException;
 import java.io.Serializable;
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -57,7 +57,7 @@ public final class RedisDB {
 	//   LIST    works:in_progress:<nodeId>:{type}    -> [workId]
 	//   LIST    works:done:<callerNodeId>:{type}     -> [workId]
 	//   STRING  works:orphan:{type}                  -> epochSeconds
-	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, x-date, result | error}
+	//   HASH    work:{type}:<workId>                 -> {work64, provider64, caller64, submitted_at, result | error}
 	//   SET     workers:type:{type}                  -> {nodeId}
 	//   STRING  workers:node:{nodeId}  (TTL)         -> "type1;type2;…"
 	private static final String STELLA_RUN_KEY_PREFIX = "vertigo:stella:run:";
@@ -109,7 +109,7 @@ public final class RedisDB {
 				.put("work64", encode(workItem.work()))
 				.put("provider64", encode(workType))
 				.put("caller64", encode(workItem.callerNodeId()))
-				.put("x-date", LocalDate.now().toString())
+				.put("submitted_at", Instant.now().toString())
 				.build();
 		try (final Jedis jedis = redisConnector.getClient(workType)) {
 			try (final Transaction tx = jedis.multi()) {
