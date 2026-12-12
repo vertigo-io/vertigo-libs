@@ -37,6 +37,7 @@ import io.vertigo.core.node.Node;
 import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.vega.engines.webservice.json.JsonEngine;
+import io.vertigo.vega.impl.webservice.healthcheck.HealthcheckWebServices;
 import io.vertigo.vega.webservice.WebServices;
 import io.vertigo.vega.webservice.stereotype.AnonymousAccessAllowed;
 import io.vertigo.vega.webservice.stereotype.GET;
@@ -54,13 +55,13 @@ public final class ComponentCmdWebServices implements WebServices {
 
 	/**
 	 * Healthcheck WebService.
-	 * @return constant string "OK" that can be used to monitor the technical health.
+	 * @return the health checks of the node (a check not green has the message KO, its detail is in the logs).
 	 */
 	@SessionLess
 	@AnonymousAccessAllowed
 	@GET("/vertigo/healthcheck")
 	public List<HealthCheck> healthcheck() {
-		return analyticsManager.getHealthChecks();
+		return HealthcheckWebServices.hideNotGreenDetails(analyticsManager.getHealthChecks());
 	}
 
 	@GET("/vertigo/components")

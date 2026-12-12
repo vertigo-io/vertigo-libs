@@ -195,6 +195,21 @@ abstract class AbstractWebServiceManagerTest {
 	}
 
 	@Test
+	public void testHealthcheckNotGreenWithoutDetail() {
+		//a check not green gives KO, its detail stays in the logs (ContactDao.checkContactArchive)
+		for (final String path : new String[] { "/vertigo/healthcheck", "/healthcheck/complete" }) {
+			RestAssured.given()
+					.expect()
+					.statusCode(HttpStatus.SC_OK)
+					.body("find { it.name == 'contactArchive' }.healthMeasure.status", Matchers.equalTo("RED"))
+					.body("find { it.name == 'contactArchive' }.healthMeasure.message", Matchers.equalTo("KO"))
+					.body(Matchers.not(Matchers.containsString("Contact archive detail")))
+					.when()
+					.get(path);
+		}
+	}
+
+	@Test
 	public void testNodeInfosWithoutParamValues() {
 		//the config of the node lists the params, not their values (MyNodeConfig : apiKey)
 		for (final String path : new String[] { "/vertigo/components", "/vertigo/components/modules" }) {

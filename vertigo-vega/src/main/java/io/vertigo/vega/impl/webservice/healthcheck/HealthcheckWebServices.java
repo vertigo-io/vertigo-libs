@@ -21,8 +21,12 @@ import java.util.List;
 
 import javax.inject.Inject;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import io.vertigo.core.analytics.AnalyticsManager;
 import io.vertigo.core.analytics.health.HealthCheck;
+import io.vertigo.core.analytics.health.HealthMeasure;
 import io.vertigo.core.analytics.health.HealthStatus;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.vega.webservice.WebServices;
@@ -37,6 +41,8 @@ import io.vertigo.vega.webservice.stereotype.SessionLess;
  */
 @PathPrefix("/healthcheck")
 public final class HealthcheckWebServices implements WebServices {
+	private static final Logger LOGGER = LogManager.getLogger(HealthcheckWebServices.class);
+	private static final String NOT_GREEN_MESSAGE = "KO";
 
 	@Inject
 	private AnalyticsManager analyticsManager;
@@ -55,13 +61,13 @@ public final class HealthcheckWebServices implements WebServices {
 
 	/**
 	 * Complete node healthcheck WebService.
-	 * @return a complete health status of the node for all the monitored components.
+	 * @return a complete health status of the node for all the monitored components (a check not green has the message KO, its detail is in the logs).
 	 */
 	@SessionLess
 	@AnonymousAccessAllowed
 	@GET("/complete")
 	public List<HealthCheck> completeHealthcheck() {
-		return analyticsManager.getHealthChecks();
+		return hideNotGreenDetails(analyticsManager.getHealthChecks());
 	}
 
 	/**
@@ -77,6 +83,27 @@ public final class HealthcheckWebServices implements WebServices {
 			Assertion.check().isFalse(check.healthMeasure().status() == HealthStatus.RED, "Component {0} is not ready", check.name());
 		}
 		return "OK";
+	}
+
+	/**
+	 * A check not green gives the fixed message KO : its detail stays in the logs.
+	 * @param healthChecks the health checks of the node
+	 * @return the health checks without the detail of the ones not green
+	 */
+	public static List<HealthCheck> hideNotGreenDetails(final List<HealthCheck> healthChecks) {
+		return healthChecks.stream()
+				.map(HealthcheckWebServices::hideNotGreenDetail)
+				.toList();
+	}
+
+	private static HealthCheck hideNotGreenDetail(final HealthCheck healthCheck) {
+		final HealthMeasure healthMeasure = healthCheck.healthMeasure();
+		if (healthMeasure.status() == HealthStatus.GREEN) {
+			return healthCheck;
+		}
+		LOGGER.warn("Health check {} of {} is {} : {}", healthCheck.name(), healthCheck.checker(), healthMeasure.status(), healthMeasure.message());
+		return new HealthCheck(healthCheck.name(), healthCheck.checker(), healthCheck.module(), healthCheck.feature(), healthCheck.checkInstant(),
+				new HealthMeasure(healthMeasure.status(), NOT_GREEN_MESSAGE));
 	}
 
 }

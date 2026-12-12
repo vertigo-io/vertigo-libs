@@ -32,6 +32,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [DataStore] The memory cache removes its expired elements when an element is put, at most 100 by put (they were removed only when read)
 * **[Vega] `CompressionFilter` refuses a compressed request body with a compression ratio beyond 250 (checked from 1 MB decompressed) or beyond 100 MB decompressed**
 * **[Vega] An unexpected error of a web service (500) gives the fixed message `Internal server error` (in `globalErrors`), its detail stays in the logs ; an error caught by a Javalin route gives a 500 without body**
+* **[Vega] The anonymous health checks `/healthcheck/complete` and `/vertigo/healthcheck` give `KO` for a check not green, its detail is in the logs (warn)**
 
 more to come :)
 
