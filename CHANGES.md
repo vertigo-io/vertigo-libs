@@ -38,6 +38,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] The redirect after an authentication (url requested before the SSO, url returned by `AppLoginHandler.doLogin`) is a path of the application, else the root of the application ; `doLogin` returning null fails (assertion)**
 * [Vega] A file sent by a web service has the header `X-Content-Type-Options: nosniff`
 * **[Vega] The web service client refuses a path param `null`, empty, `.` or `..` with an exception, before sending the request (`null` was sent as `"null"`)**
+* **[Vega] `CacheControlFilter` and `HeaderControlFilter` test the headers already set on the response (they tested the request) : the configured headers are set even when the browser sends the same header, a header set by a previous filter is kept except with `force-override`**
 
 more to come :)
 
