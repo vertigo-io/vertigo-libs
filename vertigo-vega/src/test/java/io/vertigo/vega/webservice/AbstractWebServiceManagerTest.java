@@ -1891,6 +1891,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
+				.header("X-Content-Type-Options", Matchers.equalTo("nosniff"))
 				.statusCode(HttpStatus.SC_OK)
 				.when()
 				.get("/test/downloadFile");
@@ -1902,6 +1903,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
+				.header("X-Content-Type-Options", Matchers.equalTo("nosniff"))
 				.statusCode(HttpStatus.SC_OK)
 				.when()
 				.get("/test/downloadEmbeddedFile");
