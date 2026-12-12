@@ -49,6 +49,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [DataModel] Fix the params of a criteria, named by field and value without ambiguity : two fields no longer share a param (`code` + `Postal75`, `codePostal` + `75`), the usual names are unchanged
 * [DataStore] The local copy of a large S3 object (more than 100 KB) is deleted when its stream is closed (it was deleted by the purge of the temp files) ; this copy and the temporary copy of a `VFile` (`VFileUtil.obtainReadOnlyPath`) are deleted when the copy fails
 * **[Database] The names, functions and times of the queries of `TimeSeriesManager` are checked (else `IllegalArgumentException`) ; the Flux plugin escapes the values written as strings**
+* **[Account] A `!=` security rule on a security key with several values for the user is true only when the field is none of these values (it was true when the field differed from one of them)**
 
 more to come :)
 

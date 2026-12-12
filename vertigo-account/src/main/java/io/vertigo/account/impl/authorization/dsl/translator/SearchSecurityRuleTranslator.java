@@ -87,6 +87,8 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 			final List<Serializable> userValues = getUserCriteria(userPropertyValue.getUserProperty());
 			if (!userValues.isEmpty()) {
 				final boolean useParenthesisAroundValue = userValues.size() > 1;
+				//a != rule is checked against each value of the user (each one mandatory : AND), the other rules against one of them (OR)
+				final boolean andValues = expressionDefinition.getOperator() == ValueOperator.NEQ;
 				String sep = "";
 				if (useParenthesisAroundValue && mandatory) {
 					query.append('+');
@@ -104,7 +106,7 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 													"Security keys must be serializable AND comparable (here : {0})", userValue.getClass().getComponentType())));
 					//----
 					query.append(sep);
-					appendExpression(query, expressionDefinition.getFieldName(), expressionDefinition.getOperator(), userValue, mandatory && !useParenthesisAroundValue);
+					appendExpression(query, expressionDefinition.getFieldName(), expressionDefinition.getOperator(), userValue, useParenthesisAroundValue ? andValues : mandatory);
 					sep = " ";
 				}
 				query.append(useParenthesisAroundValue ? ")" : "");

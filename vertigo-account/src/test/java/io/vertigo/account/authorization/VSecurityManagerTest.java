@@ -240,6 +240,52 @@ public final class VSecurityManagerTest {
 	}
 
 	@Test
+	public void testAuthorizedOnEntityNotEqualsMultiValuedKey() {
+		final long secondUtiId = 2000L;
+		final Record record = createRecord();
+
+		final Record recordSecondUser = createRecord();
+		recordSecondUser.setUtiIdOwner(secondUtiId);
+
+		final Record recordOtherUser = createRecord();
+		recordOtherUser.setUtiIdOwner(3000L);
+
+		final Record unaffectedRecord = createRecord();
+		unaffectedRecord.setUtiIdOwner(null);
+
+		final Record recordSecondUserAndTooExpensive = createRecord();
+		recordSecondUserAndTooExpensive.setUtiIdOwner(secondUtiId);
+		recordSecondUserAndTooExpensive.setAmount(10000d);
+
+		final UserSession userSession = securityManager.<TestUserSession>createUserSession();
+		try {
+			securityManager.startCurrentUserSession(userSession);
+			//the user has two values for utiId
+			authorizationManager.obtainUserAuthorizations()
+					.withSecurityKeys("utiId", DEFAULT_UTI_ID)
+					.withSecurityKeys("utiId", secondUtiId)
+					.withSecurityKeys("montantMax", DEFAULT_MONTANT_MAX)
+					.addAuthorization(getAuthorization(RecordAuthorizations.AtzRecord$read));
+
+			//read3 -> (amount<=${montantMax} AND utiIdOwner!=${utiId}) OR (amount>${montantMax} AND utiIdOwner=${utiId})
+			//!= is true only when the owner is none of the values of the user, = when the owner is one of them
+			Assertions.assertFalse(authorizationManager.isAuthorized(record, RecordOperations.read3));
+			Assertions.assertFalse(authorizationManager.isAuthorized(recordSecondUser, RecordOperations.read3));
+			Assertions.assertTrue(authorizationManager.isAuthorized(recordOtherUser, RecordOperations.read3));
+			Assertions.assertTrue(authorizationManager.isAuthorized(unaffectedRecord, RecordOperations.read3));
+			Assertions.assertTrue(authorizationManager.isAuthorized(recordSecondUserAndTooExpensive, RecordOperations.read3));
+
+			Assertions.assertEquals("((amount <= #amount0# AND ((utiIdOwner is null OR utiIdOwner != #utiIdOwner1# ) AND (utiIdOwner is null OR utiIdOwner != #utiIdOwner2# ))) "
+					+ "OR (amount > #amount0# AND (utiIdOwner = #utiIdOwner1# OR utiIdOwner = #utiIdOwner2#)))",
+					authorizationManager.getCriteriaSecurity(Record.class, RecordOperations.read3).toString());
+			Assertions.assertEquals("((+amount:<=100.0 +(-utiIdOwner:1000 -utiIdOwner:2000)) (+amount:>100.0 +(utiIdOwner:1000 utiIdOwner:2000)))",
+					authorizationManager.getSearchSecurity(Record.class, RecordOperations.read3));
+		} finally {
+			securityManager.stopCurrentUserSession();
+		}
+	}
+
+	@Test
 	public void testPredicateOnEntity() {
 
 		final Record record = createRecord();

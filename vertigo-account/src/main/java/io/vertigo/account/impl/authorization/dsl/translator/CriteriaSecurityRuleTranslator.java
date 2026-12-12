@@ -87,12 +87,12 @@ public final class CriteriaSecurityRuleTranslator<E extends Entity> extends Abst
 			final RuleUserPropertyValue userPropertyValue = (RuleUserPropertyValue) expression.getValue();
 			final List<Serializable> userValues = getUserCriteria(userPropertyValue.getUserProperty());
 			if (!userValues.isEmpty()) {
+				//a != rule is checked against each value of the user (AND : not in), the other rules against one of them (OR)
+				final boolean andValues = expression.getOperator() == ValueOperator.NEQ;
 				Criteria<E> mainCriteria = null; //comment collecter en stream ?
 				for (final Serializable userValue : userValues) {
 					//userValue can be null : a user may don't have a key needed for some modules
-					if (userValue == null) {
-						mainCriteria = orCriteria(mainCriteria, toCriteria(expression.getFieldName(), expression.getOperator(), userValue));
-					} else {
+					if (userValue != null) {
 						Assertion.check()
 								.when(!userValue.getClass().isArray(), () -> Assertion.check()
 										.isTrue(userValue instanceof Comparable,
@@ -100,9 +100,10 @@ public final class CriteriaSecurityRuleTranslator<E extends Entity> extends Abst
 								.when(userValue.getClass().isArray(), () -> Assertion.check()
 										.isTrue(Comparable.class.isAssignableFrom(userValue.getClass().getComponentType()),
 												"Security keys must be serializable AND comparable (key : {0})", userValue.getClass().getComponentType()));
-						//----
-						mainCriteria = orCriteria(mainCriteria, toCriteria(expression.getFieldName(), expression.getOperator(), userValue));
 					}
+					//----
+					final Criteria<E> valueCriteria = toCriteria(expression.getFieldName(), expression.getOperator(), userValue);
+					mainCriteria = andValues ? andCriteria(mainCriteria, valueCriteria) : orCriteria(mainCriteria, valueCriteria);
 				}
 				return mainCriteria;
 			}
