@@ -44,6 +44,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * @author npiedeloup (22 juil. 2014 11:12:02)
  */
 public final class SwaggerWebServices implements WebServices {
+	private static final String NOT_FOUND_MESSAGE = "Not found";
 	private static final String[][] SUPPORTED_CONTENT_TYPE = {
 			{ ".html", "text/html" },
 			{ ".css", "text/css" },
@@ -103,34 +104,12 @@ public final class SwaggerWebServices implements WebServices {
 	@AnonymousAccessAllowed
 	@GET("/swaggerUi/{resourceUrl}")
 	public void getSwapperUi(@PathParam("resourceUrl") final String resourceUrl, final HttpServletResponse response) throws IOException {
-		FileUtil.checkUserFileName(resourceUrl);
-		//----
-		if (resourceUrl.isEmpty()) {
-			response.sendRedirect("./index.html");
-		}
-		final URL url = SwaggerWebServices.class.getResource("/swagger-site/" + resourceUrl);
-		sendFile(url, resolveContentType(resourceUrl), response, resourceUrl);
+		//a file name of the swagger site : another name is not found
+		final URL url = FileUtil.isUserFileName(resourceUrl) ? SwaggerWebServices.class.getResource("/swagger-site/" + resourceUrl) : null;
+		sendFile(url, resolveContentType(resourceUrl), response);
 	}
 
-	/**
-	 * Return a swagger static resources.
-	 * @param resourcePathUrl Resource path
-	 * @param resourceUrl Resource name
-	 * @param response HttpResponse
-	 * @throws IOException Exception
-	 */
-	@SessionLess
-	@AnonymousAccessAllowed
-	@GET("/swaggerUi/{resourcePathUrl}/{resourceUrl}")
-	public void getSwapperUi(@PathParam("resourcePathUrl") final String resourcePathUrl, @PathParam("resourceUrl") final String resourceUrl, final HttpServletResponse response) throws IOException {
-		FileUtil.checkUserPath(resourcePathUrl);
-		FileUtil.checkUserFileName(resourceUrl);
-		//----
-		final URL url = SwaggerWebServices.class.getResource("/swagger-site/" + resourcePathUrl + "/" + resourceUrl);
-		sendFile(url, resolveContentType(resourceUrl), response, resourceUrl);
-	}
-
-	private static void sendFile(final URL url, final String contentType, final HttpServletResponse response, final String resourceName) throws IOException {
+	private static void sendFile(final URL url, final String contentType, final HttpServletResponse response) throws IOException {
 		if (url != null) {
 			final URLConnection connection = url.openConnection();
 			connection.connect();
@@ -144,9 +123,10 @@ public final class SwaggerWebServices implements WebServices {
 			}
 		} else {
 			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			response.setContentType("text/plain");
 			//send a content otherwise Jetty change status to 204
 			try (final OutputStream output = response.getOutputStream()) {
-				output.write((resourceName + " not found").getBytes(StandardCharsets.ISO_8859_1.name()));
+				output.write(NOT_FOUND_MESSAGE.getBytes(StandardCharsets.ISO_8859_1));
 			}
 		}
 	}

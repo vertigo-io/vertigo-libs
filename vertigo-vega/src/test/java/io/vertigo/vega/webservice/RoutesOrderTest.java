@@ -125,8 +125,6 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /swaggerUi/ (interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
 				.body("get(" + i++ + ")",
 						Matchers.equalTo("Get /swaggerUi/{resourceUrl} (class java.lang.String :Path:resourceUrl, interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
-				.body("get(" + i++ + ")", Matchers.equalTo(
-						"Get /swaggerUi/{resourcePathUrl}/{resourceUrl} (class java.lang.String :Path:resourcePathUrl, class java.lang.String :Path:resourceUrl, interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/anonymousTest () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/authentifiedTest () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/contactExtended/{conId} (long :Path:conId) -> class io.vertigo.vega.webservice.model.ExtendedObject<Contact>"))

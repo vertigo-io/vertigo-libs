@@ -127,6 +127,23 @@ abstract class AbstractWebServiceManagerTest {
 		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui-standalone-preset.js");
 
 		assertStatusCode(HttpStatus.SC_NOT_FOUND, "/swaggerUi/test404.mp4");
+		//the not found body is a fixed text
+		RestAssured.given()
+				.expect()
+				.statusCode(HttpStatus.SC_NOT_FOUND)
+				.body(Matchers.equalTo("Not found"))
+				.when()
+				.get("/swaggerUi/test404.mp4");
+		//a resource is a file of the swagger site : no sub folder, no name starting with a dot (not found by the route, or refused by the servlet container before the route)
+		assertStatusCode(HttpStatus.SC_NOT_FOUND, "/swaggerUi/lib/swagger-ui.js");
+		for (final String resourceName : new String[] { "%2e", "%2e%2e", ".hidden" }) {
+			RestAssured.given()
+					.urlEncodingEnabled(false)
+					.expect()
+					.statusCode(Matchers.anyOf(Matchers.equalTo(HttpStatus.SC_NOT_FOUND), Matchers.equalTo(HttpStatus.SC_BAD_REQUEST)))
+					.when()
+					.get("/swaggerUi/" + resourceName);
+		}
 	}
 
 	@Test

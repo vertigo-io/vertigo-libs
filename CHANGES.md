@@ -33,6 +33,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] `CompressionFilter` refuses a compressed request body with a compression ratio beyond 250 (checked from 1 MB decompressed) or beyond 100 MB decompressed**
 * **[Vega] An unexpected error of a web service (500) gives the fixed message `Internal server error` (in `globalErrors`), its detail stays in the logs ; an error caught by a Javalin route gives a 500 without body**
 * **[Vega] The anonymous health checks `/healthcheck/complete` and `/vertigo/healthcheck` give `KO` for a check not green, its detail is in the logs (warn)**
+* [Vega] The Swagger UI always shows the api of the application (its `url` query param is no longer read) ; its resources are the file names of `swagger-site` (`FileUtil.isUserFileName`), the route with a sub folder is removed
 
 more to come :)
 
