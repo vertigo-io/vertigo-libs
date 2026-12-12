@@ -99,8 +99,7 @@ public class AuthzAttributeTagProcessor extends AbstractAttributeTagProcessor
 		final boolean visible = isVisible(context, tag, attributeName, attributeValue);
 
 		if (!visible) {
-			final Object authzDevModeVar = context.getVariable(AUTHZ_DEV_MODE_NAME);
-			if (authzDevModeVar != null && !Boolean.FALSE.equals(authzDevModeVar)) {
+			if (isAuthzDevMode(context)) {
 				String appendValue = CLASS_AUTHZ_LOCKED;
 				final AttributeName classAppendAttr = targetAttributeDefinition.getAttributeName();
 				if (tag.hasAttribute(classAppendAttr)) {
@@ -120,6 +119,24 @@ public class AuthzAttributeTagProcessor extends AbstractAttributeTagProcessor
 	protected boolean isVisible(final ITemplateContext context,
 			final IProcessableElementTag tag, final AttributeName attributeName,
 			final String attributeValue) {
+		return isAuthorized(context, attributeValue);
+	}
+
+	/**
+	 * @param context the template context
+	 * @return true if the authz dev mode is on : an element without its authorizations is kept, marked as locked
+	 */
+	static boolean isAuthzDevMode(final ITemplateContext context) {
+		final Object authzDevModeVar = context.getVariable(AUTHZ_DEV_MODE_NAME);
+		return authzDevModeVar != null && !Boolean.FALSE.equals(authzDevModeVar);
+	}
+
+	/**
+	 * @param context the template context
+	 * @param attributeValue the value of the authz attribute
+	 * @return true if the current user has the authorizations of this value
+	 */
+	static boolean isAuthorized(final ITemplateContext context, final String attributeValue) {
 		Assertion.check().isFalse(attributeValue.startsWith("."), attributeValue,
 				"Authz can't startsWith . ({0})", attributeValue);
 		//----
@@ -176,7 +193,7 @@ public class AuthzAttributeTagProcessor extends AbstractAttributeTagProcessor
 		return false;
 	}
 
-	private UiAuthorizationUtil obtainUiAuthorizationUtil(final ITemplateContext context) {
+	private static UiAuthorizationUtil obtainUiAuthorizationUtil(final ITemplateContext context) {
 		return (UiAuthorizationUtil) context.getVariable("authz");
 	}
 }
