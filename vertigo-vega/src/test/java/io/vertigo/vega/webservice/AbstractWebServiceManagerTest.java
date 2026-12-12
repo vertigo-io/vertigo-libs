@@ -200,6 +200,18 @@ abstract class AbstractWebServiceManagerTest {
 	}
 
 	@Test
+	public void testRateLimitingOfAnonymousRequests() {
+		//the requests of a client without authenticated session share the same count, whatever their session or user-agent
+		final int remaining = Integer.parseInt(given().header("User-Agent", "TestAgent/1").get("/test/anonymousTest").header("X-Rate-Limit-Remaining"));
+		given().header("User-Agent", "TestAgent/2")
+				.expect()
+				.statusCode(HttpStatus.SC_OK)
+				.header("X-Rate-Limit-Remaining", Matchers.equalTo(String.valueOf(remaining - 1)))
+				.when()
+				.get("/test/anonymousTest");
+	}
+
+	@Test
 	public void testNodeInfosNeedAuthentication() {
 		//only the health check is anonymous
 		assertStatusCode(HttpStatus.SC_OK, "/vertigo/healthcheck");

@@ -26,6 +26,7 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
 import io.vertigo.vega.webservice.definitions.WebServiceDefinition;
 import io.vertigo.vega.webservice.exception.SessionException;
+import io.vertigo.vega.webservice.exception.TooManyRequestException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -89,6 +90,12 @@ public final class SessionWebServiceHandlerPlugin implements WebServiceHandlerPl
 			} else if (!user.isAuthenticated()) {
 				//If user isn't authenticated, it need a authentication (http 401) like a session expiration
 				throw (SessionException) new SessionException("Authentication mandatory").initCause(e);
+			}
+			throw e;
+		} catch (final TooManyRequestException e) {
+			if (session.isNew()) {
+				//a session created by a request refused by the rate limiting is not kept
+				session.invalidate();
 			}
 			throw e;
 		} finally {

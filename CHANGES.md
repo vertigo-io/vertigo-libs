@@ -39,6 +39,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [Vega] A file sent by a web service has the header `X-Content-Type-Options: nosniff`
 * **[Vega] The web service client refuses a path param `null`, empty, `.` or `..` with an exception, before sending the request (`null` was sent as `"null"`)**
 * **[Vega] `CacheControlFilter` and `HeaderControlFilter` test the headers already set on the response (they tested the request) : the configured headers are set even when the browser sends the same header, a header set by a previous filter is kept except with `force-override`**
+* **[Vega] The rate limiting of the web services counts by session for an authenticated user only, else by address of the client (`getRemoteAddr()`, the `User-Agent` is no longer read) ; a refused request does not keep the session it created**
 
 more to come :)
 

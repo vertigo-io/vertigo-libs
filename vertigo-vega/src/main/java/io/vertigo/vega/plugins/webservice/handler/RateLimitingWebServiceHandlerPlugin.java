@@ -129,9 +129,11 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 	}
 
 	private static String obtainUserKey(final HttpServletRequest request, final Optional<UserSession> userSessionOpt) {
+		//the session of an authenticated user, else the address of the client (all its requests share the same count)
 		return userSessionOpt
+				.filter(UserSession::isAuthenticated)
 				.map(userSession -> userSession.getSessionUUID().toString())
-				.orElseGet(() -> request.getRemoteAddr() + ":" + request.getHeader("user-agent"));
+				.orElseGet(request::getRemoteAddr);
 	}
 
 	private long touch(final String userKey) {
