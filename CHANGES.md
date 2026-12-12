@@ -53,6 +53,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [Account] The check of a password does the same computation for a known or an unknown login (`authentication.store`, `authentication.text`) ; `PasswordHelper.checkPassword` compares in a constant time, a malformed encoded password gives false (it failed)
 * [DataFactory] The removal of the deleted key concepts from the index searches each id as a phrase, like the other reindex tasks
 * [DataFactory] The value of a selected term facet is searched as a phrase, its `\` and `"` escaped : a facet value holding a `"` selects its documents ; add `ListFilter.ofTerm(fieldName, value)`
+* [Ui] Fix the table of the protected values shared by the request threads (`ProtectedValueUtil`) : it is synchronized
 
 more to come :)
 
