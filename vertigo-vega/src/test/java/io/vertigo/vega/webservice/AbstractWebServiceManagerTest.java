@@ -58,6 +58,8 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import io.vertigo.core.lang.MapBuilder;
 import io.vertigo.core.node.Node;
+import io.vertigo.datafactory.collections.model.FacetValue;
+import io.vertigo.datafactory.collections.model.SelectedFacetValues;
 import io.vertigo.datamodel.data.model.DtList;
 import io.vertigo.datamodel.data.model.UID;
 import io.vertigo.vega.engines.webservice.json.JsonEngine;
@@ -2180,6 +2182,30 @@ abstract class AbstractWebServiceManagerTest {
 				.when()
 				.post("/search/selectedFacetValues");
 
+	}
+
+	@Test
+	public void testSelectedFacetValuesWithQuote() {
+		final JsonEngine jsonEngine = Node.getNode().getComponentSpace().resolve(JsonEngine.class);
+		//a value is a phrase : its double quotes are escaped in the filter, the code is the value
+		final SelectedFacetValues selectedFacetValuesWithQuote = jsonEngine.fromJson(new StringReader("{\"FctHonorificCode\":\"Mr \\\"Jr\\\"\"}"), SelectedFacetValues.class);
+		final FacetValue facetValueWithQuote = selectedFacetValuesWithQuote.getFacetValues("FctHonorificCode").get(0);
+		Assertions.assertEquals("Mr \"Jr\"", facetValueWithQuote.code());
+		Assertions.assertEquals("honorificCode:\"Mr \\\"Jr\\\"\"", facetValueWithQuote.listFilter().getFilterValue());
+		//a value with a slash is unchanged
+		final SelectedFacetValues selectedFacetValuesWithSlash = jsonEngine.fromJson(new StringReader("{\"FctHonorificCode\":\"01/02/1990\"}"), SelectedFacetValues.class);
+		final FacetValue facetValueWithSlash = selectedFacetValuesWithSlash.getFacetValues("FctHonorificCode").get(0);
+		Assertions.assertEquals("honorificCode:\"01/02/1990\"", facetValueWithSlash.listFilter().getFilterValue());
+
+		//the list is filtered by the value
+		final Map<String, Object> selectedFacetsWithQuote = new MapBuilder<String, Object>()
+				.put("FctHonorificCode", "Mr \"Jr\"")
+				.build();
+		loggedAndExpect(given().body(selectedFacetsWithQuote))
+				.statusCode(HttpStatus.SC_OK)
+				.body("totalCount", Matchers.equalTo(0))
+				.when()
+				.post("/search/facetedResult");
 	}
 
 	@Test

@@ -17,6 +17,7 @@
  */
 package io.vertigo.datafactory.collections;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.Optional;
@@ -308,6 +309,25 @@ public class FacetManagerTest {
 		final FacetedQuery query = addFacetQuery("FctManufacturerCar", "peugeot", result);
 		final FacetedQueryResult<SmartCar, DtList<SmartCar>> resultFiltered = collectionsManager.facetList(result.getSource(), query, Optional.empty());
 		Assertions.assertEquals(smartCarDataBase.getCarsByManufacturer("peugeot").size(), (int) resultFiltered.getCount());
+	}
+
+	/**
+	 * Test the filter by a term facet whose value has a double quote, or a slash : it selects the cars of this value.
+	 */
+	@Test
+	public void testFilterFacetListByTermWithQuote() {
+		final DtList<SmartCar> cars = smartCarDataBase.getAllCars();
+		cars.get(0).setManufacturer("Le \"Grand\"");
+		cars.get(1).setManufacturer("01/02/1990");
+		final FacetedQuery facetedQuery = new FacetedQuery(carFacetQueryDefinition, SelectedFacetValues.empty().build());
+		final FacetedQueryResult<SmartCar, DtList<SmartCar>> result = collectionsManager.facetList(cars, facetedQuery, Optional.empty());
+		for (final String manufacturer : List.of("Le \"Grand\"", "01/02/1990")) {
+			//the facet value is selected
+			final FacetedQuery query = addFacetQuery("FctManufacturerCar", manufacturer, result);
+			final FacetedQueryResult<SmartCar, DtList<SmartCar>> resultFiltered = collectionsManager.facetList(result.getSource(), query, Optional.empty());
+			Assertions.assertEquals(1, resultFiltered.getCount());
+			Assertions.assertEquals(manufacturer, resultFiltered.getDtList().get(0).getManufacturer());
+		}
 	}
 
 	/**

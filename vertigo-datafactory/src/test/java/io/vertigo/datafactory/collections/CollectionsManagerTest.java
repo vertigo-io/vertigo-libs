@@ -432,6 +432,13 @@ public class CollectionsManagerTest {
 	}
 
 	@Test
+	public void testTermFilterOfTerm() {
+		Assertions.assertEquals("label:\"aaa\"", ListFilter.ofTerm("label", "aaa").getFilterValue());
+		Assertions.assertEquals("label:\"Le \\\"Grand\\\" a\\\\b\"", ListFilter.ofTerm("label", "Le \"Grand\" a\\b").getFilterValue());
+		testTermFilter(ListFilter.ofTerm("label", "aaa").getFilterValue(), 2);
+	}
+
+	@Test
 	public void testTermFilterLong() {
 		testTermFilter("id:\"1\"", 1);
 		testTermFilter("id:\"11\"", 1);

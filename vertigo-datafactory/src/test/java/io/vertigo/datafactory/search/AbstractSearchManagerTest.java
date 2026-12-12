@@ -1420,6 +1420,50 @@ public abstract class AbstractSearchManagerTest {
 	}
 
 	/**
+	 * Test the filter by a term facet whose value has a double quote, or a slash : it selects the items of this value.
+	 */
+	@Test
+	public void testFilterFacetListByTermWithQuote() {
+		index(true);
+		searchManager.putAll(itemIndexDefinition, List.of(
+				createItemIndex(90001L, "Le \"Grand\""),
+				createItemIndex(90002L, "01/02/1990")));
+		waitAndExpectIndexation(itemDataBase.size() + 2);
+
+		final SearchQuery searchQuery = SearchQuery.builder("QryItemFacet")
+				.withCriteria("")
+				.withFacet(EMPTY_SELECTED_FACET_VALUES)
+				.build();
+		final FacetedQueryResult<Item, SearchQuery> result = doQuery(searchQuery, null);
+		for (final String manufacturer : List.of("le \"grand\"", "01/02/1990")) {
+			Assertions.assertEquals(1, getFacetValueCount("FctManufacturerItem", manufacturer, result));
+			//the facet value is selected
+			final SearchQuery searchQuery2 = SearchQuery.builder("QryItemFacet")
+					.withCriteria("")
+					.withFacet(createFacetQuery("FctManufacturerItem", manufacturer, result))
+					.build();
+			final FacetedQueryResult<Item, SearchQuery> resultFiltered = doQuery(searchQuery2, null);
+			Assertions.assertEquals(1, resultFiltered.getCount());
+			Assertions.assertEquals(manufacturer, resultFiltered.getDtList().get(0).getManufacturer().toLowerCase(Locale.FRENCH));
+		}
+	}
+
+	private SearchIndex<Item, Item> createItemIndex(final long id, final String manufacturer) {
+		final Item item = new Item();
+		item.setId(id);
+		item.setManufacturer(manufacturer);
+		item.setModel("Test");
+		item.setItemYear(2000);
+		item.setKilo(1000);
+		item.setPrice(1000);
+		item.setMotorType("diesel");
+		item.setDescription("Test item");
+		item.setLastModified(Instant.now());
+		item.setFirstRegistrationDate(LocalDate.of(2000, 3, 15));
+		return SearchIndex.createIndex(itemIndexDefinition, item.getUID(), item);
+	}
+
+	/**
 	 * Test le facettage par term d'une liste.
 	 * Et le filtrage par une facette.
 	 */
