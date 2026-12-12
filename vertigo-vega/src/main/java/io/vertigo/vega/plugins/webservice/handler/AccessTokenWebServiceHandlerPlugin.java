@@ -73,7 +73,9 @@ public final class AccessTokenWebServiceHandlerPlugin implements WebServiceHandl
 			if (accessTokenKey == null) {
 				throw new VSecurityException(INVALID_ACCESS_TOKEN_MSG); //same message for no AccessToken or bad AccessToken
 			}
-			final Optional<Serializable> tokenData = tokenManager.get(accessTokenKey);
+			//the kind of the token is checked on its value : it is meant to be part of the key (planned for the next major version)
+			final Optional<Serializable> tokenData = tokenManager.get(accessTokenKey)
+					.filter(UniqueToken.class::isInstance); //only an access token (not another token of the TokenManager)
 			if (tokenData.isEmpty()) {
 				throw new VSecurityException(INVALID_ACCESS_TOKEN_MSG); //same message for no AccessToken or bad AccessToken
 			}

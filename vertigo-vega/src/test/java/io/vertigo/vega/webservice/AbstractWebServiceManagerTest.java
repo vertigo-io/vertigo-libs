@@ -1283,6 +1283,39 @@ abstract class AbstractWebServiceManagerTest {
 	}
 
 	@Test
+	public void testFilteredUpdateWithAccessToken() {
+		final Map<String, Object> contact = doGetServerSideObject();
+		final Long oldConId = (Long) contact.get("conId");
+		contact.remove("conId");//can't modify conId
+		contact.remove("name"); //can't modify name
+
+		//an access token is not a server side token
+		final String headerAccessToken = given()
+				.filter(loggedSessionFilter)
+				.get("/test/grantAccess")
+				.header(HEADER_ACCESS_TOKEN);
+		contact.put("serverToken", headerAccessToken);
+		loggedAndExpect(given().body(contact))
+				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.when()
+				.put("/test/filtered/" + oldConId);
+	}
+
+	@Test
+	public void testLimitedAccessWithServerSideToken() {
+		//a server side token is not an access token
+		final String serverToken = doGetServerSideObject().get("serverToken").toString();
+		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, serverToken))
+				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.when()
+				.get("/test/limitedAccess/3");
+		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, serverToken))
+				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.when()
+				.get("/test/oneTimeAccess/3");
+	}
+
+	@Test
 	public void testPutContactTooLongField() {
 		final Map<String, Object> newContact = createDefaultContact(null);
 		final String newNameValue = "Here i am !!";
