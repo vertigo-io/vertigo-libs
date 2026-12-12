@@ -120,7 +120,8 @@ public class StoreAuthenticationPlugin implements AuthenticationPlugin, Activeab
 	@Override
 	public void start() {
 		userCredentialDefinition = Node.getNode().getDefinitionSpace().resolve(userCredentialEntity, DataDefinition.class);
-		defaultUserTrustedCredential = new UsernamePasswordAuthenticationToken("defaultLogin", "defaultPassword");
+		//an unknown login is checked against this token : the same computation as a known login
+		defaultUserTrustedCredential = UsernamePasswordAuthenticationToken.ofUnknownLogin();
 	}
 
 	/** {@inheritDoc} */

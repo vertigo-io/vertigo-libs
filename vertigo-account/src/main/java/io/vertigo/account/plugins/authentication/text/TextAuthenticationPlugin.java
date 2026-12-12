@@ -56,6 +56,7 @@ public class TextAuthenticationPlugin implements AuthenticationPlugin, Activeabl
 	private final Map<String, AuthenticationAccountInfo> users; //username-to-SimpleAccount
 	private final ResourceManager resourceManager;
 	private final String filePath;
+	private UsernamePasswordAuthenticationToken defaultUserTrustedCredential;
 
 	/**
 	 * Constructor.
@@ -85,8 +86,10 @@ public class TextAuthenticationPlugin implements AuthenticationPlugin, Activeabl
 	@Override
 	public Optional<String> authenticateAccount(final AuthenticationToken token) {
 		final AuthenticationAccountInfo authenticationAccountInfo = users.get(token.getPrincipal());
-		if (authenticationAccountInfo != null //Username exists
-				&& token.match(authenticationAccountInfo.getAuthenticationToken())) { //and tokens match
+		//an unknown login is checked against a default token : valid or invalid login took the same time
+		final AuthenticationToken trustedAuthenticationToken = authenticationAccountInfo != null ? authenticationAccountInfo.getAuthenticationToken() : defaultUserTrustedCredential;
+		if (token.match(trustedAuthenticationToken) //tokens match
+				&& authenticationAccountInfo != null) { //and Username exists (after)
 			return Optional.of(authenticationAccountInfo.getAccountKey());
 		}
 		return Optional.empty();
@@ -95,6 +98,8 @@ public class TextAuthenticationPlugin implements AuthenticationPlugin, Activeabl
 	/** {@inheritDoc} */
 	@Override
 	public void start() {
+		//an unknown login is checked against this token : the same computation as a known login
+		defaultUserTrustedCredential = UsernamePasswordAuthenticationToken.ofUnknownLogin();
 		final URL realmURL = resourceManager.resolve(filePath);
 		final String confTest = FileUtil.read(realmURL);
 		try (final Scanner scanner = new Scanner(confTest)) {

@@ -19,10 +19,12 @@ package io.vertigo.account.impl.authentication;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.KeySpec;
+import java.util.regex.Pattern;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -44,6 +46,9 @@ public final class PasswordHelper {
 	private static final int PBKDF2_KEY_LENGTH = 256; // bits
 	private static final int SALT_LENGTH = 8; //must be  ceil(saltSizeInBytes / 3) * 4 = 6*4/3
 	private static final int POWER_ITERATION_LENGTH = 2;
+	//salt, power of iterations (hexadecimal), hash
+	private static final Pattern ENCODED_PASSWORD_PATTERN = Pattern.compile("^.{" + SALT_LENGTH + "}[0-9a-f]{" + POWER_ITERATION_LENGTH + "}.+$");
+	private static final String MALFORMED_PASSWORD_SALT = "A".repeat(SALT_LENGTH);
 
 	private final Charset defaultCharsetUTF8;
 	private final SecretKeyFactory secretKeyFactory;
@@ -77,10 +82,17 @@ public final class PasswordHelper {
 	 * Check userPassword against the encoded already known password.
 	 * @param encodedPassword salted and encoded password
 	 * @param userSubmittedPassword not encoded user password
-	 * @return if userPassword is correct.
+	 * @return if userPassword is correct (false if the encoded password is malformed).
 	 */
 	public boolean checkPassword(final String encodedPassword, final String userSubmittedPassword) {
-		return encodedPassword.equals(encodePassword(extractSalt(encodedPassword), extractNbIteration(encodedPassword), userSubmittedPassword));
+		//a malformed encoded password is refused after the same computation as a well formed one
+		final boolean wellFormed = ENCODED_PASSWORD_PATTERN.matcher(encodedPassword).matches();
+		final String salt = wellFormed ? extractSalt(encodedPassword) : MALFORMED_PASSWORD_SALT;
+		final int powerIteration = wellFormed ? extractNbIteration(encodedPassword) : PBKDF2_POWER_ITERATIONS;
+		final String userEncodedPassword = encodePassword(salt, powerIteration, userSubmittedPassword);
+		//compared in a constant time
+		return MessageDigest.isEqual(encodedPassword.getBytes(defaultCharsetUTF8), userEncodedPassword.getBytes(defaultCharsetUTF8))
+				&& wellFormed;
 	}
 
 	private String generateNewSalt() {

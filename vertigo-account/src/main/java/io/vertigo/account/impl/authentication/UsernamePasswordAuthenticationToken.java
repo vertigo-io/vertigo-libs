@@ -17,6 +17,8 @@
  */
 package io.vertigo.account.impl.authentication;
 
+import java.util.UUID;
+
 import io.vertigo.account.authentication.AuthenticationToken;
 import io.vertigo.core.lang.Assertion;
 
@@ -50,6 +52,14 @@ public final class UsernamePasswordAuthenticationToken implements Authentication
 		passwordHelper = new PasswordHelper();
 	}
 
+	/**
+	 * The token an unknown login is checked against : a real encoded password, so the same computation as a known login.
+	 * @return the token of an unknown login
+	 */
+	public static UsernamePasswordAuthenticationToken ofUnknownLogin() {
+		return new UsernamePasswordAuthenticationToken("defaultLogin", new PasswordHelper().createPassword(UUID.randomUUID().toString()));
+	}
+
 	/** {@inheritDoc} */
 	@Override
 	public String getPrincipal() {
@@ -69,8 +79,10 @@ public final class UsernamePasswordAuthenticationToken implements Authentication
 	@Override
 	public boolean match(final AuthenticationToken trustedAuthenticationToken) {
 		if (trustedAuthenticationToken instanceof UsernamePasswordAuthenticationToken) {
-			return trustedAuthenticationToken.getPrincipal().equals(username)
-					&& passwordHelper.checkPassword(((UsernamePasswordAuthenticationToken) trustedAuthenticationToken).getPassword(), password);
+			//the password is checked first, even for another principal : a known or an unknown login does the same computation
+			final boolean passwordOk = passwordHelper.checkPassword(((UsernamePasswordAuthenticationToken) trustedAuthenticationToken).getPassword(), password);
+			final boolean principalOk = trustedAuthenticationToken.getPrincipal().equals(username);
+			return principalOk & passwordOk;
 		}
 		return false;
 	}
