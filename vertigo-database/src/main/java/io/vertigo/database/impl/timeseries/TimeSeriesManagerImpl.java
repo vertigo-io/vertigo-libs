@@ -17,16 +17,19 @@
  */
 package io.vertigo.database.impl.timeseries;
 
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import javax.inject.Inject;
 
 import io.vertigo.core.analytics.AnalyticsManager;
 import io.vertigo.core.lang.Assertion;
+import io.vertigo.core.util.StringUtil;
 import io.vertigo.database.timeseries.ClusteredMeasure;
 import io.vertigo.database.timeseries.DataFilter;
 import io.vertigo.database.timeseries.Measure;
@@ -44,6 +47,18 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 	public static final String WILDCARD_PLUGIN = "*";
 
 	private static final String TIMESERIES_CATEGORY = "timeseries";
+
+	/** Name of a measure, a field, a tag, a filter key or a group by. */
+	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z0-9_.-]+");
+	/** Aggregate function, with its numeric arguments (quantile__q_0.9). */
+	private static final Pattern FUNCTION_PATTERN = Pattern.compile("(count|first|last|max|mean|median|min|mode|percentile|quantile|spread|stddev|sum)(__[A-Za-z]+_-?\\d+(\\.\\d+)?)*", Pattern.CASE_INSENSITIVE);
+	private static final String DURATION_REGEX = "(\\d+(ns|us|ms|s|m|h|d|w|mo|y))+";
+	/** Duration (1h, 6m). */
+	private static final Pattern DURATION_PATTERN = Pattern.compile(DURATION_REGEX);
+	/** Time : now(), now() +/- a duration, - a duration or an ISO date. */
+	private static final Pattern TIME_PATTERN = Pattern.compile("now\\(\\)(\\s*[+-]\\s*" + DURATION_REGEX + ")?"
+			+ "|-?\\s*" + DURATION_REGEX
+			+ "|\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?");
 
 	private final AnalyticsManager analyticsManager;
 	private final Map<String, TimeSeriesPlugin> timeSeriesPluginByDb = new HashMap<>();
@@ -101,6 +116,7 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 				.isNotNull(measures)
 				.isNotNull(dataFilter)
 				.isNotNull(timeFilter.dim());// we check dim is not null because we need it
+		checkQuery(measures, dataFilter, timeFilter);
 		//---
 		return analyticsManager.traceWithReturn(
 				TIMESERIES_CATEGORY,
@@ -122,6 +138,7 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 				.isNotBlank(clusteredMeasure.measure())
 				.isNotNull(clusteredMeasure.thresholds())
 				.isFalse(clusteredMeasure.thresholds().isEmpty(), "For clustering the measure '{0}' you need to provide at least one threshold", clusteredMeasure.measure());
+		checkQuery(Collections.singletonList(clusteredMeasure.measure()), dataFilter, timeFilter);
 		//we use the natural order
 		clusteredMeasure.thresholds().sort(Comparator.naturalOrder());
 		//---
@@ -133,6 +150,8 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 
 	@Override
 	public TimedDatas getLastTabularDatas(final String dbName, final List<String> measures, final DataFilter dataFilter, final TimeFilter timeFilter, final String... groupBy) {
+		checkQuery(measures, dataFilter, timeFilter, groupBy);
+		//---
 		return analyticsManager.traceWithReturn(
 				TIMESERIES_CATEGORY,
 				"/tabularTimed/" + dbName + "/" + dataFilter.measurement(),
@@ -141,6 +160,8 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 
 	@Override
 	public TabularDatas getTabularData(final String dbName, final List<String> measures, final DataFilter dataFilter, final TimeFilter timeFilter, final String... groupBy) {
+		checkQuery(measures, dataFilter, timeFilter, groupBy);
+		//---
 		return analyticsManager.traceWithReturn(
 				TIMESERIES_CATEGORY,
 				"/tabular/" + dbName + "/" + dataFilter.measurement(),
@@ -149,6 +170,8 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 
 	@Override
 	public TabularDatas getTops(final String dbName, final String measure, final DataFilter dataFilter, final TimeFilter timeFilter, final String groupBy, final int maxRows) {
+		checkQuery(Collections.singletonList(measure), dataFilter, timeFilter, groupBy);
+		//---
 		return analyticsManager.traceWithReturn(
 				TIMESERIES_CATEGORY,
 				"/tops/" + dbName + "/" + dataFilter.measurement(),
@@ -161,6 +184,45 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 				TIMESERIES_CATEGORY,
 				"/tags/" + dbName + "/" + measurement,
 				tracer -> getPluginByDb(dbName).getTagValues(dbName, measurement, tag));
+	}
+
+	/**
+	 * Checks the names (measures, filter keys, group by), the functions and the times of a query : they are written in the query.
+	 * The values of the filters are written as strings by the plugins.
+	 */
+	private static void checkQuery(final List<String> measures, final DataFilter dataFilter, final TimeFilter timeFilter, final String... groupBy) {
+		Assertion.check()
+				.isNotNull(measures)
+				.isNotNull(dataFilter)
+				.isNotNull(timeFilter)
+				.isNotNull(groupBy);
+		//---
+		measures.forEach(TimeSeriesManagerImpl::checkMeasure);
+		dataFilter.filters().keySet().forEach(filterKey -> checkPattern(IDENTIFIER_PATTERN, filterKey, "filter"));
+		checkPattern(TIME_PATTERN, timeFilter.from(), "time");
+		checkPattern(TIME_PATTERN, timeFilter.to(), "time");
+		if (timeFilter.dim() != null) {
+			checkPattern(DURATION_PATTERN, timeFilter.dim(), "duration");
+		}
+		for (final String groupByField : groupBy) {
+			checkPattern(IDENTIFIER_PATTERN, groupByField, "group by");
+		}
+	}
+
+	private static void checkMeasure(final String measure) {
+		final int separatorIndex = measure != null ? measure.indexOf(':') : -1;
+		if (separatorIndex == -1) {
+			checkPattern(IDENTIFIER_PATTERN, measure, "measure");
+		} else {
+			checkPattern(IDENTIFIER_PATTERN, measure.substring(0, separatorIndex), "measure");
+			checkPattern(FUNCTION_PATTERN, measure.substring(separatorIndex + 1), "function");
+		}
+	}
+
+	private static void checkPattern(final Pattern pattern, final String value, final String kind) {
+		if (value == null || !pattern.matcher(value).matches()) {
+			throw new IllegalArgumentException(StringUtil.format("Unsupported {0} : {1}", kind, value));
+		}
 	}
 
 	private TimeSeriesPlugin getPluginByDb(final String dbName) {

@@ -17,12 +17,14 @@
  */
 package io.vertigo.database.plugins.timeseries.influxdb;
 
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
 import io.vertigo.database.timeseries.DataFilter;
+import io.vertigo.database.timeseries.TimeFilter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,6 +106,28 @@ public final class FluxFilterConditionTest {
 				.collect(Collectors.joining(" or "));
 
 		assertEquals("(r._field ==\"temperature\") or (r._field ==\"pressure\" and r._value =\"1013\")", joinedCondition);
+	}
+
+	@Test
+	public void testDataFilterConditionValueEscaped() {
+		final DataFilter dataFilter = DataFilter.builder("test-measurement").addFilter("screen", "15.6\" ${size}").build();
+
+		final String condition = FluxInfluxDbTimeSeriesPlugin.buildDataFilterCondition(dataFilter, "screen");
+
+		assertEquals("(r._field ==\"screen\" and r._value =\"15.6\\\" \\${size}\")", condition);
+	}
+
+	@Test
+	public void testGlobalDataVariableValuesEscaped() {
+		final DataFilter dataFilter = DataFilter.builder("disk \"C\"")
+				.addFilter("path", "C:\\data")
+				.build();
+		final TimeFilter timeFilter = TimeFilter.builder("-1h", "now()").build();
+
+		final String dataVariable = FluxInfluxDbTimeSeriesPlugin.buildGlobalDataVariable("vertigo-test", List.of("used:mean"), dataFilter, timeFilter);
+
+		assertTrue(dataVariable.contains("r._measurement == \"disk \\\"C\\\"\""), dataVariable);
+		assertTrue(dataVariable.contains(" and r.path==\"C:\\\\data\""), dataVariable);
 	}
 
 }

@@ -246,11 +246,11 @@ public final class FluxInfluxDbTimeSeriesPlugin implements TimeSeriesPlugin {
 
 	}
 
-	private static String buildGlobalDataVariable(final String appName, final List<String> measures, final DataFilter dataFilter, final TimeFilter timeFilter, final String... groupBy) {
-		final StringBuilder dataVariableBuilder = new StringBuilder("data = from(bucket:\"" + appName + "\") \n")
+	static String buildGlobalDataVariable(final String appName, final List<String> measures, final DataFilter dataFilter, final TimeFilter timeFilter, final String... groupBy) {
+		final StringBuilder dataVariableBuilder = new StringBuilder("data = from(bucket:\"" + escapeString(appName) + "\") \n")
 				.append("|> range(start: " + timeFilter.from() + ", stop: " + timeFilter.to() + ") \n")
 				.append("|> filter(fn: (r) => \n")
-				.append("r._measurement == \"" + dataFilter.measurement() + "\" \n");
+				.append("r._measurement == \"" + escapeString(dataFilter.measurement()) + "\" \n");
 
 		final Set<String> fields = getMeasureFields(measures);
 		// add the global data with all the fields we need
@@ -274,7 +274,7 @@ public final class FluxInfluxDbTimeSeriesPlugin implements TimeSeriesPlugin {
 				} else if (filterValue.isEmpty()) {
 					dataVariableBuilder.append(" and not exists r.").append(filter.getKey()).append("\n");
 				} else {
-					dataVariableBuilder.append(" and r.").append(filter.getKey()).append("==\"").append(filterValue).append("\"\n");
+					dataVariableBuilder.append(" and r.").append(filter.getKey()).append("==\"").append(escapeString(filterValue)).append("\"\n");
 				}
 			}
 		}
@@ -302,9 +302,9 @@ public final class FluxInfluxDbTimeSeriesPlugin implements TimeSeriesPlugin {
 		final String queryBuilder = "import \"influxdata/influxdb/schema\" \n" +
 				'\n' +
 				"schema.tagValues( \n" +
-				" bucket: \"" + appName + "\",\n" +
-				" predicate: (r) => r._measurement == \"" + measurement + "\",\n" +
-				" tag: \"" + tag + "\"  \n" +
+				" bucket: \"" + escapeString(appName) + "\",\n" +
+				" predicate: (r) => r._measurement == \"" + escapeString(measurement) + "\",\n" +
+				" tag: \"" + escapeString(tag) + "\"  \n" +
 				") \n";
 
 		final List<FluxTable> queryResult = influxDBClient.getQueryApi().query(queryBuilder);
@@ -563,7 +563,19 @@ public final class FluxInfluxDbTimeSeriesPlugin implements TimeSeriesPlugin {
 		if ("*".equals(filterOnField)) {
 			return "(r._field ==\"" + field + "\")";
 		}
-		return "(r._field ==\"" + field + "\" and r._value =\"" + filterOnField + "\")";
+		return "(r._field ==\"" + field + "\" and r._value =\"" + escapeString(filterOnField) + "\")";
+	}
+
+	/**
+	 * A value written in a string of the query : its \, " and ${ are escaped.
+	 * @param value the value
+	 * @return the value escaped
+	 */
+	private static String escapeString(final String value) {
+		return value
+				.replace("\\", "\\\\")
+				.replace("\"", "\\\"")
+				.replace("${", "\\${");
 	}
 
 	private static Tuple<String, List<String>> parseAggregateFunction(final String aggregateFunction) {
