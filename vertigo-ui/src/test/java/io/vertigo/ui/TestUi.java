@@ -654,6 +654,93 @@ public class TestUi {
 		assertRendered(tooltip, http.get("/test/componentsDemoDsfr/read").body());
 	}
 
+	@Test
+	public void testAutocompleteReturnsTheFieldsDeclaredByThePage() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/componentsDemo/").body());
+		// the autocomplete of the page : list moviesMdl, its value movId and its label title
+		final HttpResponse<String> response = searchFullText(http, ctx, "moviesMdl", "movId", "title", "Godf");
+		assertEquals(200, response.statusCode());
+		assertTrue(response.body().contains("The Godfather"), response.body());
+	}
+
+	@Test
+	public void testAutocompleteRefusesAFieldNotDeclaredByThePage() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/componentsDemo/").body());
+		// the page doesn't send the year of the movies of this list
+		final HttpResponse<String> response = searchFullText(http, ctx, "moviesMdl", "movId", "year", "Godf");
+		assertEquals(403, response.statusCode());
+		final HttpResponse<String> byValue = searchByValue(http, ctx, "moviesMdl", "year", "title", "1972");
+		assertEquals(403, byValue.statusCode());
+	}
+
+	@Test
+	public void testAutocompleteIgnoresAFieldDeclaredProtectedByThePage() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/catalogCollections/").body());
+		// the page sends the runtime of the movies as a protected value : it is not searchable, the result is empty
+		final HttpResponse<String> response = searchFullText(http, ctx, "movies", "runtime", "title", "Godf");
+		assertEquals(200, response.statusCode());
+		assertEquals("[]", response.body());
+		final HttpResponse<String> byValue = searchByValue(http, ctx, "movies", "movId", "runtime", "175");
+		assertEquals(200, byValue.statusCode());
+		assertEquals("[]", byValue.body());
+		// the page sends the id of these movies as a protected value
+		final HttpResponse<String> id = searchFullText(http, ctx, "protectedMovies", "movId", "title", "Godf");
+		assertEquals(200, id.statusCode());
+		assertEquals("[]", id.body());
+	}
+
+	@Test
+	public void testAutocompleteReturnsTheFieldsAsThePageSendsThem() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/catalogCollections/").body());
+		// the page sends the label of the id of these movies (from a list) and their formatted release date
+		final HttpResponse<String> display = searchByValue(http, ctx, "protectedMovies", "title", "movId_display", "The Godfather");
+		assertEquals(200, display.statusCode());
+		assertTrue(display.body().contains("\"movId_display\":\"The Godfather\""), display.body());
+		final HttpResponse<String> formatted = searchByValue(http, ctx, "protectedMovies", "title", "released_fmt", "The Godfather");
+		assertEquals(200, formatted.statusCode());
+		assertTrue(formatted.body().contains("\"released_fmt\":\"01/02/1972\""), formatted.body());
+	}
+
+	@Test
+	public void testAutocompleteSearchesAFieldOfTheList() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/catalogCollections/").body());
+		// the page sends the formatted release date of these movies : it is returned, it is not a field to search
+		final HttpResponse<String> fullText = searchFullText(http, ctx, "protectedMovies", "title", "released_fmt", "1972");
+		assertEquals(403, fullText.statusCode());
+		final HttpResponse<String> byValue = searchByValue(http, ctx, "protectedMovies", "released_fmt", "title", "01/02/1972");
+		assertEquals(403, byValue.statusCode());
+	}
+
+	@Test
+	public void testAutocompleteOfAListDeclaredWithAllItsFields() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/componentsDemo/").body());
+		// the page sends all the fields of the movies of this list (*)
+		final HttpResponse<String> response = searchFullText(http, ctx, "movies", "year", "title", "Godf");
+		assertEquals(200, response.statusCode());
+		assertTrue(response.body().contains("1972"), response.body());
+		// a field is requested by its name : * is refused, as a name that is not a field of the list
+		final HttpResponse<String> allFields = searchByValue(http, ctx, "movies", "*", "title", "1972");
+		assertEquals(403, allFields.statusCode());
+		final HttpResponse<String> unknownField = searchFullText(http, ctx, "movies", "movId", "unknown", "Godf");
+		assertEquals(403, unknownField.statusCode());
+	}
+
+	/** @return the response of the autocomplete service searching these terms in the label field of a list of the page */
+	private static HttpResponse<String> searchFullText(final ViewContextHttpTestSupport http, final String ctx, final String list, final String valueField, final String labelField, final String terms) throws Exception {
+		return http.post("/test/autocomplete/_searchFullText", Map.of("CTX", ctx, "terms", terms, "list", list, "valueField", valueField, "labelField", labelField));
+	}
+
+	/** @return the response of the autocomplete service searching this value in the value field of a list of the page */
+	private static HttpResponse<String> searchByValue(final ViewContextHttpTestSupport http, final String ctx, final String list, final String valueField, final String labelField, final String value) throws Exception {
+		return http.post("/test/autocomplete/_searchByValue", Map.of("CTX", ctx, "value", value, "list", list, "valueField", valueField, "labelField", labelField));
+	}
+
 	/** @return the html of a javascript string written in an attribute : between quotes, its quotes escaped */
 	private static String jsString(final String value) {
 		return "&#39;" + escapedInJs(value) + "&#39;";

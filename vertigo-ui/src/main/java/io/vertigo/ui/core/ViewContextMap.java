@@ -32,15 +32,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import io.vertigo.account.authorization.VSecurityException;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.json.SerializableParameterizedType;
+import io.vertigo.core.locale.LocaleMessageText;
 import io.vertigo.core.util.StringUtil;
 import io.vertigo.datamodel.data.definitions.DataDefinition;
+import io.vertigo.datamodel.data.definitions.DataField;
 import io.vertigo.datamodel.data.model.DataObject;
 import io.vertigo.datamodel.data.model.DtList;
 import io.vertigo.datamodel.data.model.DtListURIForMasterData;
@@ -72,6 +76,7 @@ public final class ViewContextMap extends HashMap<String, Serializable> {
 
 	private static final String PROTECTED_VALUE_TRANSFORMER = "protected";
 	private static final String MAP_VALUE_TRANSFORMER = "map";
+	private static final String FIELD_NOT_ALLOWED_MESSAGE = "Field not allowed";
 	private static final Logger LOGGER = LogManager.getLogger(ViewContextMap.class);
 
 	//Index UiObject et DtObject vers clé de context.
@@ -435,6 +440,44 @@ public final class ViewContextMap extends HashMap<String, Serializable> {
 		valueTransformers.computeIfAbsent(objectKey,
 				k -> new HashMap<>()).put(objectFieldName,
 						List.of(PROTECTED_VALUE_TRANSFORMER));
+	}
+
+	/**
+	 * Builds a list of a key for the client, with these fields as the page sends them (same transformers).
+	 * Each field must be sent to the client by the page : declared for the client (as the autocomplete components do), or
+	 * a field of the list when the page declared all its fields (*), or the id or the display field of the list ; else
+	 * VSecurityException.
+	 * A field the page sends as a protected value is not read here : if one of these fields is one, the list is empty and
+	 * not read.
+	 * @param key a list of the context (the page declared its fields for the client and its transformers)
+	 * @param fieldKeys the fields to send, as named for the client (foo, fooId_display, foo_fmt)
+	 * @param dtListSupplier the list to send, read only after these checks and if none of these fields is a protected value
+	 * @return the list for the client
+	 */
+	public <D extends DataObject> ArrayList<HashMap<String, Serializable>> listForClient(final String key, final Set<String> fieldKeys, final Supplier<DtList<D>> dtListSupplier) {
+		final DataDefinition dataDefinition = getUiList(key).getDtDefinition();
+		fieldKeys.forEach(fieldKey -> checkFieldForClient(key, dataDefinition, fieldKey));
+		final Map<String, List<String>> keyTransformers = valueTransformers.getOrDefault(key, Collections.emptyMap());
+		if (fieldKeys.stream().map(keyTransformers::get).anyMatch(List.of(PROTECTED_VALUE_TRANSFORMER)::equals)) {
+			return new ArrayList<>();
+		}
+		return new UiListUnmodifiable<>(dtListSupplier.get(), Optional.empty()).listForClient(fieldKeys, createTransformers(key));
+	}
+
+	private void checkFieldForClient(final String key, final DataDefinition dataDefinition, final String fieldName) {
+		final Set<String> fieldsForClient = keysForClient.getOrDefault(key, Collections.emptySet());
+		final boolean allowed = !"*".equals(fieldName)
+				&& (fieldsForClient.contains(fieldName)
+						|| fieldsForClient.contains("*") && dataDefinition.contains(fieldName)
+						|| isField(dataDefinition.getIdField(), fieldName)
+						|| isField(dataDefinition.getDisplayField(), fieldName));
+		if (!allowed) {
+			throw new VSecurityException(LocaleMessageText.of(FIELD_NOT_ALLOWED_MESSAGE));
+		}
+	}
+
+	private static boolean isField(final Optional<DataField> dataField, final String fieldName) {
+		return dataField.map(DataField::name).filter(fieldName::equals).isPresent();
 	}
 
 	public String obtainFkList(final String objectKey, final String objectFieldName) {

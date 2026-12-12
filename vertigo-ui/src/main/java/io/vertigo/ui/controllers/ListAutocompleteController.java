@@ -21,7 +21,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 import javax.inject.Inject;
@@ -32,17 +31,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import io.vertigo.account.authorization.VSecurityException;
 import io.vertigo.commons.transaction.VTransactionManager;
 import io.vertigo.commons.transaction.VTransactionWritable;
+import io.vertigo.core.locale.LocaleMessageText;
 import io.vertigo.datafactory.collections.CollectionsManager;
 import io.vertigo.datamodel.data.definitions.DataDefinition;
 import io.vertigo.datamodel.data.definitions.DataField;
 import io.vertigo.datamodel.data.model.DataObject;
 import io.vertigo.datamodel.data.model.DtList;
-import io.vertigo.ui.core.UiListUnmodifiable;
 import io.vertigo.ui.core.ViewContext;
 import io.vertigo.ui.impl.springmvc.controller.AbstractVSpringMvcController;
-import io.vertigo.vega.webservice.model.UiList;
 
 /**
  * Service web de l'autocomplete des listes.
@@ -51,6 +50,7 @@ import io.vertigo.vega.webservice.model.UiList;
 @Controller
 @RequestMapping("/autocomplete")
 public final class ListAutocompleteController extends AbstractVSpringMvcController {
+	private static final String FIELD_NOT_ALLOWED_MESSAGE = "Field not allowed";
 
 	@Inject
 	private CollectionsManager collectionsManager;
@@ -66,15 +66,13 @@ public final class ListAutocompleteController extends AbstractVSpringMvcControll
 			@RequestParam("valueField") final String valueField,
 			@RequestParam("labelField") final String labelField) {
 
-		final DtList dtList = obtainDtList(viewContext, list);
-		final DataDefinition dtDefinition = dtList.getDefinition();
-		final DataField labelDataField = dtDefinition.getField(labelField);
-		final Collection<DataField> searchedFields = Collections.singletonList(labelDataField);
+		final DataDefinition dtDefinition = checkSearchedField(viewContext, list, labelField);
+		final Collection<DataField> searchedFields = Collections.singletonList(dtDefinition.getField(labelField));
 		//-----
 		final UnaryOperator<DtList<DataObject>> fullTextFilter = collectionsManager.createIndexDtListFunctionBuilder()
 				.filter(terms != null ? terms : "", 20, searchedFields)
 				.build();
-		return loadList(fullTextFilter, dtList, valueField, labelField);
+		return loadList(viewContext, list, fullTextFilter, valueField, labelField);
 	}
 
 	@PostMapping("/_searchByValue")
@@ -85,30 +83,43 @@ public final class ListAutocompleteController extends AbstractVSpringMvcControll
 			@RequestParam("list") final String list,
 			@RequestParam("valueField") final String valueField,
 			@RequestParam("labelField") final String labelField) {
-		final DtList dtList = obtainDtList(viewContext, list);
+		checkSearchedField(viewContext, list, valueField);
+		//-----
 		final UnaryOperator<DtList<DataObject>> byValueFilter = collectionsManager.createIndexDtListFunctionBuilder()
 				.filterByValue(valueField, value)
 				.build();
-		return loadList(byValueFilter, dtList, valueField, labelField);
+		return loadList(viewContext, list, byValueFilter, valueField, labelField);
 	}
 
-	private DtList obtainDtList(final ViewContext viewContext, final String list) {
-		final UiList contextList = viewContext.getUiList(() -> list);
-		return contextList.mergeAndCheckInput(Collections.EMPTY_LIST, getUiMessageStack());
-	}
-
-	private List loadList(final UnaryOperator<DtList<DataObject>> listFilter, final DtList dtList, final String valueField,
-			final String labelField) {
-		//-----
-		final DtList results;
-		try (final VTransactionWritable transaction = transactionManager.createCurrentTransaction()) { //Open a transaction because all fields are indexed. If there is a MDL it was load too.
-			results = listFilter.apply(dtList);
+	/**
+	 * Checks the searched field on the definition of a list of the context : the list is not read here.
+	 * The searched field must be a field of the list ; a field with a modifier (_fmt, _display) is only returned.
+	 * @return the definition of the list
+	 */
+	private static DataDefinition checkSearchedField(final ViewContext viewContext, final String list, final String searchedField) {
+		final DataDefinition dataDefinition = viewContext.getUiList(() -> list).getDtDefinition();
+		if (!dataDefinition.contains(searchedField)) {
+			throw new VSecurityException(LocaleMessageText.of(FIELD_NOT_ALLOWED_MESSAGE));
 		}
+		return dataDefinition;
+	}
 
+	/**
+	 * The results are sent as the page sends this list (same transformers), only the fields the page sends to the client
+	 * (checked by listForClient before reading the list) ; a field the page sends as a protected value is not searched :
+	 * the result is empty and the list is not read.
+	 */
+	private List loadList(final ViewContext viewContext, final String list, final UnaryOperator<DtList<DataObject>> listFilter,
+			final String valueField, final String labelField) {
 		final HashSet<String> fieldsForClient = new HashSet<>();
 		fieldsForClient.add(valueField);
 		fieldsForClient.add(labelField);
-		return new UiListUnmodifiable(results, Optional.empty()).listForClient(fieldsForClient, Collections.emptyMap());
+		return viewContext.asMap().listForClient(list, fieldsForClient, () -> {
+			try (final VTransactionWritable transaction = transactionManager.createCurrentTransaction()) { //Open a transaction because all fields are indexed. If there is a MDL it is loaded too.
+				final DtList dtList = viewContext.getUiList(() -> list).mergeAndCheckInput(Collections.EMPTY_LIST, getUiMessageStack());
+				return listFilter.apply(dtList);
+			}
+		});
 	}
 
 }

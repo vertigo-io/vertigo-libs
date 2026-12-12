@@ -16,6 +16,12 @@
 			<vu:include-data object="movies" field="movId"/>
 			<vu:include-data object="movies" field="title"/>
 			<vu:include-data object="movies" field="year"/>
+			<!-- not shown : sent as a protected value -->
+			<vu:include-data-protected object="movies" field="runtime"/>
+			<!-- not shown : a list sent with its id as a protected value, the label of its id and its formatted release date -->
+			<vu:include-data-protected object="protectedMovies" field="movId"/>
+			<vu:include-data-map object="protectedMovies" field="movId_display" list="protectedMovies" listKey="movId" listDisplay="title"/>
+			<vu:include-data object="protectedMovies" field="released_fmt"/>
 			<vu:block id="list" title="List">
 				<div class="catalog-list">
 					<vu:list list="movies" componentId="moviesList" rowsPerPage="3" showMore="true" showMoreLabel="More movies" separator="true" listClass="catalog-movies">

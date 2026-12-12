@@ -38,6 +38,7 @@ import io.vertigo.ui.impl.springmvc.controller.AbstractVSpringMvcController;
 public class CatalogCollectionsController extends AbstractVSpringMvcController {
 
 	private final ViewContextKey<Movie> moviesKey = ViewContextKey.of("movies");
+	private final ViewContextKey<Movie> protectedMoviesKey = ViewContextKey.of("protectedMovies");
 
 	@Inject
 	private MovieServices movieServices;
@@ -45,5 +46,6 @@ public class CatalogCollectionsController extends AbstractVSpringMvcController {
 	@GetMapping("/")
 	public void initContext(final ViewContext viewContext) {
 		viewContext.publishDtList(moviesKey, movieServices.getMovies(DtListState.defaultOf(Movie.class)));
+		viewContext.publishDtList(protectedMoviesKey, movieServices.getMovies(DtListState.defaultOf(Movie.class)));
 	}
 }

@@ -176,6 +176,25 @@ public class CollectionsManagerTest {
 	}
 
 	@Test
+	public void testFilterByValue() {
+		final DtList<SmartItemCd> dtc = new DtList<>(SmartItemCd.class);
+		for (final String code : new String[] { "A1", "B\"2", "C\\", "D\\3" }) {
+			final SmartItemCd item = new SmartItemCd();
+			item.setCd(code);
+			item.setLabel("label " + code);
+			dtc.add(item);
+		}
+		//a value holding a quote or a backslash is a value of the field
+		for (final SmartItemCd item : dtc) {
+			final DtList<SmartItemCd> result = collectionsManager.<SmartItemCd> createIndexDtListFunctionBuilder()
+					.filterByValue("label", item.getLabel())
+					.build()
+					.apply(dtc);
+			Assertions.assertEquals(List.of(item.getCd()), result.stream().map(SmartItemCd::getCd).toList());
+		}
+	}
+
+	@Test
 	public void testFilterFullTextCd() {
 		/*final DtList<SmartItemCd> result = collectionsManager.<SmartItemCd> createIndexDtListFunctionBuilder()
 				.filter("aa", 1000, dtDefinitionItemCd.getFields())
