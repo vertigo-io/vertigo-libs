@@ -56,9 +56,7 @@ public final class VSpringMvcAuthorizationInterceptor implements HandlerIntercep
 	public boolean preHandle(final HttpServletRequest request, final HttpServletResponse response, final Object handler) throws Exception {
 		if (handler instanceof HandlerMethod handlerMethod) {
 
-			final Secured secured = handlerMethod.getMethodAnnotation(Secured.class) == null
-					? handlerMethod.getMethod().getDeclaringClass().getAnnotation(Secured.class)
-					: handlerMethod.getMethodAnnotation(Secured.class);
+			final Secured secured = findSecured(handlerMethod);
 
 			if (secured != null) { //this method is secured
 				Assertion.check().isTrue(AbstractVSpringMvcController.class.isAssignableFrom(handlerMethod.getBeanType()), "Secured annotation must be used with VSpringMvcController or with Services. Can't secured {0}", handlerMethod.getBeanType().getSimpleName());
@@ -98,6 +96,15 @@ public final class VSpringMvcAuthorizationInterceptor implements HandlerIntercep
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * The closest annotation applies : on the method (or the method it overrides), else on the class of the called controller
+	 * (or its closest parent class, Secured is inherited), also for a handler inherited from a parent class.
+	 */
+	static Secured findSecured(final HandlerMethod handlerMethod) {
+		final Secured methodSecured = handlerMethod.getMethodAnnotation(Secured.class);
+		return methodSecured != null ? methodSecured : handlerMethod.getBeanType().getAnnotation(Secured.class);
 	}
 
 	private AuthorizationManager getAuthorizationManager() {

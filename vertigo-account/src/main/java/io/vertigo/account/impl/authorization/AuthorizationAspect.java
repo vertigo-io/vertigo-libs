@@ -54,9 +54,9 @@ public final class AuthorizationAspect implements Aspect {
 
 	@Override
 	public Object invoke(final Object[] args, final AspectMethodInvocation methodInvocation) {
-		final Secured secured = methodInvocation.getMethod().getAnnotation(Secured.class) == null
-				? methodInvocation.getMethod().getDeclaringClass().getAnnotation(Secured.class)
-				: methodInvocation.getMethod().getAnnotation(Secured.class);
+		//the closest one : on the method, else on the called component class (or its closest parent class, Secured is inherited)
+		final Secured methodSecured = methodInvocation.getMethod().getAnnotation(Secured.class);
+		final Secured secured = methodSecured != null ? methodSecured : methodInvocation.getTargetClass().getAnnotation(Secured.class);
 
 		Assertion.check().isNotNull(secured, "No Aspect if not @Secured (on {0})", methodInvocation.getMethod());
 		final AuthorizationName[] authorizationNames = Arrays.stream(secured.value()).map(value -> (AuthorizationName) () -> Authorization.PREFIX + value).toArray(AuthorizationName[]::new);
