@@ -49,6 +49,7 @@ public final class ExceptionWebServiceHandlerPlugin implements WebServiceHandler
 
 	private static final int SC_UNPROCESSABLE_ENTITY = 422; //server understands the content syntaxe but not semanticly
 	private static final int SC_TOO_MANY_REQUEST = 429; //RFC 6585 : TooManyRequest in time window
+	private static final String INTERNAL_SERVER_ERROR_MESSAGE = "Internal server error"; //detail stays in logs
 	private static final Logger LOGGER = LogManager.getLogger(ExceptionWebServiceHandlerPlugin.class);
 	private final JsonEngine jsonWriterEngine;
 
@@ -97,7 +98,9 @@ public final class ExceptionWebServiceHandlerPlugin implements WebServiceHandler
 			return sendJsonError(SC_TOO_MANY_REQUEST, e, response);
 		} catch (final Throwable e) {//NOSONAR : In every situation we need to catch to respond client that server got a pb
 			LOGGER.error("Internal Server Error", e);
-			return sendJsonError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e, response);
+			final UiMessageStack uiMessageStack = routeContext.getUiMessageStack();
+			uiMessageStack.error(INTERNAL_SERVER_ERROR_MESSAGE);
+			return sendJsonUiMessageStack(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, uiMessageStack, response);
 		}
 	}
 

@@ -127,7 +127,7 @@ public final class WebServiceManagerSecuredTest {
 		newContactView.put("addresses", addresses);
 
 		loggedSecuredAndExpect(given().body(newContactView))
-				.body("globalErrors", Matchers.contains(Matchers.containsString("Can't check authorization on arg0")))
+				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
 				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.put("/secured/contacts/contactView");

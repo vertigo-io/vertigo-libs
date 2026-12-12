@@ -1781,10 +1781,7 @@ abstract class AbstractWebServiceManagerTest {
 				.formParam("id", 12)
 				.formParam("note", "Some very important notes about this file.")
 				.expect()
-				.body("globalErrors", Matchers.anyOf(
-						Matchers.contains("File upfile not found. Parts sent : upFile, id, note"),
-						Matchers.contains("File upfile not found. Parts sent : id, upFile, note"),
-						Matchers.contains("File upfile not found. Parts sent : note, upFile, id")))
+				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
 				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.post("/test/uploadFile");
@@ -1796,7 +1793,7 @@ abstract class AbstractWebServiceManagerTest {
 				.formParam("note", "Some very important notes about this file.")
 				.formParam("upfile", imageFile.getAbsolutePath())
 				.expect()
-				.body("globalErrors", Matchers.contains("File upfile not found. Request contentType isn't \"multipart/form-data\""))
+				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
 				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.post("/test/uploadFile");
@@ -2083,6 +2080,19 @@ abstract class AbstractWebServiceManagerTest {
 				.when()
 				.post("/search/selectedFacetValues");
 
+	}
+
+	@Test
+	public void testSelectedFacetValuesUnknownFacet() {
+		final Map<String, Object> selectedFacetsUnknown = new MapBuilder<String, Object>()
+				.put("FctUnknown", "Mr")
+				.build();
+		loggedAndExpect(given().body(selectedFacetsUnknown))
+				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
+				.body(Matchers.not(Matchers.containsString("FctHonorificCode")))
+				.when()
+				.post("/search/selectedFacetValues");
 	}
 
 	@Test
