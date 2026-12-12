@@ -42,6 +42,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] The rate limiting of the web services counts by session for an authenticated user only, else by address of the client (`getRemoteAddr()`, the `User-Agent` is no longer read) ; a refused request does not keep the session it created**
 * **[Vega] The memory store of the rate limiting (`rateLimiting.mem`) keeps its counters for its whole `windowSeconds` (at least 15s), which must be the `windowSeconds` of `rateLimiting` ; a new banishment replaces the previous one, `getBanishments` returns the banishments in progress**
 * **[Vega] The rate limiting counts an IPv6 address by its /64 prefix (key of its counter and of its banishment : `2001:db8:1:2:0:0:0:0/64`), also for the web services ; the white list still compares the exact addresses**
+* [Vega] The Redis store of the rate limiting (`rateLimiting.redis`) names its keys with a SHA-256 digest of the user key (the counters and banishments in progress before the upgrade are not read anymore) ; a counter and its expiry are set in one transaction, the list of the banishments holds the banishments in progress
 
 more to come :)
 

@@ -17,6 +17,7 @@
  */
 package io.vertigo.vega.plugins.ratelimiting.redis;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -26,10 +27,14 @@ import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
+import io.vertigo.commons.codec.CodecManager;
 import io.vertigo.connectors.redis.RedisConnector;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.param.ParamValue;
 import io.vertigo.vega.impl.ratelimiting.RateLimitingStorePlugin;
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.Response;
+import redis.clients.jedis.Transaction;
 import redis.clients.jedis.params.SetParams;
 
 /**
@@ -46,32 +51,51 @@ public final class RateLimitingRedisStorePlugin implements RateLimitingStorePlug
 	static final String FIRST_HIT_INSTANT_KEY = "time";
 
 	private final RedisConnector redisConnector;
+	private final CodecManager codecManager;
 
 	@Inject
 	public RateLimitingRedisStorePlugin(
 			@ParamValue("connectorName") final Optional<String> connectorNameOpt,
-			final List<RedisConnector> redisConnectors) {
+			final List<RedisConnector> redisConnectors,
+			final CodecManager codecManager) {
 		Assertion.check()
 				.isNotNull(connectorNameOpt)
-				.isNotNull(redisConnectors);
+				.isNotNull(redisConnectors)
+				.isNotNull(codecManager);
 		//-----
+		this.codecManager = codecManager;
 		final var connectorName = connectorNameOpt.orElse("main");
 		redisConnector = redisConnectors.stream()
 				.filter(connector -> connectorName.equals(connector.getName()))
 				.findFirst().get();
 	}
 
-	private static String getPrefixKey(final String type, final String userKey) {
-		return PREFIX_REDIS_KEY + type + ":{" + PREFIX_REDIS_KEY + userKey.hashCode() + "}";
+	/**
+	 * The redis key of a user key : named by a SHA-256 digest of the user key (128 first bits) : the user key is written in clear only in the list of the banishments in progress.
+	 * The digest is the hash tag of the key : all the keys of a user key are in the same slot of a redis cluster.
+	 */
+	private String getPrefixKey(final String type, final String userKey) {
+		return PREFIX_REDIS_KEY + type + ":{" + PREFIX_REDIS_KEY + digest(userKey) + "}";
+	}
+
+	private String digest(final String userKey) {
+		final byte[] sha256 = codecManager.getSha256Encoder().encode(userKey.getBytes(StandardCharsets.UTF_8));
+		return codecManager.getHexEncoder().encode(sha256).substring(0, 32); //32 hex chars
 	}
 
 	@Override
 	public long touch(final String userKey, final long incrBy, final long windowSeconds) {
-		final var jedis = redisConnector.getClient();
-		//we initialize with the expire is not present
-		jedis.set(getPrefixKey(HITS_COUNTER_KEY, userKey), "0", new SetParams().nx().ex(windowSeconds));
-		jedis.set(getPrefixKey(FIRST_HIT_INSTANT_KEY, userKey), String.valueOf(Instant.now().getEpochSecond()), new SetParams().nx().ex(windowSeconds));
-		return jedis.incrBy(getPrefixKey(HITS_COUNTER_KEY, userKey), incrBy);
+		final var hitsCounterKey = getPrefixKey(HITS_COUNTER_KEY, userKey);
+		try (final Jedis jedis = redisConnector.getClient(hitsCounterKey)) {
+			try (final Transaction tx = jedis.multi()) {
+				//we initialize with the expire if not present, and increment in the same transaction
+				tx.set(hitsCounterKey, "0", new SetParams().nx().ex(windowSeconds));
+				tx.set(getPrefixKey(FIRST_HIT_INSTANT_KEY, userKey), String.valueOf(Instant.now().getEpochSecond()), new SetParams().nx().ex(windowSeconds));
+				final Response<Long> hits = tx.incrBy(hitsCounterKey, incrBy);
+				tx.exec();
+				return hits.get();
+			}
+		}
 	}
 
 	@Override
@@ -132,8 +156,7 @@ public final class RateLimitingRedisStorePlugin implements RateLimitingStorePlug
 		final long banishInterval = ChronoUnit.SECONDS.between(Instant.now(), banishUntil);
 		jedis.set(getPrefixKey(BANISH_INSTANT_KEY, userKey), banishInstantStr,
 				new SetParams().ex(banishInterval));
-		jedis.hset(BANISHED_KEY, userKey, banishInstantStr);
-		jedis.expire(BANISHED_KEY, banishInterval);
+		jedis.hset(BANISHED_KEY, userKey, banishInstantStr); //the list of the banishments in progress, cleaned at each banishment and each read
 		cleanBanishedKeys();
 	}
 
