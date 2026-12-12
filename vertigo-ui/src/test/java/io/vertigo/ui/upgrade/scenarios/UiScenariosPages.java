@@ -23,6 +23,7 @@ import static io.vertigo.ui.upgrade.UiActions.submit;
 import static io.vertigo.ui.upgrade.UiActions.waitVisible;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -36,6 +37,8 @@ import io.vertigo.ui.upgrade.UiScenario;
  */
 public final class UiScenariosPages {
 	private static final String FAMILY = "pages";
+	/** A text holding a quote (Saint-Jean-d'Angély), in the urls of the components demo : as written in the url */
+	private static final Pattern CITY_PARAM = Pattern.compile(".*city=Saint-Jean-d'Ang%C3%A9ly$");
 	/** The ajax notification is shown by vu:messages (a q-card), not as a Quasar notification. */
 	private static final String AJAX_MESSAGE = ".q-card .q-item-label:has-text('Notif ajax')";
 
@@ -48,7 +51,36 @@ public final class UiScenariosPages {
 				UiScenario.page("movies", FAMILY, "/movies/")
 						.withChecks(page -> assertThat(page.locator(".q-table tbody tr").first()).isVisible()),
 				UiScenario.page("movie-read", FAMILY, "/movie/1000"),
-				UiScenario.page("components-demo", FAMILY, "/componentsDemo/"),
+				UiScenario.page("components-demo", FAMILY, "/componentsDemo/")
+						.withChecks(page -> {
+							// button-link : its url holds a quote
+							assertThat(page.locator("a.q-btn", new Page.LocatorOptions().setHasText("go to movies")).first()).hasAttribute("href", CITY_PARAM);
+							assertThat(page.locator("body")).not().containsText("{{");
+						}),
+				// button-link-confirm, button-submit-confirm : their dialog (named with the url or the action, holding a quote) opens
+				UiScenario.page("components-confirm-link", FAMILY, "/componentsDemo/").withOverlay()
+						.withActions(page -> {
+							page.locator(".q-btn:not(a)", new Page.LocatorOptions().setHasText("go to movies")).first().click();
+							waitVisible(page, ".q-dialog");
+						})
+						.withChecks(page -> assertThat(page.locator(".q-dialog a.q-btn", new Page.LocatorOptions().setHasText("let's go"))).hasAttribute("href", CITY_PARAM)),
+				UiScenario.page("components-confirm-custom-actions", FAMILY, "/componentsDemo/").withOverlay()
+						.withActions(page -> {
+							page.locator(".q-btn:has-text('Save (confirm with custom actions)')").click();
+							waitVisible(page, ".q-dialog");
+						})
+						.withChecks(page -> assertThat(page.locator(".q-dialog").first()).isVisible()),
+				// button-submit : its action holds a quote ; the read mode shows geolocation-read (a name holding a quote)
+				UiScenario.page("components-demo-read", FAMILY, "/componentsDemo/")
+						.withActions(page -> submit(page, ".q-btn:has-text('Read')"))
+						.withChecks(page -> {
+							assertThat(page.locator(".q-btn:has-text('Edit')").first()).isVisible();
+							assertThat(page.locator("body")).not().containsText("{{");
+						}),
+				// the autocompletes call their services (urls holding a quote)
+				autocomplete("components-autocomplete", "MOV_ID"),
+				autocomplete("components-autocomplete-multiple", "movIds"),
+				autocomplete("components-chips-autocomplete", "Tags"),
 				// values passed to the components : expressions evaluated, texts as they are
 				UiScenario.page("passing-attributes", FAMILY, "/passingAttributes/")
 						.withChecks(page -> {
@@ -131,6 +163,17 @@ public final class UiScenariosPages {
 				// drawer breakpoint (measured without the scrollbar since Quasar 2.28)
 				UiScenario.page("movies-1040px", FAMILY, "/movies/").withWidth(1040),
 				UiScenario.page("movies-1000px", FAMILY, "/movies/").withWidth(1000));
+	}
+
+	private static UiScenario autocomplete(final String name, final String label) {
+		return UiScenario.page(name, FAMILY, "/componentsDemo/").withOverlay()
+				.withActions(page -> {
+					final Locator input = page.locator(".q-select", new Page.LocatorOptions().setHasText(label)).locator("input.q-field__input").first();
+					centerAndClick(input);
+					input.fill("Godf");
+					waitVisible(page, ".q-menu");
+				})
+				.withChecks(page -> assertThat(page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName("The Godfather"))).isVisible());
 	}
 
 	private static void edit(final Page page) {

@@ -52,7 +52,7 @@
                         <div :class="{'fr-message--error' : file.status === 'ERROR'}">
                             <a v-if="file.status === 'OK'"
                                class="fr-link fr-link--download fr-mr-3v"
-                               th::href="|'${downloadUrl}' + file.fileUri|"
+                               th::href="|'${#strings.escapeJavaScript(downloadUrl)}' + file.fileUri|"
                                @click="slotProps.downloadFile(file)">
                                 {{ file.name }}
                                 <span class="fr-link__detail">

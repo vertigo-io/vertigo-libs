@@ -45,15 +45,19 @@
                     </vu:grid-cell>
                     <vu:date object="movie" field="released"/>
                     <vu:datetime object="movie" field="lastModified" />
-                    <vu:autocomplete object="movie" field="movId" list="moviesMdl" minQueryLength="2"/>
+                    <vu:autocomplete object="movie" field="movId" list="moviesMdl" minQueryLength="2"
+                        inputUrl="@{/autocomplete/_searchByValue(city='Saint-Jean-d\'Angély')}" filterUrl="@{/autocomplete/_searchFullText(city='Saint-Jean-d\'Angély')}"/>
                     <vu:radio object="movie" field="movId" list="movies" layout="horizontal" labelField="movId"/>
                     <vu:radio object="movie" field="movId" list="movies" />
                     <vu:text-field object="movie" field="movId"/>
                     <vu:text-area object="movie" field="title" />
+                    <th:block th:with="filterUrl=@{/autocomplete/_searchFullText(city='Saint-Jean-d\'Angély')}">
                     <vu:chips-autocomplete object="movie" field="tags" list="movies" staticData="false"/>
+                    </th:block>
                     <vu:grid-cell/>
                     <vu:grid-cell col="1">
-                        <vu:autocomplete-multiple object="movieDisplayInput" field="movIds" list="moviesMdl"  />
+                        <vu:autocomplete-multiple object="movieDisplayInput" field="movIds" list="moviesMdl"
+                            inputUrl="@{/autocomplete/_searchByValue(city='Saint-Jean-d\'Angély')}" filterUrl="@{/autocomplete/_searchFullText(city='Saint-Jean-d\'Angély')}"/>
                         <vu:checkbox-multiple object="movieDisplayInput" field="movIds" list="moviesMdl" />
                     </vu:grid-cell>
                     <vu:grid-cell col="1">
@@ -70,7 +74,8 @@
                     
                     <vu:grid-cell>
                         <vu:fileupload-dropzone fileComponentId="uploader_myFilesUris1">
-                            <vu:fileupload label="Upload file" url="@{/commons/upload}" key="myFilesUris1" componentId="uploader_myFilesUris1" multiple />           
+                            <vu:fileupload label="Upload file" url="@{/commons/upload}" key="myFilesUris1" componentId="uploader_myFilesUris1" multiple
+                            downloadUrl="@{/commons/upload/{folder}/download/(folder='Saint-Jean-d\'Angély')}"/>           
                         </vu:fileupload-dropzone>
                     </vu:grid-cell>                
                     <vu:fileupload-simple label="Simple upload file" url="@{/commons/upload}" key="myFilesUris3" multiple/>                            
@@ -80,7 +85,7 @@
                     <vu:modal componentId="myModal" closeLabel="Close" />
                     <vu:grid-cell class="q-gutter-md">
                         button-submit
-                        <vu:button-submit th:if="${!model.modeReadOnly}" label="Read" action="@{_read}" color="primary"/>
+                        <vu:button-submit th:if="${!model.modeReadOnly}" label="Read" action="@{_read(city='Saint-Jean-d\'Angély')}" color="primary"/>
                         <vu:button-submit th:if="${model.modeReadOnly}" label="Edit" action="@{_edit}" color="primary"/>
                         <vu:button-submit th:if="${!model.modeReadOnly}" id="saveAction" label="Save (Default)" action="@{_save}" color="primary" />
                         <vu:button-submit th:if="${!model.modeReadOnly}" id="saveActionFilesOnly" label="Save Files Only" action="@{_saveFilesOnly}" color="primary" />
@@ -91,7 +96,7 @@
                         <vu:button-submit-confirm label="Save (confirm with content)" action="@{_save}" formId="myFormId" color="primary">
                             <span>C'est OK ?</span>
                         </vu:button-submit-confirm>
-                        <vu:button-submit-confirm label="Save (confirm with custom actions)" action="@{notUsed}" formId="myFormId" confirmMessage="Etes vous sûr ?" color="primary">
+                        <vu:button-submit-confirm label="Save (confirm with custom actions)" action="@{notUsed(city='Saint-Jean-d\'Angély')}" formId="myFormId" confirmMessage="Etes vous sûr ?" color="primary">
                             <vu:slot name="actions_slot">
                                 <q-btn flat label="Cancel custom" color="primary" v-close-popup ></q-btn>
                                 <q-btn type="submit" th:formaction="@{_save}" form="myFormId" label="Ok custom" color="primary" v-close-popup ></q-btn>
@@ -101,9 +106,9 @@
                     </vu:grid-cell>
                     <vu:grid-cell class="q-gutter-md">
                         button-link
-                        <vu:button-link label="go to movies" url="@{/movies/}" color="primary" />
+                        <vu:button-link label="go to movies" url="@{/movies/(city='Saint-Jean-d\'Angély')}" color="primary" />
                         button-link-confirm
-                        <vu:button-link-confirm label="go to movies" url="@{/movies/}" color="primary" confirmMessage="You are about to leave this site" labelOk="let's go" labelCancel="stay here" />
+                        <vu:button-link-confirm label="go to movies" url="@{/movies/(city='Saint-Jean-d\'Angély')}" color="primary" confirmMessage="You are about to leave this site" labelOk="let's go" labelCancel="stay here" />
                     </vu:grid-cell>
                     <vu:grid-cell class="q-gutter-md">
                         button

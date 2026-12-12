@@ -25,6 +25,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import org.junit.jupiter.api.Assertions;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FilePayload;
@@ -40,6 +42,9 @@ public final class UiScenariosDsfr {
 	private static final String CATALOG = "/catalogDsfr/";
 	private static final String DEMO = "/componentsDemoDsfr/";
 
+	/** A text holding a quote (Saint-Jean-d'Angély), in the urls of the catalog : as written in the url */
+	private static final Pattern CITY_PARAM = Pattern.compile(".*city=Saint-Jean-d'Ang%C3%A9ly$");
+
 	private UiScenariosDsfr() {
 		//util
 	}
@@ -49,6 +54,8 @@ public final class UiScenariosDsfr {
 		assertThat(readOnly.getByText("locked.csv").first()).isVisible();
 		assertThat(readOnly.locator("input[type=file]")).isDisabled();
 		assertThat(readOnly.locator("input[type=hidden]")).hasCount(0);
+		// its download url holds a quote
+		assertThat(readOnly.locator("a.fr-link--download")).hasAttribute("href", Pattern.compile(".*/commons/upload/Saint-Jean-d'Ang%C3%A9ly/download/.+"));
 	}
 
 	/** @return a pattern matching a class attribute holding this class (no Pattern.quote : the regex runs in javascript, without \Q \E) */
@@ -71,6 +78,10 @@ public final class UiScenariosDsfr {
 							// dsfr-select-multiple read : the labels of the selected values, as written (double braces included)
 							assertThat(page.locator(".catalog-dsfr-select-multiple-read")).containsText("France, Italia, Notation {{ 1+1 }}");
 							assertThat(page.locator(".catalog-dsfr-facets").getByText("Par type")).isVisible(); // dsfr-facets (values collapsed)
+							// dsfr-tabnav, dsfr-tab, dsfr-button-link : their url holds a quote
+							assertThat(page.locator(".fr-unhidden-md a", new Page.LocatorOptions().setHasText("City tab"))).hasAttribute("href", CITY_PARAM);
+							assertThat(page.locator(".catalog-dsfr-tabs a.fr-tabs__tab")).hasAttribute("href", CITY_PARAM);
+							assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Download").setExact(true))).hasAttribute("href", CITY_PARAM);
 						}),
 				UiScenario.page("dsfr-dropzone-upload", FAMILY, CATALOG)
 						.withActions(page -> page.locator(".catalog-dsfr-dropzone input[type=file]").first()
@@ -83,6 +94,20 @@ public final class UiScenariosDsfr {
 							submit(page, "#saveAction");
 						})
 						.withChecks(UiScenariosDsfr::checkReadOnlyFile),
+				// dsfr-button-submit-confirm : its click asks the confirmation (a component state named with the action, holding a quote)
+				// (its modal is not shown, as without a quote in the action : a known component bug)
+				UiScenario.page("dsfr-submit-confirm", FAMILY, CATALOG)
+						.withActions(page -> page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save after confirmation")).click())
+						.withChecks(page -> Assertions.assertEquals(Boolean.TRUE, page.evaluate("() => Object.entries(VUiPage.componentStates)"
+								+ ".some(([key, state]) => key.includes(\"city=Saint-Jean-d'Ang\") && state.confirm === true)"))),
+				// dsfr-autocomplete calls its service (urls holding a quote)
+				UiScenario.page("dsfr-autocomplete", FAMILY, DEMO).withOverlay()
+						.withActions(page -> {
+							final Locator input = page.locator("#movieCompletion");
+							centerAndClick(input);
+							input.fill("Godf");
+						})
+						.withChecks(page -> assertThat(page.locator(".autocomplete-result", new Page.LocatorOptions().setHasText("The Godfather")).first()).isVisible()),
 				UiScenario.page("dsfr-links", FAMILY, DEMO)
 						.withChecks(page -> {
 							// dsfr-link (vue component, used directly) : a download link with its detail, a simple link, a disabled one
@@ -134,7 +159,12 @@ public final class UiScenariosDsfr {
 							// more than two options selected : their count is shown
 							assertThat(page.locator(".fr-select--menu[role=combobox]").first()).containsText(Pattern.compile("\\d+ options séléctionnées"));
 						}),
-				UiScenario.page("dsfr-demo-read", FAMILY, DEMO + "read"),
+				// read mode : dsfr-geolocation-read (a name holding a quote)
+				UiScenario.page("dsfr-demo-read", FAMILY, DEMO + "read")
+						.withChecks(page -> {
+							assertThat(page.locator("#page").first()).isVisible();
+							assertThat(page.locator("body")).not().containsText("{{");
+						}),
 				UiScenario.page("dsfr-dialog", FAMILY, DEMO).withOverlay()
 						.withActions(page -> {
 							page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Ouvre-moi")).first().click();

@@ -56,6 +56,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [Ui] Fix the table of the protected values shared by the request threads (`ProtectedValueUtil`) : it is synchronized
 * [Ui] `vu:dsfr-v-fileupload` read only (read mode or `readonly=true`) declares its field not modifiable : a value posted for it is refused
 * [Ui] `vu:select-multiple` and `vu:dsfr-select-multiple` show their labels as texts in read mode
+* [Ui] The values written by the components in a javascript string (urls of the links and of the uploaders, actions of the submit buttons, services of the autocompletes, geolocations in read mode) are escaped for javascript : a value holding a quote is kept as written
 
 more to come :)
 

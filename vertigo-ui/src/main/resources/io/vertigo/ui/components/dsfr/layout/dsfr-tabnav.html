@@ -25,7 +25,7 @@
 
 <th:block th:fragment="dsfr-tabnav(label, href, class, active, other_attrs)">
     <li class="dsfr-navtab__tab" th:data-current="${active==true?'page':null}">
-        <a th::href="|${disabled}?null:'${href}'|"
+        <a th::href="|${disabled}?null:'${#strings.escapeJavaScript(href)}'|"
            th:aria-current="${active==true?'page':null}"
         >
             <vu:content>

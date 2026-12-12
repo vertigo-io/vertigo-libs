@@ -25,7 +25,7 @@
             th:accept="${accept}"
             th:v-bind:file-info-uris="|vueDataToArray(${model.util.vueDataKey(object, field, rowIndex)})|"
             th:@update:file-info-uris="|(newFileInfoUris) => ${model.util.vueDataKey(object, field, rowIndex)} = vueDataToObject(newFileInfoUris)|"
-            th:@download-file="|(fileUri) => goTo('${downloadUrl}' + fileUri)|"
+            th:@download-file="|(fileUri) => goTo('${#strings.escapeJavaScript(downloadUrl)}' + fileUri)|"
             th:attr="__${uploader_attrs}__"></v-file-upload-quasar>
 </th:block>
 
@@ -48,7 +48,7 @@
             th::simple="${mySimple}"
             th::multiple="${myMultiple}"
             th:v-bind:file-info-uris="|vueDataToArray(${model.util.vueDataKey(object, field, rowIndex)})|"
-            th:@download-file="|(fileUri) => goTo('${downloadUrl}' + fileUri)|"
+            th:@download-file="|(fileUri) => goTo('${#strings.escapeJavaScript(downloadUrl)}' + fileUri)|"
             th:attr="__${uploader_attrs}__"></v-file-upload-quasar>
 </th:block>
 

@@ -93,7 +93,9 @@
                                           componentId="movieCompletion"
                                           noResultLabel="Aucun résultat"
                                           list="moviesMdl" labelField="title" valueField="movId"
-                                          minQueryLength="2"/>
+                                          minQueryLength="2"
+                                          inputUrl="@{/autocomplete/_searchByValue(city='Saint-Jean-d\'Angély')}"
+                                          filterUrl="@{/autocomplete/_searchFullText(city='Saint-Jean-d\'Angély')}"/>
                 </div>
 
                 <th:block>

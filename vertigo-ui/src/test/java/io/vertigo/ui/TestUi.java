@@ -63,6 +63,8 @@ import io.vertigo.vega.webservice.model.UiObject;
 public class TestUi {
 
 	private static final int port = 18080;
+	/** A text holding a quote (Saint-Jean-d'Angély) in the urls of the test pages */
+	private static final String CITY_IN_URL = "Saint-Jean-d'Ang%C3%A9ly";
 	private static String baseUrl = "http://localhost:" + port;
 	private static WebDriver driver;
 
@@ -577,6 +579,89 @@ public class TestUi {
 		// a label written with double braces : a static attribute of its chip (quasar), in a v-pre span with the other labels (dsfr)
 		assertRendered("label=\"Notation {{ 1+1 }}\"></q-chip>", http.get("/test/catalogInputs/").body());
 		assertRendered(Pattern.compile("<span v-pre>\\s*France, \\s*Italia, \\s*Notation \\{\\{ 1\\+1 \\}\\}\\s*</span>"), http.get("/test/catalogDsfr/").body());
+	}
+
+	@Test
+	public void testLinksWriteTheirUrlAsAJavascriptString() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String quasarPage = http.get("/test/componentsDemo/").body();
+		// button-link, button-link-confirm : the url holds a quote, escaped in its javascript string (and the id of the confirm dialog built with it)
+		assertRendered(":href=\"null?null:" + jsString("/test/movies/?city=" + CITY_IN_URL) + "\"", quasarPage);
+		assertRendered("_/test/movies/?city=" + escapedInJs(CITY_IN_URL) + "__&#39; + (props?.rowIndex || ``)\"", quasarPage);
+		final String dsfrPage = http.get("/test/catalogDsfr/").body();
+		// dsfr-button-link, dsfr-tab, dsfr-tabnav
+		assertRendered(":href=\"null?null:" + jsString("/test/componentsDemo/myFiles?city=" + CITY_IN_URL) + "\"", dsfrPage);
+		final String tabHref = ":href=\"null?null:" + jsString("/test/catalogDsfr/?city=" + CITY_IN_URL) + "\"";
+		assertRendered(Pattern.compile("fr-tabs__tab--active\\s*\"\\s*" + Pattern.quote(tabHref)), dsfrPage);
+		assertRendered("<a " + tabHref, dsfrPage);
+	}
+
+	@Test
+	public void testSubmitButtonsWriteTheirActionAsAJavascriptString() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String quasarPage = http.get("/test/componentsDemo/").body();
+		// button-submit, button-submit-confirm (the id of its dialog is built with the action)
+		assertRendered("@click=\"pushPendingAction(" + jsString("_read?city=" + CITY_IN_URL) + ")\"", quasarPage);
+		assertRendered(":loading=\"isPendingAction(" + jsString("_read?city=" + CITY_IN_URL) + ")\"", quasarPage);
+		assertRendered("_notUsed?city=" + escapedInJs(CITY_IN_URL) + "__&#39; + (props?.rowIndex || ``)\"", quasarPage);
+		final String dsfrPage = http.get("/test/catalogDsfr/").body();
+		// dsfr-button-submit, dsfr-button-submit-confirm (its component state named by the action)
+		assertRendered("pushPendingAction(" + jsString("_save?city=" + CITY_IN_URL) + ")", dsfrPage);
+		assertRendered("_save?city=" + escapedInJs(CITY_IN_URL) + "__&#39;].confirm = true}\"", dsfrPage);
+	}
+
+	@Test
+	public void testUploadersWriteTheirDownloadUrlAsAJavascriptString() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String downloadUrl = jsString("/test/commons/upload/" + CITY_IN_URL + "/download/");
+		// fileupload
+		assertRendered("goTo(" + downloadUrl + " + fileUri)", http.get("/test/componentsDemo/").body());
+		// v-fileupload
+		assertRendered("goTo(" + downloadUrl + " + fileUri)", http.get("/test/catalogUpload/").body());
+		// dsfr-v-fileupload
+		assertRendered(":href=\"" + downloadUrl + " + file.fileUri\"", http.get("/test/catalogDsfr/").body());
+	}
+
+	@Test
+	public void testAutocompletesWriteTheirUrlsAsJavascriptStrings() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String inputUrl = jsString("/test/autocomplete/_searchByValue?city=" + CITY_IN_URL);
+		final String filterUrl = jsString("/test/autocomplete/_searchFullText?city=" + CITY_IN_URL);
+		final String quasarPage = http.get("/test/componentsDemo/").body();
+		// autocomplete
+		assertRendered("&#39;autocomplete_movie_movId_moviesMdl&#39;, " + inputUrl + ",", quasarPage);
+		assertRendered("&#39;autocomplete_movie_movId_moviesMdl&#39;, " + filterUrl + ",", quasarPage);
+		// autocomplete-multiple
+		assertRendered("&#39;autocomplete_movieDisplayInput_movIds_moviesMdl&#39;, " + inputUrl + ",", quasarPage);
+		assertRendered("&#39;autocomplete_movieDisplayInput_movIds_moviesMdl&#39;, " + filterUrl + ",", quasarPage);
+		// chips-autocomplete
+		assertRendered("&#39;movies_movie_tags&#39;, " + filterUrl + ",", quasarPage);
+		// dsfr-autocomplete
+		final String dsfrPage = http.get("/test/componentsDemoDsfr/").body();
+		assertRendered("&#39;movieCompletion&#39;, " + inputUrl + ",", dsfrPage);
+		assertRendered("&#39;movieCompletion&#39;, " + filterUrl + ",", dsfrPage);
+	}
+
+	@Test
+	public void testGeolocationReadWritesItsValuesAsJavascriptStrings() throws Exception {
+		// the name of the location holds a quote : escaped in its javascript string
+		final String tooltip = "&#39;tooltip&#39; : &#39;Saint-Jean-d\\&#39;Ang";
+		// geolocation
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/componentsDemo/").body());
+		assertRendered(tooltip, http.post("/test/componentsDemo/_read", Map.of("CTX", ctx)).body());
+		// dsfr-geolocation
+		assertRendered(tooltip, http.get("/test/componentsDemoDsfr/read").body());
+	}
+
+	/** @return the html of a javascript string written in an attribute : between quotes, its quotes escaped */
+	private static String jsString(final String value) {
+		return "&#39;" + escapedInJs(value) + "&#39;";
+	}
+
+	/** @return the html of a text written in a javascript string of an attribute : its quotes escaped */
+	private static String escapedInJs(final String value) {
+		return value.replace("'", "\\&#39;");
 	}
 
 	private static void assertRendered(final String expected, final String html) {
