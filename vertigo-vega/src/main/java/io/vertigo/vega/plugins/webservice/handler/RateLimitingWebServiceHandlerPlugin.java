@@ -35,6 +35,7 @@ import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.core.node.definition.SimpleDefinitionProvider;
 import io.vertigo.core.param.ParamValue;
+import io.vertigo.vega.impl.ratelimiting.RateLimitingManagerImpl;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
 import io.vertigo.vega.webservice.definitions.WebServiceDefinition;
 import io.vertigo.vega.webservice.exception.SessionException;
@@ -129,11 +130,11 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 	}
 
 	private static String obtainUserKey(final HttpServletRequest request, final Optional<UserSession> userSessionOpt) {
-		//the session of an authenticated user, else the address of the client (all its requests share the same count)
+		//the session of an authenticated user, else the address of the client (all its requests share the same count), an IPv6 address by its /64 prefix
 		return userSessionOpt
 				.filter(UserSession::isAuthenticated)
 				.map(userSession -> userSession.getSessionUUID().toString())
-				.orElseGet(request::getRemoteAddr);
+				.orElseGet(() -> RateLimitingManagerImpl.toIpv6Prefix(request.getRemoteAddr()));
 	}
 
 	private long touch(final String userKey) {

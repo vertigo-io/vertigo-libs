@@ -40,6 +40,8 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] The web service client refuses a path param `null`, empty, `.` or `..` with an exception, before sending the request (`null` was sent as `"null"`)**
 * **[Vega] `CacheControlFilter` and `HeaderControlFilter` test the headers already set on the response (they tested the request) : the configured headers are set even when the browser sends the same header, a header set by a previous filter is kept except with `force-override`**
 * **[Vega] The rate limiting of the web services counts by session for an authenticated user only, else by address of the client (`getRemoteAddr()`, the `User-Agent` is no longer read) ; a refused request does not keep the session it created**
+* **[Vega] The memory store of the rate limiting (`rateLimiting.mem`) keeps its counters for its whole `windowSeconds` (at least 15s), which must be the `windowSeconds` of `rateLimiting` ; a new banishment replaces the previous one, `getBanishments` returns the banishments in progress**
+* **[Vega] The rate limiting counts an IPv6 address by its /64 prefix (key of its counter and of its banishment : `2001:db8:1:2:0:0:0:0/64`), also for the web services ; the white list still compares the exact addresses**
 
 more to come :)
 

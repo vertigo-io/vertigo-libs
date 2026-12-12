@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
@@ -42,10 +43,13 @@ import io.vertigo.vega.impl.ratelimiting.RateLimitingStorePlugin;
 
 /**
  * Rate limiting counting in memory storage.
+ * The counters are purged every windowSeconds (at least 15s) : this windowSeconds must be the same as the windowSeconds
+ * of the RateLimitingManager. A key counted with a longer window (the daily key) keeps its own deadline.
  *
  * @author npiedeloup
  */
 public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin, SimpleDefinitionProvider {
+	private static final int MIN_PURGE_PERIOD_SECONDS = 15;
 
 	/**
 	 * Hit counter by userKey.
@@ -77,21 +81,27 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 	 */
 	private long lastRateLimitResetTime = System.currentTimeMillis();
 
-	private final int myWindowSeconds;
+	private final int myPurgePeriodSeconds;
 	private final long myMaxBanishSeconds;
 
+	/**
+	 * Constructor.
+	 *
+	 * @param windowSeconds Time window for rate limiting (default: 5 minutes), must be the same as the windowSeconds of the RateLimitingManager :
+	 * the counters are purged at this period (at least 15s)
+	 * @param maxBanishSeconds Maximum ban duration (default: 7 days)
+	 */
 	@Inject
 	public RateLimitingMemStorePlugin(
 			@ParamValue("windowSeconds") final Optional<Integer> windowSeconds,
 			@ParamValue("maxBanishSeconds") final Optional<Long> maxBanishSeconds) {
 		myMaxBanishSeconds = maxBanishSeconds.orElse(RateLimitingManagerImpl.DEFAULT_BANISH_MAX_SECONDS); //Max banish seconds
-		myWindowSeconds = windowSeconds.orElse(RateLimitingManagerImpl.DEFAULT_WINDOW_SECONDS);
+		myPurgePeriodSeconds = Math.max(MIN_PURGE_PERIOD_SECONDS, windowSeconds.orElse(RateLimitingManagerImpl.DEFAULT_WINDOW_SECONDS));
 	}
 
 	@Override
 	public List<? extends Definition> provideDefinitions(final DefinitionSpace definitionSpace) {
-		final var purgePeriod = Math.min(15, myWindowSeconds); //min 15s
-		return Collections.singletonList(new DaemonDefinition("DmnRateLimitingMemStoreReset", () -> this::resetRateLimitWindow, purgePeriod, false));
+		return Collections.singletonList(new DaemonDefinition("DmnRateLimitingMemStoreReset", () -> this::resetRateLimitWindow, myPurgePeriodSeconds, false));
 	}
 
 	@Override
@@ -101,9 +111,21 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 
 	@Override
 	public long touch(final String userKey, final long incrBy, final long windowSeconds) {
+		final var now = Instant.now();
+		final var deadline = extendedWindow.get(userKey);
+		if (deadline != null && now.isAfter(deadline)) {
+			//its window is over : the key restarts with a new window, before the purge (as an expired key of the redis store)
+			if (extendedWindow.replace(userKey, deadline, now.plusSeconds(windowSeconds))) {
+				hitsCounter.remove(userKey);
+				firstHit.remove(userKey);
+			}
+		} else if (windowSeconds > myPurgePeriodSeconds) {
+			//a window longer than the purge period keeps its own deadline (as the expire of the redis store)
+			extendedWindow.putIfAbsent(userKey, now.plusSeconds(windowSeconds));
+		}
 		final var value = new AtomicLong(0);
 		final var oldValue = hitsCounter.putIfAbsent(userKey, value);
-		firstHit.putIfAbsent(userKey, Instant.now());
+		firstHit.putIfAbsent(userKey, now);
 		return (oldValue != null ? oldValue : value).addAndGet(incrBy);
 	}
 
@@ -114,10 +136,11 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 
 	@Override
 	public long remainingSeconds(final String userKey) {
-		if (extendedWindow.containsKey(userKey)) {
-			return ChronoUnit.SECONDS.between(Instant.now(), extendedWindow.get(userKey));
+		final var deadline = extendedWindow.get(userKey);
+		if (deadline != null) {
+			return Math.max(0, ChronoUnit.SECONDS.between(Instant.now(), deadline));
 		}
-		return myWindowSeconds - (System.currentTimeMillis() - lastRateLimitResetTime) / 1000;
+		return Math.max(0, myPurgePeriodSeconds - (System.currentTimeMillis() - lastRateLimitResetTime) / 1000);
 	}
 
 	@Override
@@ -130,7 +153,7 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 
 	@Override
 	public void banishUntil(final String userKey, final Instant banishUntil) {
-		banishInstant.putIfAbsent(userKey, banishUntil);
+		banishInstant.put(userKey, banishUntil); //a new banishment replaces the previous one
 	}
 
 	private void resetRateLimitWindow() {
@@ -178,7 +201,10 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 
 	@Override
 	public Map<String, Instant> getBanishments() {
-		return Collections.unmodifiableMap(banishInstant);
+		final var now = Instant.now();
+		return banishInstant.entrySet().stream()
+				.filter(entry -> now.isBefore(entry.getValue())) //only the banishments in progress
+				.collect(Collectors.toUnmodifiableMap(Entry::getKey, Entry::getValue));
 	}
 
 }

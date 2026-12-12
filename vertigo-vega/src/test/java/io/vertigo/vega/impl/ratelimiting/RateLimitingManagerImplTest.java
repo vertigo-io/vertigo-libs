@@ -18,6 +18,7 @@
 package io.vertigo.vega.impl.ratelimiting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
@@ -29,6 +30,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import io.vertigo.core.analytics.AnalyticsManager;
+import io.vertigo.core.daemon.definitions.DaemonDefinition;
+import io.vertigo.vega.plugins.ratelimiting.mem.RateLimitingMemStorePlugin;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -36,6 +39,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * Rate limiting with the user IP read from the X-Forwarded-For header.
  * The header value comes from the network : it may be a proxy chain or a forged value, it must never fail the request.
  * In a proxy chain "client, proxy1, ...", the first address is the client one (the reverse proxy is responsible for the header reliability).
+ * An IPv6 address is counted by its /64 prefix, an IPv4 address by itself.
  */
 public class RateLimitingManagerImplTest {
 	private final List<String> countedUserKeys = new ArrayList<>();
@@ -68,10 +72,55 @@ public class RateLimitingManagerImplTest {
 		assertEquals(List.of("unknown-host.0.example.invalid"), countedUserKeys);
 	}
 
+	@Test
+	void testIpv6AddressesOfSamePrefixShareACounter() throws Exception {
+		final RateLimitingManagerImpl rateLimitingManager = createRateLimitingManager(Optional.empty());
+		assertTrue(rateLimitingManager.preHandle(request("2001:db8:1:2::5"), response()));
+		assertTrue(rateLimitingManager.preHandle(request("2001:db8:1:2:aaaa:bbbb:cccc:dddd"), response()));
+		assertTrue(rateLimitingManager.preHandle(request("2001:db8:1:3::5"), response()));
+		assertEquals(List.of("2001:db8:1:2:0:0:0:0/64", "2001:db8:1:2:0:0:0:0/64", "2001:db8:1:3:0:0:0:0/64"), countedUserKeys);
+	}
+
+	@Test
+	void testIpv4AddressesCountedByAddress() throws Exception {
+		final RateLimitingManagerImpl rateLimitingManager = createRateLimitingManager(Optional.empty());
+		assertTrue(rateLimitingManager.preHandle(request("203.0.113.5"), response()));
+		assertTrue(rateLimitingManager.preHandle(request("203.0.113.6"), response()));
+		assertEquals(List.of("203.0.113.5", "203.0.113.6"), countedUserKeys);
+	}
+
+	@Test
+	void testIpv6WhitelistKeepsTheExactAddress() throws Exception {
+		final RateLimitingManagerImpl rateLimitingManager = createRateLimitingManager(Optional.of("2001:db8:1:2::5"));
+		assertTrue(rateLimitingManager.preHandle(request("2001:db8:1:2::5"), response()));
+		assertTrue(rateLimitingManager.preHandle(request("2001:db8:1:2::6"), response()));
+		assertEquals(List.of("2001:db8:1:2:0:0:0:0/64"), countedUserKeys); //only the whitelisted address is not counted
+	}
+
+	@Test
+	void testMemoryStoreRefusesOverTheLimitUntilTheEndOfTheWindow() throws Exception {
+		final RateLimitingMemStorePlugin memStorePlugin = new RateLimitingMemStorePlugin(Optional.of(2), Optional.empty());
+		final RateLimitingManagerImpl rateLimitingManager = createRateLimitingManager(Optional.empty(), Optional.of(2), Optional.of(3L), memStorePlugin);
+		for (int i = 0; i < 3; i++) {
+			assertTrue(rateLimitingManager.preHandle(request("203.0.113.5"), response()));
+		}
+		assertFalse(rateLimitingManager.preHandle(request("203.0.113.5"), response())); //over the limit within the window
+		assertTrue(rateLimitingManager.preHandle(request("203.0.113.6"), response())); //another address has its own counter
+		Thread.sleep(2_100);
+		//end of the window : the store is purged
+		((DaemonDefinition) memStorePlugin.provideDefinitions(null).get(0)).getDaemonSupplier().get().run();
+		assertTrue(rateLimitingManager.preHandle(request("203.0.113.5"), response()));
+	}
+
 	private RateLimitingManagerImpl createRateLimitingManager(final Optional<String> whiteListUsers) {
+		return createRateLimitingManager(whiteListUsers, Optional.empty(), Optional.empty(), storePlugin());
+	}
+
+	private static RateLimitingManagerImpl createRateLimitingManager(final Optional<String> whiteListUsers, final Optional<Integer> windowSeconds,
+			final Optional<Long> maxRequests, final RateLimitingStorePlugin rateLimitingStorePlugin) {
 		return new RateLimitingManagerImpl(
-				Optional.empty(), // windowSeconds
-				Optional.empty(), // maxRequests
+				windowSeconds,
+				maxRequests,
 				Optional.empty(), // maxDayRequests
 				Optional.empty(), // errorCode
 				Optional.empty(), // overRateLimitMode : reject
@@ -85,7 +134,7 @@ public class RateLimitingManagerImplTest {
 				Optional.empty(), // maxBanishSeconds
 				Optional.empty(), // banishMessage
 				whiteListUsers,
-				storePlugin(),
+				rateLimitingStorePlugin,
 				stub(AnalyticsManager.class));
 	}
 

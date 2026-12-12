@@ -18,6 +18,9 @@
 package io.vertigo.vega.impl.ratelimiting;
 
 import java.io.IOException;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
@@ -205,10 +208,11 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 		if (overRateLimitMode == OverRateLimitMode.nothing) { //fast bypass
 			return true;
 		}
-		final var userKey = obtainUserKey(request);
-		if (ipWhitelistHelper.isIpInWhitelist(userKey)) { //fast bypass
+		final var clientKey = obtainUserKey(request);
+		if (ipWhitelistHelper.isIpInWhitelist(clientKey)) { //fast path (exact address)
 			return true;
 		}
+		final var userKey = toIpv6Prefix(clientKey); //an IPv6 address is counted by its /64 prefix
 
 		final var banishUntil = rateLimitingStorePlugin.getBanishInstant(userKey);
 		final var now = Instant.now();
@@ -381,6 +385,32 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 			}
 		}
 		return Optional.empty();//header not found
+	}
+
+	/**
+	 * An IPv6 address is counted by its /64 prefix : a client usually gets a whole /64 and may use any address in it.
+	 * Any other key (IPv4 address, session id, invalid value) is returned as is. An IP literal is parsed, never resolved.
+	 * Also used by the rate limiting of the web services.
+	 *
+	 * @param userKey the user key
+	 * @return the /64 prefix of an IPv6 address (ie: 2001:db8:1:2:0:0:0:0/64), else the user key
+	 */
+	public static String toIpv6Prefix(final String userKey) {
+		final var address = IpWhitelistHelper.removeBracketsIpv6Address(userKey);
+		if (address.indexOf(':') < 0 || !IpWhitelistHelper.IP_LITERAL_PATTERN.matcher(address).matches()) {
+			return userKey;
+		}
+		try {
+			final var inetAddress = InetAddress.getByName(address);
+			if (!(inetAddress instanceof Inet6Address)) {
+				return userKey; //an IPv4 mapped address (::ffff:1.2.3.4) is an IPv4 address
+			}
+			final byte[] prefix = inetAddress.getAddress();
+			Arrays.fill(prefix, 8, prefix.length, (byte) 0);
+			return InetAddress.getByAddress(prefix).getHostAddress() + "/64";
+		} catch (final UnknownHostException e) {
+			return userKey; //not a valid IP : counted as is
+		}
 	}
 
 	private static Optional<String> obtainSessionId(final HttpServletRequest request) {
