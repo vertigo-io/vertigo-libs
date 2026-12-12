@@ -68,6 +68,8 @@ public final class UiScenariosDsfr {
 							assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Download").setExact(true))).hasClass(cssClass("fr-btn"));
 							assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Download the file"))).hasClass(cssClass("fr-icon-download-line"));
 							assertThat(page.locator(".catalog-dsfr-label").first()).containsText("TITLE"); // dsfr-label
+							// dsfr-select-multiple read : the labels of the selected values, as written (double braces included)
+							assertThat(page.locator(".catalog-dsfr-select-multiple-read")).containsText("France, Italia, Notation {{ 1+1 }}");
 							assertThat(page.locator(".catalog-dsfr-facets").getByText("Par type")).isVisible(); // dsfr-facets (values collapsed)
 						}),
 				UiScenario.page("dsfr-dropzone-upload", FAMILY, CATALOG)

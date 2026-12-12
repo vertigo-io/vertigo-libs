@@ -46,7 +46,7 @@ public class CatalogInputsController extends AbstractVSpringMvcController {
 	public void initContext(final ViewContext viewContext) {
 		final var form = new CatalogForm();
 		form.setNodeId(2L);
-		form.setNodeIds(List.of(2L, 3L));
+		form.setNodeIds(List.of(2L, 3L, 5L));
 		form.setComment("<p>Catalog of the inputs</p>");
 		form.setAccepted(Boolean.FALSE);
 		form.setConfirmed(Boolean.FALSE);
@@ -57,7 +57,8 @@ public class CatalogInputsController extends AbstractVSpringMvcController {
 						CatalogNode.of(1, "Europe", null),
 						CatalogNode.of(2, "France", 1L),
 						CatalogNode.of(3, "Italia", 1L),
-						CatalogNode.of(4, "Asia", null)))
+						CatalogNode.of(4, "Asia", null),
+						CatalogNode.of(5, "Notation {{ 1+1 }}", null))) // a label written with double braces
 				.toModeReadOnly();
 	}
 

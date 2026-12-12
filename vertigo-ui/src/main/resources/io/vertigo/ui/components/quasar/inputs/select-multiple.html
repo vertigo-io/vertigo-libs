@@ -43,7 +43,7 @@ vu:alias="select-multiple" vu:selector="${viewMode=='read' && reactive!=true}"
 		<th:block th:if="${value!=null}" th:each="singleValue, iterStat : ${value} " >
 			<q-chip  
 				th:attr="__${input_attrs}__"
-				th:text="${singleValue!=null?model.vContext[__${list}__].getById('__${myValueField}__', singleValue)['__${myLabelField}__']:'is null'}"></q-chip>
+				th:label="${singleValue!=null?model.vContext[__${list}__].getById('__${myValueField}__', singleValue)['__${myLabelField}__']:'is null'}"></q-chip>
 		</th:block>
 	</vu:label-read>
 </th:block>

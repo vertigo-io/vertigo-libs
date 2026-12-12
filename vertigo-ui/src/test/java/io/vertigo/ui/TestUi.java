@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
@@ -568,6 +569,22 @@ public class TestUi {
 		assertEquals(403, response.statusCode());
 		final var storedContext = http.readStoredContext(ctx).orElseThrow();
 		assertNotNull(((UiObject<Movie>) storedContext.get("movie")).getServerSideObject().getMainPicture(), "the file shown read only is kept");
+	}
+
+	@Test
+	public void testSelectMultipleReadShowsItsLabelsAsText() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		// a label written with double braces : a static attribute of its chip (quasar), in a v-pre span with the other labels (dsfr)
+		assertRendered("label=\"Notation {{ 1+1 }}\"></q-chip>", http.get("/test/catalogInputs/").body());
+		assertRendered(Pattern.compile("<span v-pre>\\s*France, \\s*Italia, \\s*Notation \\{\\{ 1\\+1 \\}\\}\\s*</span>"), http.get("/test/catalogDsfr/").body());
+	}
+
+	private static void assertRendered(final String expected, final String html) {
+		assertRendered(Pattern.compile(Pattern.quote(expected)), html);
+	}
+
+	private static void assertRendered(final Pattern expected, final String html) {
+		assertTrue(expected.matcher(html).find(), () -> "not rendered : " + expected + " in " + html);
 	}
 
 	@Test

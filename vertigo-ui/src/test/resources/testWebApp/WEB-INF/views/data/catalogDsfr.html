@@ -31,6 +31,11 @@
 						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="pictures" label="Pictures" multiple ref="catalogUploader"/>
 					</vu:dsfr-v-fileupload-dropzone>
 				</div>
+				<div class="catalog-dsfr-select-multiple-read">
+					<th:block th:with="readonly=true">
+						<vu:dsfr-select-multiple object="form" field="nodeIds" list="nodes" valueField="nodeId" labelField="label"/>
+					</th:block>
+				</div>
 				<div class="catalog-dsfr-upload-readonly">
 					<th:block th:with="readonly=true">
 						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="mainPicture" label="Locked picture"/>
