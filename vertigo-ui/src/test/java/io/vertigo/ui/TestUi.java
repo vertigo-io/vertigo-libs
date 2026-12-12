@@ -561,6 +561,16 @@ public class TestUi {
 	}
 
 	@Test
+	public void testReadOnlyFileFieldIsNotUpdated() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/catalogDsfr/").body());
+		final HttpResponse<String> response = http.post("/test/catalogDsfr/_save", Map.of("CTX", ctx, "vContext[movie][mainPicture]", ""));
+		assertEquals(403, response.statusCode());
+		final var storedContext = http.readStoredContext(ctx).orElseThrow();
+		assertNotNull(((UiObject<Movie>) storedContext.get("movie")).getServerSideObject().getMainPicture(), "the file shown read only is kept");
+	}
+
+	@Test
 	public void testUploadedFilesAreSavedInAListField() throws Exception {
 		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
 		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/fileUploadDemo/").body());

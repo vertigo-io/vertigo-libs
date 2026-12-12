@@ -54,6 +54,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [DataFactory] The removal of the deleted key concepts from the index searches each id as a phrase, like the other reindex tasks
 * [DataFactory] The value of a selected term facet is searched as a phrase, its `\` and `"` escaped : a facet value holding a `"` selects its documents ; add `ListFilter.ofTerm(fieldName, value)`
 * [Ui] Fix the table of the protected values shared by the request threads (`ProtectedValueUtil`) : it is synchronized
+* [Ui] `vu:dsfr-v-fileupload` read only (read mode or `readonly=true`) declares its field not modifiable : a value posted for it is refused
 
 more to come :)
 

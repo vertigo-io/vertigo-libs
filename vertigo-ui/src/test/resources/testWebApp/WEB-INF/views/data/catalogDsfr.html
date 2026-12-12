@@ -31,12 +31,18 @@
 						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="pictures" label="Pictures" multiple ref="catalogUploader"/>
 					</vu:dsfr-v-fileupload-dropzone>
 				</div>
+				<div class="catalog-dsfr-upload-readonly">
+					<th:block th:with="readonly=true">
+						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="mainPicture" label="Locked picture"/>
+					</th:block>
+				</div>
 				<div class="catalog-dsfr-facets">
 					<vu:search resultKey="result" searchUrl="@{/catalogDsfr/_search}" collectionComponentId="catalogMovies">
 						<vu:dsfr-facets resultKey="result"/>
 					</vu:search>
 				</div>
 			</vu:dsfr-block>
+			<vu:dsfr-button-submit id="saveAction" label="Save" action="@{_save}"/>
 		</vu:form>
 	</div>
 </body>

@@ -19,6 +19,7 @@ package io.vertigo.ui.upgrade.scenarios;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.vertigo.ui.upgrade.UiActions.centerAndClick;
+import static io.vertigo.ui.upgrade.UiActions.submit;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -41,6 +42,13 @@ public final class UiScenariosDsfr {
 
 	private UiScenariosDsfr() {
 		//util
+	}
+
+	private static void checkReadOnlyFile(final Page page) {
+		final var readOnly = page.locator(".catalog-dsfr-upload-readonly");
+		assertThat(readOnly.getByText("locked.csv").first()).isVisible();
+		assertThat(readOnly.locator("input[type=file]")).isDisabled();
+		assertThat(readOnly.locator("input[type=hidden]")).hasCount(0);
 	}
 
 	/** @return a pattern matching a class attribute holding this class (no Pattern.quote : the regex runs in javascript, without \Q \E) */
@@ -66,6 +74,13 @@ public final class UiScenariosDsfr {
 						.withActions(page -> page.locator(".catalog-dsfr-dropzone input[type=file]").first()
 								.setInputFiles(new FilePayload("dsfr-upload.txt", "text/plain", "uploaded by the upgrade tests".getBytes(StandardCharsets.UTF_8))))
 						.withChecks(page -> assertThat(page.locator(".catalog-dsfr-dropzone").getByText("dsfr-upload.txt").first()).isVisible()),
+				// dsfr-v-fileupload read only : its file is listed, its input disabled, nothing posted for it ; kept by a save of the page
+				UiScenario.page("dsfr-upload-readonly", FAMILY, CATALOG)
+						.withActions(page -> {
+							checkReadOnlyFile(page);
+							submit(page, "#saveAction");
+						})
+						.withChecks(UiScenariosDsfr::checkReadOnlyFile),
 				UiScenario.page("dsfr-links", FAMILY, DEMO)
 						.withChecks(page -> {
 							// dsfr-link (vue component, used directly) : a download link with its detail, a simple link, a disabled one

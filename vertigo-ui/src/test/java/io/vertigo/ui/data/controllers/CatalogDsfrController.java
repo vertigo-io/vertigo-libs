@@ -17,6 +17,9 @@
  */
 package io.vertigo.ui.data.controllers;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -31,12 +34,14 @@ import io.vertigo.datafactory.collections.model.FacetedQueryResult;
 import io.vertigo.datafactory.collections.model.SelectedFacetValues;
 import io.vertigo.datafactory.search.model.SearchQuery;
 import io.vertigo.datamodel.data.model.DtListState;
+import io.vertigo.datastore.impl.filestore.model.FSFile;
 import io.vertigo.ui.core.ViewContext;
 import io.vertigo.ui.core.ViewContextKey;
 import io.vertigo.ui.data.domain.DtDefinitions.MovieIndexFields;
 import io.vertigo.ui.data.domain.movies.Movie;
 import io.vertigo.ui.data.domain.movies.MovieIndex;
 import io.vertigo.ui.data.services.movies.MovieServices;
+import io.vertigo.ui.data.services.support.SupportServices;
 import io.vertigo.ui.impl.springmvc.argumentresolvers.ViewAttribute;
 import io.vertigo.ui.impl.springmvc.controller.AbstractVSpringMvcController;
 
@@ -53,12 +58,16 @@ public class CatalogDsfrController extends AbstractVSpringMvcController {
 
 	@Inject
 	private MovieServices movieServices;
+	@Inject
+	private SupportServices supportServices;
 
 	@GetMapping("/")
-	public void initContext(final ViewContext viewContext) {
+	public void initContext(final ViewContext viewContext) throws URISyntaxException, IOException {
 		final var movie = new Movie();
 		movie.setTitle("Catalog movie");
 		movie.setPictures(new ArrayList<>());
+		// a file shown read only
+		movie.setMainPicture(supportServices.saveFile(new FSFile("locked.csv", "text/csv", Paths.get(getClass().getResource("/data/insee.csv").toURI()))).getURI());
 		final var result = movieServices.searchMovies("", SelectedFacetValues.empty().build(), DtListState.defaultOf(Movie.class), Optional.empty());
 		viewContext.publishDto(MOVIE, movie)
 				.publishRef(CRITERIA, "")
@@ -75,5 +84,10 @@ public class CatalogDsfrController extends AbstractVSpringMvcController {
 		final var result = movieServices.searchMovies(criteria, selectedFacetValues, dtListState, Optional.empty());
 		viewContext.publishFacetedQueryResult(RESULT, MovieIndexFields.movId, result, CRITERIA);
 		return viewContext;
+	}
+
+	@PostMapping("/_save")
+	public void doSave(final ViewContext viewContext, @ViewAttribute("movie") final Movie movie) {
+		viewContext.publishDto(MOVIE, movie);
 	}
 }

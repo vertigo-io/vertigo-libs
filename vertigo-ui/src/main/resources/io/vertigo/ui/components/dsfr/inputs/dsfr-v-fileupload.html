@@ -9,8 +9,8 @@
 	         myMultiple=${multiple?:false},
 	         myRequired=${required != null ? required : model.util.required(object + '.' + field)}">
 
-    <vu:include-data-primitive key="${object}" th:if="${field==null}" modifiable="true"/>
-    <vu:include-data object="${object}" field="${field}" th:if="${field!=null}" modifiable="true"/>
+    <vu:include-data-primitive key="${object}" th:if="${field==null}" modifiable="${readonly != true}"/>
+    <vu:include-data object="${object}" field="${field}" th:if="${field!=null}" modifiable="${readonly != true}"/>
 
     <th:block th:unless="${readonly == true}">
         <input type="hidden" th:v-if="|vueDataToArray(${model.util.vueDataKey(object, field, rowIndex)}).length == 0|"
