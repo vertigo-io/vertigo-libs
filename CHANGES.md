@@ -44,6 +44,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Vega] The rate limiting counts an IPv6 address by its /64 prefix (key of its counter and of its banishment : `2001:db8:1:2:0:0:0:0/64`), also for the web services ; the white list still compares the exact addresses**
 * [Vega] The Redis store of the rate limiting (`rateLimiting.redis`) names its keys with a SHA-256 digest of the user key (the counters and banishments in progress before the upgrade are not read anymore) ; a counter and its expiry are set in one transaction, the list of the banishments holds the banishments in progress
 * **[Database] A sql error is shown to the user only through its user message (between `<text>` and `</text>`, on the first line), for an error raised by a procedure or an application error of the database ; the other errors (check or not null constraint, conversion, connection...) are technical errors, their detail stays in the logs ; a too large value, a foreign key and a unique constraint keep their message**
+* [DataStore] The key of a cached list loaded by criteria is a SHA-256 digest of its criteria, its size and its sort (it was made of hash codes) : the lists cached before the upgrade are not read anymore
 
 more to come :)
 

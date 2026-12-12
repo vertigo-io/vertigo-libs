@@ -18,9 +18,11 @@
 package io.vertigo.datastore.impl.entitystore.cache;
 
 import java.io.Serializable;
-import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
 
+import io.vertigo.commons.codec.CodecManager;
 import io.vertigo.core.lang.Assertion;
+import io.vertigo.core.node.Node;
 import io.vertigo.datamodel.criteria.Criteria;
 import io.vertigo.datamodel.criteria.CriteriaCtx;
 import io.vertigo.datamodel.criteria.CriteriaEncoder;
@@ -113,18 +115,42 @@ final class DtListURIForCriteria<E extends Entity> extends DtListURI {
 		return criteria;
 	}
 
+	/**
+	 * The urn is the SHA-256 digest of the size, the sort and the full criteria expression (each value with its type and its length).
+	 */
 	@Override
 	public String buildUrn() {
 		final String sizeUrn = D2A_SEPARATOR + (skipRows != 0 ? skipRows + "-" : "") + (maxRows != null ? String.valueOf(maxRows) : "ALL");
 		final String sortUrn = sortFieldName != null ? D2A_SEPARATOR + sortFieldName + (sortDesc != null ? sortDesc ? "-Desc" : "-Asc" : "") : "";
-		return CRITERIA_PREFIX + sizeUrn + sortUrn + D2A_SEPARATOR + getCriteriaHashCode();
+		return CRITERIA_PREFIX + D2A_SEPARATOR + digest(sizeUrn + sortUrn + D2A_SEPARATOR + getCriteriaExpression());
 	}
 
-	private int getCriteriaHashCode() {
+	private static String digest(final String value) {
+		final CodecManager codecManager = Node.getNode().getComponentSpace().resolve(CodecManager.class);
+		final byte[] sha256 = codecManager.getSha256Encoder().encode(value.getBytes(StandardCharsets.UTF_8));
+		return codecManager.getHexEncoder().encode(sha256); //64 hex chars
+	}
+
+	private static String encodeValues(final Serializable[] values) {
+		final StringBuilder sb = new StringBuilder().append(values.length);
+		for (final Serializable value : values) {
+			if (value == null) {
+				sb.append(":null");
+			} else {
+				final String valueAsString = String.valueOf(value);
+				sb.append(':').append(value.getClass().getName())
+						.append(':').append(valueAsString.length())
+						.append(':').append(valueAsString);
+			}
+		}
+		return sb.toString();
+	}
+
+	private String getCriteriaExpression() {
 		return getCriteria().toStringAnCtx(new CriteriaEncoder() {
 			@Override
 			public String encodeOperator(final CriteriaCtx ctx, final CriterionOperator criterionOperator, final DataFieldName dataFieldName, final Serializable[] values) {
-				return criterionOperator.name() + "-" + dataFieldName.name() + "@" + Arrays.hashCode(values);
+				return criterionOperator.name() + "-" + dataFieldName.name() + "@" + encodeValues(values);
 			}
 
 			@Override
@@ -141,6 +167,6 @@ final class DtListURIForCriteria<E extends Entity> extends DtListURI {
 			public String getExpressionEndDelimiter() {
 				return ")";
 			}
-		}).val1().hashCode();
+		}).val1();
 	}
 }
