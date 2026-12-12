@@ -46,6 +46,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Database] A sql error is shown to the user only through its user message (between `<text>` and `</text>`, on the first line), for an error raised by a procedure or an application error of the database ; the other errors (check or not null constraint, conversion, connection...) are technical errors, their detail stays in the logs ; a too large value, a foreign key and a unique constraint keep their message**
 * [DataStore] The key of a cached list loaded by criteria is a SHA-256 digest of its criteria, its size and its sort (it was made of hash codes) : the lists cached before the upgrade are not read anymore
 * **[Vega][DataModel] A web service param `UID<X>` received as an urn must be an urn of the entity `X`, else the request is refused (400) ; add `UID.fromURN(urn)` and `UID.fromURN(urn, entityClass)` (refuses an urn of another entity), `UID.of(urn)` is deprecated**
+* [DataModel] Fix the params of a criteria, named by field and value without ambiguity : two fields no longer share a param (`code` + `Postal75`, `codePostal` + `75`), the usual names are unchanged
 
 more to come :)
 
