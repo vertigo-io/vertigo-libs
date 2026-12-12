@@ -75,8 +75,8 @@ final class SqlServerExceptionHandler extends AbstractSqlExceptionHandler {
 	public RuntimeException handleSQLException(final SQLException sqle, final String statementInfos) {
 		final int errorCode = sqle.getErrorCode();
 
-		if (errorCode >= 20_000 && errorCode < 30_000) {
-			// Erreur utilisateur
+		if (errorCode >= 50_000) {
+			// Erreur utilisateur (raiserror, throw)
 			return handleUserSQLException(sqle);
 		}
 		switch (errorCode) {

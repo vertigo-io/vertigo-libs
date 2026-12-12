@@ -38,4 +38,9 @@ public enum Resources implements LocaleMessageKey {
 	 * Unicity constraint problem.
 	 */
 	DYNAMO_SQL_CONSTRAINT_ALREADY_REGISTERED,
+
+	/**
+	 * Database error for the user, without user message.
+	 */
+	DYNAMO_SQL_USER_ERROR,
 }

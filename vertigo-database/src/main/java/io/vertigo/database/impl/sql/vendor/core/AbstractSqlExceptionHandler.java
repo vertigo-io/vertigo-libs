@@ -69,18 +69,45 @@ public abstract class AbstractSqlExceptionHandler implements SqlExceptionHandler
 	}
 
 	/**
+	 * The user message is read on the first line of the message only : the database writes there the message raised by
+	 * a procedure, the following lines hold its context (detail, where).
+	 * @param sqle SQLException launch by SQL
+	 * @return the user message, between &lt;text&gt; and &lt;/text&gt; on the first line of the message (null if none)
+	 */
+	private static String getUserMessage(final SQLException sqle) {
+		final String msg = sqle.getMessage();
+		if (msg == null) {
+			return null;
+		}
+		final int endOfLine = msg.indexOf('\n');
+		final String firstLine = endOfLine > -1 ? msg.substring(0, endOfLine) : msg;
+		final int i1 = firstLine.indexOf("<text>");
+		final int i2 = i1 > -1 ? firstLine.indexOf("</text>", i1) : -1;
+		return i2 > -1 ? firstLine.substring(i1 + ERROR_CODE_LENGTH, i2) : null;
+	}
+
+	/**
+	 * @param sqle SQLException launch by SQL
+	 * @return if the first line of the message carries a user message (between &lt;text&gt; and &lt;/text&gt;)
+	 */
+	protected static final boolean hasUserMessage(final SQLException sqle) {
+		return getUserMessage(sqle) != null;
+	}
+
+	/**
+	 * Only the user message (between &lt;text&gt; and &lt;/text&gt; on the first line of the message) is shown to the user,
+	 * else a generic message.
 	 * @param sqle SQLException launch by SQL (often PLSQL application specific exception with &lt;text&gt; tag)
 	 */
 	protected static final VUserException handleUserSQLException(final SQLException sqle) {
-		String msg = sqle.getMessage();
-		final int i1 = msg.indexOf("<text>");
-		final int i2 = msg.indexOf("</text>", i1);
-
-		if (i1 > -1 && i2 > -1) {
-			msg = msg.substring(i1 + ERROR_CODE_LENGTH, i2);
+		final String userMessage = getUserMessage(sqle);
+		if (userMessage != null) {
+			return new VUserException(userMessage);
 		}
-		//On se contente de logger l'exception cause mais on ne la lie pas à l'erreur utilisateur.
-		return new VUserException(msg);
+		final LocaleMessageKey key = Resources.DYNAMO_SQL_USER_ERROR;
+		//the database message stays in the logs : the exception is logged but not linked to the user error
+		LOGGER.warn(LocaleMessageText.of(key).getDisplay(), sqle);
+		return new VUserException(key);
 	}
 
 	/**

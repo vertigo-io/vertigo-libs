@@ -40,6 +40,9 @@ final class PostgreSqlExceptionHandler extends AbstractSqlExceptionHandler {
 	public RuntimeException handleSQLException(final SQLException sqle, final String statementInfos) {
 		final String errCode = sqle.getSQLState();
 		//some database return null at getSQLState (@see http://stackoverflow.com/questions/26383624/postgres-exceptions-and-java)
+		if (errCode == null) {
+			return handleOtherSQLException(sqle, statementInfos);
+		}
 		switch (errCode) {
 			case "22001":
 			case "22003":
@@ -52,31 +55,14 @@ final class PostgreSqlExceptionHandler extends AbstractSqlExceptionHandler {
 				// Violation de contrainte d'unicité
 				return handleUniqueConstraintSQLException(sqle);
 			default:
-				if (isUserSQLException(errCode)) {
+				if (errCode.startsWith("P0") && hasUserMessage(sqle)) {
+					// User error raised by a procedure (class P0 : RAISE EXCEPTION), message between <text> and </text>
+					// the message of the other errors is not read : its first line may hold values of the statement
 					return handleUserSQLException(sqle);
 				}
 				// Default error message
 		}
 		return handleOtherSQLException(sqle, statementInfos);
-	}
-
-	private static boolean isUserSQLException(final String errCode) {
-		final String code = errCode != null ? errCode.substring(0, 2) : null;
-		if (code != null) {
-			// Default error message
-			switch (code) {
-				case "01":
-				case "02":
-				case "08":
-				case "22":
-				case "23":
-					// Erreur utilisateur
-					return true;
-				default:
-					return false;
-			}
-		}
-		return false;
 	}
 
 	/** {@inheritDoc} */
