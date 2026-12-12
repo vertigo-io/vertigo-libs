@@ -80,17 +80,66 @@ public final class UID<E extends Entity> implements Serializable {
 	 * Parses URI from URN.
 	 * @param urn URN to parse
 	 * @return URI to result
+	 * @deprecated use {@link #fromURN(String)}, removed in the next major version
 	 */
+	@Deprecated
 	public static <E extends Entity> UID<E> of(final String urn) {
+		return fromURN(urn);
+	}
+
+	/**
+	 * Parses an UID from its URN.
+	 *
+	 * @param urn URN to parse
+	 * @param <E> the entity type
+	 * @return the entity UID
+	 * @throws IllegalArgumentException if the URN is not an URN (no definition name) or has an id of another type
+	 */
+	public static <E extends Entity> UID<E> fromURN(final String urn) {
 		Assertion.check().isNotNull(urn);
 		//-----
 		final int i = urn.indexOf(SEPARATOR);
-		final String dname = urn.substring(0, i);
-		final Object id = stringToId(urn.substring(i + 1));
-
+		if (i <= 0) {
+			throw new IllegalArgumentException("An urn is expected");
+		}
 		//On ne type pas, la seule chose que l'on sait est qu'il s'agit d'une définition.
-		final DataDefinition definition = Node.getNode().getDefinitionSpace().resolve(dname, DataDefinition.class);
-		return new UID(definition, id);
+		return parse(urn, Node.getNode().getDefinitionSpace().resolve(urn.substring(0, i), DataDefinition.class));
+	}
+
+	/**
+	 * Parses an UID of an entity from its URN.
+	 * The definition name of the URN is compared to the one of the entity class before being resolved.
+	 *
+	 * @param urn URN to parse
+	 * @param entityClass the entity class
+	 * @param <E> the entity type
+	 * @return the entity UID
+	 * @throws IllegalArgumentException if the URN is not an URN of this entity (another entity or an id of another type)
+	 */
+	public static <E extends Entity> UID<E> fromURN(final String urn, final Class<E> entityClass) {
+		Assertion.check()
+				.isNotNull(urn)
+				.isNotNull(entityClass);
+		//-----
+		final DataDefinition dataDefinition = DataModelUtil.findDataDefinition(entityClass);
+		if (!urn.startsWith(dataDefinition.getName() + SEPARATOR)) {
+			throw new IllegalArgumentException("An urn of " + dataDefinition.getName() + " is expected");
+		}
+		return parse(urn, dataDefinition);
+	}
+
+	/**
+	 * @param urn URN starting with the name of the definition and the separator
+	 * @param dataDefinition the definition of the URN
+	 * @return the entity UID
+	 */
+	private static <E extends Entity> UID<E> parse(final String urn, final DataDefinition dataDefinition) {
+		final Serializable id = stringToId(urn.substring(dataDefinition.getName().length() + 1));
+		try {
+			return new UID<>(dataDefinition, id);
+		} catch (final ClassCastException e) {
+			throw new IllegalArgumentException("An id of the type of " + dataDefinition.getName() + " is expected", e);
+		}
 	}
 
 	/**

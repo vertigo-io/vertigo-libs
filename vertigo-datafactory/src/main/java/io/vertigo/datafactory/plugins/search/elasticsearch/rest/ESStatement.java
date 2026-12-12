@@ -194,7 +194,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			for (final Hit<Map> hit : searchResponse.hits().hits()) {
 				final String urn = hit.id();
 				final Serializable value = decodeVersionValue(versionField, hit.source().get(versionField.name()));
-				result.put(UID.of(urn), value);
+				result.put(UID.fromURN(urn), value);
 			}
 			return result;
 		} catch (final ElasticsearchException e) {

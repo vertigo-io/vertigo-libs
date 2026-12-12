@@ -45,6 +45,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [Vega] The Redis store of the rate limiting (`rateLimiting.redis`) names its keys with a SHA-256 digest of the user key (the counters and banishments in progress before the upgrade are not read anymore) ; a counter and its expiry are set in one transaction, the list of the banishments holds the banishments in progress
 * **[Database] A sql error is shown to the user only through its user message (between `<text>` and `</text>`, on the first line), for an error raised by a procedure or an application error of the database ; the other errors (check or not null constraint, conversion, connection...) are technical errors, their detail stays in the logs ; a too large value, a foreign key and a unique constraint keep their message**
 * [DataStore] The key of a cached list loaded by criteria is a SHA-256 digest of its criteria, its size and its sort (it was made of hash codes) : the lists cached before the upgrade are not read anymore
+* **[Vega][DataModel] A web service param `UID<X>` received as an urn must be an urn of the entity `X`, else the request is refused (400) ; add `UID.fromURN(urn)` and `UID.fromURN(urn, entityClass)` (refuses an urn of another entity), `UID.of(urn)` is deprecated**
 
 more to come :)
 

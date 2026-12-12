@@ -99,7 +99,7 @@ public final class ESDocumentCodec {
 		/* On lit du document les données persistantes. */
 		/* 1. UID */
 		final var urn = searchHit.id();
-		final UID uid = io.vertigo.datamodel.data.model.UID.of(urn);
+		final UID uid = io.vertigo.datamodel.data.model.UID.fromURN(urn);
 		/* 2 : Result stocké */
 		final I resultDtObject;
 		final var source = searchHit.source();

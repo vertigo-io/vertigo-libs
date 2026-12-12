@@ -18,6 +18,7 @@
 package io.vertigo.vega.webservice;
 
 import java.io.File;
+import java.io.StringReader;
 import java.lang.reflect.Type;
 import java.io.UnsupportedEncodingException;
 import java.net.URL;
@@ -58,6 +59,7 @@ import io.restassured.specification.ResponseSpecification;
 import io.vertigo.core.lang.MapBuilder;
 import io.vertigo.core.node.Node;
 import io.vertigo.datamodel.data.model.DtList;
+import io.vertigo.datamodel.data.model.UID;
 import io.vertigo.vega.engines.webservice.json.JsonEngine;
 import io.vertigo.vega.webservice.data.domain.Contact;
 
@@ -188,6 +190,25 @@ abstract class AbstractWebServiceManagerTest {
 		//more is refused when the json is read
 		final Exception exception = Assertions.assertThrows(JsonSyntaxException.class, () -> jsonEngine.uiListFromJson(contactsJson(252), contactsType));
 		Assertions.assertTrue(exception.getCause() instanceof IllegalStateException && exception.getCause().getMessage().contains("limited to 250"), exception.toString());
+	}
+
+	@Test
+	public void testUidOfDeclaredType() {
+		final JsonEngine jsonEngine = Node.getNode().getComponentSpace().resolve(JsonEngine.class);
+		final Type contactUidType = new TypeToken<UID<Contact>>() {
+			//type of an uid of contact
+		}.getType();
+		//an id or an urn of the declared type
+		final UID<Contact> uidFromId = jsonEngine.fromJson(new StringReader("\"42\""), contactUidType);
+		final UID<Contact> uidFromUrn = jsonEngine.fromJson(new StringReader("\"DtContact@l-42\""), contactUidType);
+		Assertions.assertEquals(UID.of(Contact.class, 42L), uidFromId);
+		Assertions.assertEquals(UID.of(Contact.class, 42L), uidFromUrn);
+		//an urn of another type is refused
+		Assertions.assertThrows(JsonSyntaxException.class, () -> jsonEngine.fromJson(new StringReader("\"DtAddress@l-42\""), contactUidType));
+		//an urn with an id of another type is refused
+		Assertions.assertThrows(JsonSyntaxException.class, () -> jsonEngine.fromJson(new StringReader("\"DtContact@s-abc\""), contactUidType));
+		//an id of another type is refused
+		Assertions.assertThrows(JsonSyntaxException.class, () -> jsonEngine.fromJson(new StringReader("\"abc\""), contactUidType));
 	}
 
 	private static String contactsJson(final int count) {
