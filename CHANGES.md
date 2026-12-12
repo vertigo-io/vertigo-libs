@@ -37,6 +37,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [Vega] The token handlers check the kind of the token read : an access token must be published by `@AccessTokenPublish` (else refused as unknown), a server side token must hold an object
 * **[Vega] The redirect after an authentication (url requested before the SSO, url returned by `AppLoginHandler.doLogin`) is a path of the application, else the root of the application ; `doLogin` returning null fails (assertion)**
 * [Vega] A file sent by a web service has the header `X-Content-Type-Options: nosniff`
+* **[Vega] The web service client refuses a path param `null`, empty, `.` or `..` with an exception, before sending the request (`null` was sent as `"null"`)**
 
 more to come :)
 
