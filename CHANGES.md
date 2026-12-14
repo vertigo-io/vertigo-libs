@@ -61,6 +61,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * **[Ui] The autocomplete services (`/autocomplete/_searchFullText`, `/autocomplete/_searchByValue`) return only the fields of the list declared for the client by the page, or its id and display fields, as the page sends them ; another field is refused, a field sent as a protected value is not searched (empty result) ; add `ViewContextMap.listForClient(key, fieldKeys, dtListSupplier)`**
 * [DataFactory] `IndexDtListFunctionBuilder.filterByValue` escapes the `\` of the value, as its `"`
 * **[Account][Ui] `@Secured` on a class is inherited : for a controller or a service, the closest annotation applies (the method, else the class of the called controller or service, else its parent classes), also for a method inherited from a parent class (it was the class declaring the method)**
+* [DataStore] Add `FileInfoURIUrnAdapter` : the adapter of a `FileInfoURI` read and written as its urn, to store it (the pages keep `FileInfoURIAdapter` of vertigo-ui) ; `FileInfoURI.fromURN` checks that the urn is `<definition>@<key>`
 
 more to come :)
 
