@@ -91,9 +91,9 @@ public final class SearchQuery implements Serializable {
 				.when(boostedDocumentDateField == null, () -> Assertion.check()
 						.isTrue(numDaysOfBoostRefDocument == null && mostRecentBoost == null, "Lorsque le boost des documents récents est désactivé, numDaysOfBoostRefDocument et mostRecentBoost doivent être null."))
 				.when(numDaysOfBoostRefDocument != null, () -> Assertion.check()
-						.isTrue(numDaysOfBoostRefDocument.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieur à 1."))
+						.isTrue(numDaysOfBoostRefDocument.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieurs à 1."))
 				.when(mostRecentBoost != null, () -> Assertion.check()
-						.isTrue(mostRecentBoost.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieur à 1."));
+						.isTrue(mostRecentBoost.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieurs à 1."));
 		//-----
 		this.facetedQuery = facetedQuery;
 		this.queryCriteria = queryCriteria;
@@ -231,7 +231,7 @@ public final class SearchQuery implements Serializable {
 	 * @return Nom du champ portant la date du document
 	 */
 	public String getBoostedDocumentDateField() {
-		Assertion.check().isTrue(isBoostMostRecent(), "Le boost des documents les plus récent n'est pas activé sur cette recherche");
+		Assertion.check().isTrue(isBoostMostRecent(), "Le boost des documents les plus récents n'est pas activé sur cette recherche");
 		//-----
 		return boostedDocumentDateFieldName;
 	}

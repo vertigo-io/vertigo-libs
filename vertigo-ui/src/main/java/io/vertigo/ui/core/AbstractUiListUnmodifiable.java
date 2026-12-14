@@ -157,7 +157,7 @@ public abstract class AbstractUiListUnmodifiable<O extends DataObject> extends A
 	@Override
 	public final UiObject<O> get(final int index) {
 		return uiObjectByIndex.computeIfAbsent(index, i -> {
-			Assertion.check().isTrue(uiObjectByIndex.size() < getMaxElements(), "Trop d'élément dans le buffer uiObjectByIndex de la liste de {0}", getDtDefinition().getName());
+			Assertion.check().isTrue(uiObjectByIndex.size() < getMaxElements(), "Trop d'éléments dans le buffer uiObjectByIndex de la liste de {0}", getDtDefinition().getName());
 			return new MapUiObject<>(obtainDtList().get(i), ViewContextUpdateSecurity.unmodifiable());
 		});
 	}
@@ -231,7 +231,7 @@ public abstract class AbstractUiListUnmodifiable<O extends DataObject> extends A
 		final O entity = (O) loadDto(keyValue);
 		uiObject = new MapUiObject<>(entity, ViewContextUpdateSecurity.unmodifiable());
 		uiObjectById.put(keyValue, uiObject);
-		Assertion.check().isTrue(uiObjectById.size() < getMaxElements(), "Trop d'élément dans le buffer uiObjectById de la liste de {0}", getDtDefinition().getName());
+		Assertion.check().isTrue(uiObjectById.size() < getMaxElements(), "Trop d'éléments dans le buffer uiObjectById de la liste de {0}", getDtDefinition().getName());
 		return uiObject;
 	}
 

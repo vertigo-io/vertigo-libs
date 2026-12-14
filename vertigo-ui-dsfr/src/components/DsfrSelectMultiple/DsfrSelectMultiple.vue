@@ -75,12 +75,12 @@ const selectAllIcon = computed(() => {
   return localOptions.value.every(x => props.modelValue.includes(x.value)) ? 'fr-icon-close-circle-line' : 'fr-icon-check-line'
 })
 const selectAllText = computed(() => {
-  return localOptions.value.every(x => props.modelValue.includes(x.value)) ? 'Tout déselectionner' : 'Tout sélectionner'
+  return localOptions.value.every(x => props.modelValue.includes(x.value)) ? 'Tout désélectionner' : 'Tout sélectionner'
 })
 
 const selectionDisplay = computed(() => {
   const count = props.options.filter(o => props.modelValue.includes(o.value)).length;
-  let result = `${count} options séléctionnées`
+  let result = `${count} options sélectionnées`
   if (props.modelValue.length > 2) {
     return result;
   } else {

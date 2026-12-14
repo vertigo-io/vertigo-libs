@@ -41,7 +41,7 @@ public final class ContactView implements DataObject {
 	private LocalDate birthday;
 	@Field(smartType = "STyEmail", label = "Email")
 	private String email;
-	@Field(smartType = "STyDtAddress", label = "Addresses connues", cardinality = Cardinality.MANY, persistent = false)
+	@Field(smartType = "STyDtAddress", label = "Adresses connues", cardinality = Cardinality.MANY, persistent = false)
 	private DtList<Address> addresses;
 
 	private List<String> tels;

@@ -166,7 +166,7 @@ public class FormatterNumberLocalized extends FormatterNumber {
 				result[0] = myDecimalChar;
 				decimalIndex = myDecimalIndex;
 				if (decimalIndex != sValue.lastIndexOf(myDecimalChar)) {
-					throw new NumberFormatException("Plusieurs séparateur de décimal sont présent (" + myDecimalChar + ").");
+					throw new NumberFormatException("Plusieurs séparateurs de décimal sont présents (" + myDecimalChar + ").");
 				}
 				break;
 			}

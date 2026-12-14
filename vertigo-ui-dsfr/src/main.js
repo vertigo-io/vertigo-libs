@@ -1,7 +1,7 @@
 import '@gouvfr/dsfr/dist/dsfr.min.css'                 // Import des styles du DSFR //
 import '@gouvfr/dsfr/dist/utility/icons/icons.css'      // Import des icones du DSFR //
 
-import '@gouvminint/vue-dsfr/styles'                    // Import des styles globaux propre à VueDSFR //
+import '@gouvminint/vue-dsfr/styles'                    // Import des styles globaux propres à VueDSFR //
 
 import VueDsfr from '@gouvminint/vue-dsfr'              // Import (par défaut) de la bibliothèque //
 

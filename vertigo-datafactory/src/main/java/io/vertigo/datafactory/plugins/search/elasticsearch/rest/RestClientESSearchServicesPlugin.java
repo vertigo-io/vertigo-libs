@@ -391,7 +391,7 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 		Assertion.check()
 				.isNotNull(indexDefinition)
 				.isNotNull(index)
-				.isTrue(indexDefinition.equals(index.getDefinition()), "les Définitions ne sont pas conformes");
+				.isTrue(indexDefinition.equals(index.getDefinition()), "les définitions ne sont pas conformes");
 		//-----
 		final ESStatement<S, I> statement = createElasticStatement(indexDefinition);
 		statement.put(index);

@@ -196,7 +196,7 @@ public class TestUi {
 		findElement(By.id("editAction")).click();
 		Assertions.assertEquals(baseUrl + "/test/movie/1000", driver.getCurrentUrl());
 		assertEquals("Home", waitElement(By.xpath("/html/body//div[1]//div[3]"), 5000).getText());
-		assertTrue(driver.getPageSource().contains("Due to technical reasons your last action has been lost"));
+		assertTrue(driver.getPageSource().contains("Due to technical reasons, your last action has been lost"));
 	}
 
 	@Test
@@ -467,7 +467,7 @@ public class TestUi {
 		driver.get(baseUrl + "/test/componentsDemo/");
 		Assertions.assertEquals(baseUrl + "/test/componentsDemo/", driver.getCurrentUrl());
 
-		assertEquals("Details du film", waitElement(By.className("text-h6")).getText());
+		assertEquals("Détails du film", waitElement(By.className("text-h6")).getText());
 		waitElement(By.name("vContext[movie][title]")).clear();
 		sendKeysJs(By.name("vContext[movie][title]"), "Test 1");
 
@@ -494,7 +494,7 @@ public class TestUi {
 	public void testPostSimpleErrorForm() throws InterruptedException {
 		driver.get(baseUrl + "/test/componentsDemo/");
 
-		assertEquals("Details du film", waitElement(By.className("text-h6")).getText());
+		assertEquals("Détails du film", waitElement(By.className("text-h6")).getText());
 
 		waitElement(By.name("vContext[movie][movId]")).clear();
 		sendKeysJs(By.name("vContext[movie][movId]"), "1003");

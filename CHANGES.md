@@ -62,6 +62,7 @@ Running 4.5.1-SNAPSHOT - 2027-XX-XX
 * [DataFactory] `IndexDtListFunctionBuilder.filterByValue` escapes the `\` of the value, as its `"`
 * **[Account][Ui] `@Secured` on a class is inherited : for a controller or a service, the closest annotation applies (the method, else the class of the called controller or service, else its parent classes), also for a method inherited from a parent class (it was the class declaring the method)**
 * [DataStore] Add `FileInfoURIUrnAdapter` : the adapter of a `FileInfoURI` read and written as its urn, to store it (the pages keep `FileInfoURIAdapter` of vertigo-ui) ; `FileInfoURI.fromURN` checks that the urn is `<definition>@<key>`
+* [All] Fix typos in the messages (French accents and agreements, English wording), the last ISO-8859-1 bundles are in UTF-8 ; the message of an ElasticSearch document whose type is not the type of its index names both types (it named the index type twice) ; the vertigo-ui and vue-dsfr js bundles rebuilt
 
 more to come :)
 

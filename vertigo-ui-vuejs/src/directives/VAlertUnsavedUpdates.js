@@ -11,7 +11,7 @@ export default {
                     document.title = window.watcherUpdates.originalDocumentTitle;
                 },
                 beforeWindowUnload: function (e) {
-                    //les navigateurs n'affichent pas le message proposé pour éviter le scam, il suffit de retourner une chaine non vide
+                    //les navigateurs n'affichent pas le message proposé pour éviter le scam, il suffit de retourner une chaîne non vide
                     if (window.watcherUpdates.updates_detected) {
                         // Cancel the event
                         e.preventDefault()

@@ -239,7 +239,7 @@ public class CollectionsManagerTest {
 		Assertions.assertTrue(filter(dtc, "hopital", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les accents");//accents
 		Assertions.assertTrue(filter(dtc, "cava", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les caractères spéciaux fr (ç)"); //accents fr (ç)
 		Assertions.assertTrue(filter(dtc, "apied", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les caractères spéciaux latin1 (ã)"); //accents autre (ã)
-		Assertions.assertTrue(filter(dtc, "apie", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas la recherche par préfix");//prefix
+		Assertions.assertTrue(filter(dtc, "apie", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas la recherche par préfixe");//prefix
 	}
 
 	@Test
@@ -261,7 +261,7 @@ public class CollectionsManagerTest {
 		Assertions.assertTrue(filterCd(dtc, "hopital", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les accents");//accents
 		Assertions.assertTrue(filterCd(dtc, "cava", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les caractères spéciaux fr (ç)"); //accents fr (ç)
 		Assertions.assertTrue(filterCd(dtc, "apied", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas les caractères spéciaux latin1 (ã)"); //accents autre (ã)
-		Assertions.assertTrue(filterCd(dtc, "apie", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas la recherche par préfix");//prefix
+		Assertions.assertTrue(filterCd(dtc, "apie", 1000, searchedDataFields).size() == 1, "La recherche ne supporte pas la recherche par préfixe");//prefix
 	}
 
 	private List<SmartItem> filter(final DtList<SmartItem> dtc, final String query, final int nbRows, final Collection<DataField> searchedDataFields) {

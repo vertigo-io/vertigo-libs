@@ -229,6 +229,6 @@ public final class FileInfoURI implements Serializable {
 		} else if (strValue.startsWith("l-")) {
 			return Long.valueOf(strValue.substring(2));
 		}
-		throw new IllegalArgumentException(strValue + " n'est pas géré par par URI.");
+		throw new IllegalArgumentException(strValue + " n'est pas géré par URI.");
 	}
 }

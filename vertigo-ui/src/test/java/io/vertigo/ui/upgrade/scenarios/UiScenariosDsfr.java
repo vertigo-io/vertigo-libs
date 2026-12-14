@@ -155,9 +155,9 @@ public final class UiScenariosDsfr {
 						.withChecks(page -> {
 							final var menu = page.locator(".fr-select__menu").first();
 							assertThat(menu.locator("[role=option][aria-selected=false]")).hasCount(0);
-							assertThat(menu.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Tout déselectionner"))).isVisible();
+							assertThat(menu.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Tout désélectionner"))).isVisible();
 							// more than two options selected : their count is shown
-							assertThat(page.locator(".fr-select--menu[role=combobox]").first()).containsText(Pattern.compile("\\d+ options séléctionnées"));
+							assertThat(page.locator(".fr-select--menu[role=combobox]").first()).containsText(Pattern.compile("\\d+ options sélectionnées"));
 						}),
 				// read mode : dsfr-geolocation-read (a name holding a quote)
 				UiScenario.page("dsfr-demo-read", FAMILY, DEMO + "read")

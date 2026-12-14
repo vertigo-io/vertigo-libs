@@ -117,7 +117,7 @@ public final class ESDocumentCodec {
 				.isNotNull(resultDtObject)
 				//On vérifie la consistance des données.
 				.isTrue(indexDtDefinition.equals(resultDtDefinition),
-						"Le type l'objet indexé ({1}) ne correspond pas à celui de l'index ({1})", resultDtDefinition.getName(), indexDtDefinition.getName());
+						"Le type de l'objet indexé ({0}) ne correspond pas à celui de l'index ({1})", resultDtDefinition.getName(), indexDtDefinition.getName());
 		//-----
 		return resultDtObject;
 	}

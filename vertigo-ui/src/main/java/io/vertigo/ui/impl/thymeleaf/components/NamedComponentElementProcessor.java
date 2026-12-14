@@ -905,8 +905,8 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 	private static String kebabToCamelCase(final String str) {
 		Assertion.check()
 				.isNotNull(str)
-				.isTrue(str.length() > 0, "Chaine à modifier invalide (ne doit pas être vide)")
-				.isFalse(str.contains("--"), "Chaine à modifier invalide : {0} (-- interdit)", str);
+				.isTrue(str.length() > 0, "Chaîne à modifier invalide (ne doit pas être vide)")
+				.isFalse(str.contains("--"), "Chaîne à modifier invalide : {0} (-- interdit)", str);
 		//-----
 		final StringBuilder result = new StringBuilder();
 		boolean upper = false;

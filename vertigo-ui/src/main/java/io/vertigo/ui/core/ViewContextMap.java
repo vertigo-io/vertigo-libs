@@ -99,7 +99,7 @@ public final class ViewContextMap extends HashMap<String, Serializable> {
 		//-----
 		Serializable o = super.get(key);
 		if (o == null) {
-			LOGGER.error("Objet :{} non trouvé! Vérifier que l objet est bien enregistré avec la clé. Clés disponibles {}", key, keySet());
+			LOGGER.error("Objet :{} non trouvé! Vérifier que l'objet est bien enregistré avec la clé. Clés disponibles {}", key, keySet());
 		}
 		Assertion.check().isNotNull(o, "Objet :{0} non trouvé", key);
 		final Type typeOfKey = typesByKey.get(key);
@@ -231,11 +231,11 @@ public final class ViewContextMap extends HashMap<String, Serializable> {
 	@Override
 	public Serializable put(final String key, final Serializable value) {
 		Assertion.check()
-				.isFalse(unmodifiable, "Ce context ({0}) a été figé et n'est plus modifiable.", super.get(CTX))
+				.isFalse(unmodifiable, "Ce contexte ({0}) a été figé et n'est plus modifiable.", super.get(CTX))
 				.isNotBlank(key)
 				.isNotNull(value, "la valeur doit être renseignée pour {0}", key)
-				.isFalse(value instanceof DataObject, "Vous devez poser des uiObject dans le context pas des objets métiers ({0})", key)
-				.isFalse(value instanceof DtList, "Vous devez poser des uiList dans le context pas des listes d'objets métiers ({0})", key);
+				.isFalse(value instanceof DataObject, "Vous devez poser des uiObject dans le contexte plutôt que des objets métiers ({0})", key)
+				.isFalse(value instanceof DtList, "Vous devez poser des uiList dans le contexte plutôt que des listes d'objets métiers ({0})", key);
 		viewContextUpdateSecurity.assertIsUpdatable(key);
 		//-----
 		if (value instanceof UiObject) {
@@ -309,7 +309,7 @@ public final class ViewContextMap extends HashMap<String, Serializable> {
 	@Override
 	public Serializable remove(final Object key) {
 		Assertion.check()
-				.isFalse(unmodifiable, "Ce context ({0}) a été figé et n'est plus modifiable.", super.get(CTX))
+				.isFalse(unmodifiable, "Ce contexte ({0}) a été figé et n'est plus modifiable.", super.get(CTX))
 				.isTrue(key instanceof String, "La clé doit être de type String");
 		//---
 		final String keyString = (String) key;

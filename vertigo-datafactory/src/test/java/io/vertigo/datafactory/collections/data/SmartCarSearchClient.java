@@ -80,7 +80,7 @@ public class SmartCarSearchClient implements Component, DefinitionProvider {
 				new FacetTermDefinitionSupplier("FctDescriptionCarTokenized")
 						.withDtDefinition("DtSmartCar")
 						.withFieldName("description")
-						.withLabel("Par mot clés")
+						.withLabel("Par mots-clés")
 						.withMultiSelectable()
 						.withOrder(FacetOrder.count),
 				new FacetTermDefinitionSupplier("FctTagsCar")

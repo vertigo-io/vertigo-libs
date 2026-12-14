@@ -50,7 +50,7 @@ public final class ItemDataBase {
 						"48.767821,2.236430"), //u09t6vut0sep
 
 				createItem(11, 13500, "Audi", "A3 S LINE", 2006, "diesel", 115000, 5.6,
-						"Vds AUDI A3 S LINE TDI 1.9L 105ch 115 000 KM - Jantes 18 Intérieur semi cuir noir Feux automatique final Détecteur de pluie final Accoudoir central Courroie de distribution neuve final Pneus avant récent",
+						"Vds AUDI A3 S LINE TDI 1.9L 105ch 115 000 KM - Jantes 18 Intérieur semi cuir noir Feux automatiques final Détecteur de pluie final Accoudoir central Courroie de distribution neuve final Pneus avant récents",
 						0L, "Bbb Yyy", "48.786521, 2.230400"), //u09tdc24h4dv
 
 				createItem(12, 28500, "Volkswagen", "Eos TDI 140 CARAT DSG", 2010, "diesel", 4590, 6.7,

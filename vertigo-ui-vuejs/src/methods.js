@@ -53,7 +53,7 @@ export default {
                 } else if (Object.prototype.hasOwnProperty.call(response.data, 'globalErrors') && response.data.globalErrors && response.data.globalErrors.length > 0) {
                     var notifyMessages = this.uiMessageStackToNotify(response.data);
                     notifyMessages.forEach(function (notifyMessage) { this.$q.notify(notifyMessage) }.bind(this));
-                    notif.message = ''; //déja envoyé
+                    notif.message = ''; //déjà envoyé
                 }
             }
         }

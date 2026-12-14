@@ -69,7 +69,7 @@ public final class VSpringMvcExceptionHandler {
 		if (ex.getRedirectUrlOpt().isPresent()) {
 			final var uiMessageStack = UiRequestUtil.obtainCurrentUiMessageStack();
 			uiMessageStack.warning(
-					LocaleMessageText.ofDefaultMsg("Due to technical reasons your last action has been lost, please try again",
+					LocaleMessageText.ofDefaultMsg("Due to technical reasons, your last action has been lost. Please try again.",
 							UiResources.MISSING_VIEW_CONTEXT)
 							.getDisplay());
 
