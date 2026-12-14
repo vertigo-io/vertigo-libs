@@ -582,6 +582,15 @@ public class TestUi {
 	}
 
 	@Test
+	public void testChipsAutocompleteSendsItsListByDefault() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String ctx = ViewContextHttpTestSupport.extractCtx(http.get("/test/catalogInputs/").body());
+		final String editPage = http.post("/test/catalogInputs/_edit", Map.of("CTX", ctx)).body();
+		// chips-autocomplete without staticData : its keywords (no other component of the page uses them) are sent with the page
+		assertRendered(Pattern.compile("\"keywords\": \\[\\s*\\{\\s*\"label\": \"Mountain\"\\s*\\},\\s*\\{\\s*\"label\": \"Sea\"\\s*\\},\\s*\\{\\s*\"label\": \"Countryside\"\\s*\\}\\s*\\]"), editPage);
+	}
+
+	@Test
 	public void testLinksWriteTheirUrlAsAJavascriptString() throws Exception {
 		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
 		final String quasarPage = http.get("/test/componentsDemo/").body();

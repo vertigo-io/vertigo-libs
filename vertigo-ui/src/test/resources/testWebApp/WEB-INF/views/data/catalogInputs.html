@@ -20,6 +20,10 @@
 					<div class="catalog-select-multiple">
 						<vu:select-multiple object="form" field="nodeIds" list="nodes" valueField="nodeId" labelField="label"/>
 					</div>
+					<div class="catalog-chips-autocomplete">
+						<!-- static mode by default : the keywords are sent with the page, filtered by the browser -->
+						<vu:chips-autocomplete object="form" field="tags" list="keywords"/>
+					</div>
 					<div class="catalog-tree">
 						<vu:tree object="form" field="nodeId" list="nodes" valueField="nodeId" labelField="label" parentKeyField="parentId"/>
 					</div>
