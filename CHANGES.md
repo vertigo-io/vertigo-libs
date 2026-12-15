@@ -71,7 +71,8 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
   - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
-  - junit-jupiter-params 5.14.4 -> 5.14.5 (tests)
+  - junit-jupiter-params 5.14.4 -> 6.1.3 (tests)
+  - rest-assured 5.5.7 -> 7.0.0, with its JSON path engine json-path-gpath 7.0.0 (tests)
   - playwright 1.65.1 -> 1.65.2 (tests)
   - selenium 4.54.0 -> 4.55.0 (tests)
   - vue 3.5.46 -> 3.5.47

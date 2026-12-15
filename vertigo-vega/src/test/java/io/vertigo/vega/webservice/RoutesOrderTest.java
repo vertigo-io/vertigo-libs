@@ -24,7 +24,6 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-import org.apache.http.HttpStatus;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -36,6 +35,7 @@ import io.restassured.RestAssured;
 import io.restassured.parsing.Parser;
 import io.vertigo.core.node.AutoCloseableNode;
 import io.vertigo.vega.webservice.data.MyNodeConfig;
+import jakarta.servlet.http.HttpServletResponse;
 
 public final class RoutesOrderTest {
 
@@ -256,7 +256,7 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/instant (class java.time.Instant :Query:date) -> UiContext"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/localDate (class java.time.LocalDate :Query:date) -> UiContext"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/zonedDateTime (class java.time.ZonedDateTime :Query:date) -> UiContext"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.log().ifValidationFails()
 				.when()
 				.get("/catalog");

@@ -21,7 +21,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.http.HttpStatus;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -37,6 +36,7 @@ import io.vertigo.core.lang.ListBuilder;
 import io.vertigo.core.lang.MapBuilder;
 import io.vertigo.core.node.AutoCloseableNode;
 import io.vertigo.vega.webservice.data.MyNodeConfig;
+import jakarta.servlet.http.HttpServletResponse;
 
 public final class WebServiceManagerSecuredTest {
 	private final SessionFilter loggedSessionFilter = new SessionFilter();
@@ -77,7 +77,7 @@ public final class WebServiceManagerSecuredTest {
 	public void testGetContactView() {
 		loggedAndExpect()
 				.body("globalErrors", Matchers.contains("Not enought authorizations"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/secured/contacts/contactView/1");
 	}
@@ -89,7 +89,7 @@ public final class WebServiceManagerSecuredTest {
 				.body("name", Matchers.notNullValue())
 				.body("firstName", Matchers.notNullValue())
 				.body("addresses.size()", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/secured/contacts/contactView/1");
 	}
@@ -108,7 +108,7 @@ public final class WebServiceManagerSecuredTest {
 
 		loggedAndExpect(given().body(newContactView))
 				.body("globalErrors", Matchers.contains("Not enought authorizations"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/secured/contacts/contactView");
 	}
@@ -128,7 +128,7 @@ public final class WebServiceManagerSecuredTest {
 
 		loggedSecuredAndExpect(given().body(newContactView))
 				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
-				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+				.statusCode(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.put("/secured/contacts/contactView");
 	}
@@ -139,7 +139,7 @@ public final class WebServiceManagerSecuredTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Not enought authorizations"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/secured/contacts/100");
 	}
@@ -155,7 +155,7 @@ public final class WebServiceManagerSecuredTest {
 				.body("firstName", Matchers.notNullValue())
 				.body("birthday", Matchers.notNullValue())
 				.body("email", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/secured/contacts/100");
 	}
@@ -166,7 +166,7 @@ public final class WebServiceManagerSecuredTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Not enought authorizations"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.post("/secured/contacts");
 	}
@@ -177,7 +177,7 @@ public final class WebServiceManagerSecuredTest {
 
 		final Long conId = loggedSecuredAndExpect(given().body(newContact))
 				.body("conId", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_CREATED)
+				.statusCode(HttpServletResponse.SC_CREATED)
 				.when()
 				.post("/secured/contacts")
 				.body().path("conId");
@@ -188,13 +188,13 @@ public final class WebServiceManagerSecuredTest {
 	public void testDeleteContact() {
 		final Map<String, Object> newContact = createDefaultContact(105L);
 		loggedSecuredAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/secured/contacts/105");
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Not enought authorizations"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.delete("/secured/contacts/105");
 	}
@@ -203,12 +203,12 @@ public final class WebServiceManagerSecuredTest {
 	public void testDeleteContactSecured() {
 		final Map<String, Object> newContact = createDefaultContact(105L);
 		loggedSecuredAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/secured/contacts/105");
 
 		loggedSecuredAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.when()
 				.delete("/secured/contacts/105");
 	}

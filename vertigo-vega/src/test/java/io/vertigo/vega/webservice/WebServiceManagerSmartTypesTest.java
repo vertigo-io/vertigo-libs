@@ -21,7 +21,6 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.Collections;
 
-import org.apache.http.HttpStatus;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +34,7 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import io.vertigo.core.node.AutoCloseableNode;
 import io.vertigo.vega.webservice.data.MyNodeConfig;
+import jakarta.servlet.http.HttpServletResponse;
 
 public final class WebServiceManagerSmartTypesTest {
 
@@ -75,7 +75,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testPathText() {
 		loggedAndExpect(given().pathParam("geo", GEO_POINT_QUOTED_TEXT))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.is(Matchers.containsString(GEO_POINT_TEXT)))
 				.when()
 				.get("/test/smartTypes/text/path/{geo}");
@@ -85,7 +85,7 @@ public final class WebServiceManagerSmartTypesTest {
 	public void testPathJson() throws UnsupportedEncodingException {
 
 		loggedAndExpect(given().urlEncodingEnabled(false).pathParam("geo", URLEncoder.encode(GEO_POINT_JSON, "UTF8")))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("lat", Matchers.is(Matchers.greaterThan(48.86666F)))
 				.body("lat", Matchers.is(Matchers.lessThan(48.86668F)))
 				.when()
@@ -95,7 +95,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testQueryText() {
 		loggedAndExpect(given().queryParam("geoPoint", GEO_POINT_QUOTED_TEXT))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.is(Matchers.containsString(GEO_POINT_TEXT)))
 				.when()
 				.get("/test/smartTypes/text/query");
@@ -104,7 +104,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testQueryJsonMonofield() {
 		loggedAndExpect(given().queryParam("geoPoint", GEO_POINT_JSON))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("lat", Matchers.is(Matchers.greaterThan(48.86666F)))
 				.body("lat", Matchers.is(Matchers.lessThan(48.86668F)))
 				.when()
@@ -114,7 +114,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testBodyText() {
 		loggedAndExpect(given().body(GEO_POINT_QUOTED_TEXT))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.is(Matchers.containsString(GEO_POINT_TEXT)))
 				.when()
 
@@ -124,7 +124,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testBodyJson() {
 		loggedAndExpect(given().body(GEO_POINT_JSON))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("lat", Matchers.is(Matchers.greaterThan(48.86666F)))
 				.body("lat", Matchers.is(Matchers.lessThan(48.86668F)))
 				.when()
@@ -134,7 +134,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testInnerBodyText() {
 		loggedAndExpect(given().body(Collections.singletonMap("geoPoint", GEO_POINT_TEXT)))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.is(Matchers.containsString(GEO_POINT_TEXT)))
 				.when()
 				.post("/test/smartTypes/text/innerbody");
@@ -143,7 +143,7 @@ public final class WebServiceManagerSmartTypesTest {
 	@Test
 	public void testInnerBodyJson() {
 		loggedAndExpect(given().body(Collections.singletonMap("geoPoint", GEO_POINT_JSON)))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("lat", Matchers.is(Matchers.greaterThan(48.86666F)))
 				.body("lat", Matchers.is(Matchers.lessThan(48.86668F)))
 				.when()

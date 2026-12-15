@@ -35,7 +35,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hamcrest.Matchers;
@@ -64,6 +63,7 @@ import io.vertigo.datamodel.data.model.DtList;
 import io.vertigo.datamodel.data.model.UID;
 import io.vertigo.vega.engines.webservice.json.JsonEngine;
 import io.vertigo.vega.webservice.data.domain.Contact;
+import jakarta.servlet.http.HttpServletResponse;
 
 abstract class AbstractWebServiceManagerTest {
 
@@ -90,7 +90,7 @@ abstract class AbstractWebServiceManagerTest {
 		RestAssured.given()
 				.expect()
 				.body("size()", Matchers.greaterThanOrEqualTo(50)) //actually 62
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/catalog");
 	}
@@ -107,7 +107,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("paths.size()", Matchers.greaterThanOrEqualTo(50)) //actually 57
 				.body("definitions", Matchers.notNullValue())
 				.body("definitions.size()", Matchers.greaterThanOrEqualTo(30)) //actually 37
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.log().ifValidationFails()
 				.when()
 				.get("/swaggerApi");
@@ -124,29 +124,29 @@ abstract class AbstractWebServiceManagerTest {
 
 	@Test
 	public void testSwaggerUi() {
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui.js");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui.css");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui-bundle.js");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui-standalone-preset.js");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/oauth2-redirect.html");
-		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/oauth2-redirect.js");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/swagger-ui.js");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/swagger-ui.css");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/swagger-ui-bundle.js");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/swagger-ui-standalone-preset.js");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/oauth2-redirect.html");
+		assertStatusCode(HttpServletResponse.SC_OK, "/swaggerUi/oauth2-redirect.js");
 
-		assertStatusCode(HttpStatus.SC_NOT_FOUND, "/swaggerUi/test404.mp4");
+		assertStatusCode(HttpServletResponse.SC_NOT_FOUND, "/swaggerUi/test404.mp4");
 		//the not found body is a fixed text
 		RestAssured.given()
 				.expect()
-				.statusCode(HttpStatus.SC_NOT_FOUND)
+				.statusCode(HttpServletResponse.SC_NOT_FOUND)
 				.body(Matchers.equalTo("Not found"))
 				.when()
 				.get("/swaggerUi/test404.mp4");
 		//a resource is a file of the swagger site : no sub folder, no name starting with a dot (not found by the route, or refused by the servlet container before the route)
-		assertStatusCode(HttpStatus.SC_NOT_FOUND, "/swaggerUi/lib/swagger-ui.js");
+		assertStatusCode(HttpServletResponse.SC_NOT_FOUND, "/swaggerUi/lib/swagger-ui.js");
 		for (final String resourceName : new String[] { "%2e", "%2e%2e", ".hidden" }) {
 			RestAssured.given()
 					.urlEncodingEnabled(false)
 					.expect()
-					.statusCode(Matchers.anyOf(Matchers.equalTo(HttpStatus.SC_NOT_FOUND), Matchers.equalTo(HttpStatus.SC_BAD_REQUEST)))
+					.statusCode(Matchers.anyOf(Matchers.equalTo(HttpServletResponse.SC_NOT_FOUND), Matchers.equalTo(HttpServletResponse.SC_BAD_REQUEST)))
 					.when()
 					.get("/swaggerUi/" + resourceName);
 		}
@@ -155,31 +155,31 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testLogout() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.when()
 				.get("/test/logout");
 	}
 
 	@Test
 	public void testLogin() {
-		assertStatusCode(HttpStatus.SC_NO_CONTENT, "/test/login");
+		assertStatusCode(HttpServletResponse.SC_NO_CONTENT, "/test/login");
 	}
 
 	@Test
 	public void testSessionIdRenewedAfterLogin() {
 		final SessionFilter sessionFilter = new SessionFilter();
-		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_OK).when().get("/test/downloadFileContentType?id=1");
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpServletResponse.SC_OK).when().get("/test/downloadFileContentType?id=1");
 		final String anonymousSessionId = sessionFilter.getSessionId();
 		Assertions.assertNotNull(anonymousSessionId);
 		//the login renews the session id
-		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_NO_CONTENT).when().get("/test/login");
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpServletResponse.SC_NO_CONTENT).when().get("/test/login");
 		final String loginSessionId = sessionFilter.getSessionId();
 		Assertions.assertNotEquals(anonymousSessionId, loginSessionId);
 		//the previous session id is not authenticated
-		RestAssured.given().sessionId(anonymousSessionId).expect().statusCode(HttpStatus.SC_UNAUTHORIZED).when().get("/test/authentifiedTest");
-		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_OK).when().get("/test/authentifiedTest");
+		RestAssured.given().sessionId(anonymousSessionId).expect().statusCode(HttpServletResponse.SC_UNAUTHORIZED).when().get("/test/authentifiedTest");
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpServletResponse.SC_OK).when().get("/test/authentifiedTest");
 		//only once
-		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpStatus.SC_NO_CONTENT).when().get("/test/login");
+		RestAssured.given().filter(sessionFilter).expect().statusCode(HttpServletResponse.SC_NO_CONTENT).when().get("/test/login");
 		Assertions.assertEquals(loginSessionId, sessionFilter.getSessionId());
 	}
 
@@ -221,7 +221,7 @@ abstract class AbstractWebServiceManagerTest {
 
 	@Test
 	public void testAnonymousTest() {
-		assertStatusCode(HttpStatus.SC_OK, "/test/anonymousTest");
+		assertStatusCode(HttpServletResponse.SC_OK, "/test/anonymousTest");
 	}
 
 	@Test
@@ -230,7 +230,7 @@ abstract class AbstractWebServiceManagerTest {
 		final int remaining = Integer.parseInt(given().header("User-Agent", "TestAgent/1").get("/test/anonymousTest").header("X-Rate-Limit-Remaining"));
 		given().header("User-Agent", "TestAgent/2")
 				.expect()
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.header("X-Rate-Limit-Remaining", Matchers.equalTo(String.valueOf(remaining - 1)))
 				.when()
 				.get("/test/anonymousTest");
@@ -239,11 +239,11 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testNodeInfosNeedAuthentication() {
 		//only the health check is anonymous
-		assertStatusCode(HttpStatus.SC_OK, "/vertigo/healthcheck");
-		assertStatusCode(HttpStatus.SC_UNAUTHORIZED, "/vertigo/components");
-		assertStatusCode(HttpStatus.SC_UNAUTHORIZED, "/vertigo/definitions");
+		assertStatusCode(HttpServletResponse.SC_OK, "/vertigo/healthcheck");
+		assertStatusCode(HttpServletResponse.SC_UNAUTHORIZED, "/vertigo/components");
+		assertStatusCode(HttpServletResponse.SC_UNAUTHORIZED, "/vertigo/definitions");
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/vertigo/components");
 	}
@@ -254,7 +254,7 @@ abstract class AbstractWebServiceManagerTest {
 		for (final String path : new String[] { "/vertigo/healthcheck", "/healthcheck/complete" }) {
 			RestAssured.given()
 					.expect()
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.body("find { it.name == 'contactArchive' }.healthMeasure.status", Matchers.equalTo("RED"))
 					.body("find { it.name == 'contactArchive' }.healthMeasure.message", Matchers.equalTo("KO"))
 					.body(Matchers.not(Matchers.containsString("Contact archive detail")))
@@ -268,7 +268,7 @@ abstract class AbstractWebServiceManagerTest {
 		//the config of the node lists the params, not their values (MyNodeConfig : apiKey)
 		for (final String path : new String[] { "/vertigo/components", "/vertigo/components/modules" }) {
 			loggedAndExpect()
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.body(Matchers.not(Matchers.containsString("MyTestApiKey")))
 					.when()
 					.get(path);
@@ -278,7 +278,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testAuthentifiedTest() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("size()", Matchers.greaterThanOrEqualTo(10))
 				.when()
 				.get("/test/authentifiedTest");
@@ -286,13 +286,13 @@ abstract class AbstractWebServiceManagerTest {
 
 	@Test
 	public void testUnauthentifiedTest() {
-		assertStatusCode(HttpStatus.SC_UNAUTHORIZED, "/test/authentifiedTest");
+		assertStatusCode(HttpServletResponse.SC_UNAUTHORIZED, "/test/authentifiedTest");
 	}
 
 	@Test
 	public void testTwoResultConfirm() {
 		loggedAndExpect(given().param("type", "Confirm"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("message", Matchers.equalTo("Are you sure"))
 				.when()
 				.get("/test/twoResult");
@@ -301,7 +301,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testTwoResultContact() {
 		loggedAndExpect(given().param("type", "Contact"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("contact.conId", Matchers.equalTo(1))
 				.when()
 				.get("/test/twoResult");
@@ -310,7 +310,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void docTest1() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("size()", Matchers.greaterThanOrEqualTo(10))
 				.when()
 				.get("/test/docTest/RtFM");
@@ -319,7 +319,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void docTest2() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/docTest/myPass");
 	}
@@ -328,7 +328,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void docTest3TrailingSlashes() {
 		//Javalin don't match path which per / exactly, if there is a route without the final / it will matched
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/docTest/");
 	}
@@ -337,7 +337,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testRead1() {
 		loggedAndExpect()
 				.body("conId", Matchers.equalTo(2))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/2");
 	}
@@ -346,7 +346,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testRead2() {
 		loggedAndExpect()
 				.body("globalErrors", Matchers.contains("Contact #30 unknown"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.get("/test/30");
 	}
@@ -357,7 +357,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"contacts.pdf\";filename*=UTF-8''contacts.pdf"))
 				// greaterThanOrEqualTo because it depends of previously inserted elements
 				.header("Content-Length", Matchers.greaterThanOrEqualTo("2572"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/export/pdf/");
 	}
@@ -367,7 +367,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect()
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"contact2.pdf\";filename*=UTF-8''contact2.pdf"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("1157"), Matchers.equalTo("1703")))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/export/pdf/2");
 	}
@@ -375,7 +375,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testGrantAccessToken() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.header(HEADER_ACCESS_TOKEN, Matchers.notNullValue())
 				.when()
 				.get("/test/grantAccess");
@@ -384,7 +384,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testNoAccessToken() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/limitedAccess/3");
 	}
@@ -392,7 +392,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testBadAccessToken() {
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, "badToken"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/limitedAccess/3");
 	}
@@ -406,7 +406,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/limitedAccess/3");
 	}
@@ -420,13 +420,13 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/limitedAccess/3");
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/limitedAccess/3");
 	}
@@ -440,7 +440,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
 				.body("conId", Matchers.equalTo(1))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/oneTimeAccess/1");
 	}
@@ -454,12 +454,12 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
 				.body("conId", Matchers.equalTo(1))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/oneTimeAccess/1");
 
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, headerAccessToken))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/oneTimeAccess/1");
 	}
@@ -467,7 +467,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testApiKeyOk() {
 		loggedAndExpect(given().header(HEADER_API_KEY, "MyTestApiKey"))
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.when()
 				.get("/apiKeyAccess/");
 	}
@@ -475,7 +475,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testApiKeyNoHeader() {
 		loggedAndExpect()
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/apiKeyAccess/");
 	}
@@ -483,7 +483,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testApiKeyWrongKey() {
 		loggedAndExpect(given().header(HEADER_API_KEY, "WrongApiKey"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/apiKeyAccess/");
 	}
@@ -497,7 +497,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("firstName", Matchers.notNullValue())
 				.body("birthday", Matchers.nullValue()) //excluded field
 				.body("email", Matchers.nullValue()) //excluded field
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/filtered/1");
 	}
@@ -507,7 +507,7 @@ abstract class AbstractWebServiceManagerTest {
 		RestAssured.given()
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.header(HEADER_ACCESS_TOKEN, Matchers.notNullValue())
 				.when()
 				.get("/anonymous/test/grantAccess");
@@ -518,7 +518,7 @@ abstract class AbstractWebServiceManagerTest {
 		RestAssured.given()
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
-				.statusCode(HttpStatus.SC_UNAUTHORIZED)
+				.statusCode(HttpServletResponse.SC_UNAUTHORIZED)
 				.when()
 				.get("/anonymous/test/limitedAccess/3");
 	}
@@ -528,7 +528,7 @@ abstract class AbstractWebServiceManagerTest {
 		given().header(HEADER_ACCESS_TOKEN, "badToken")
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
-				.statusCode(HttpStatus.SC_UNAUTHORIZED)
+				.statusCode(HttpServletResponse.SC_UNAUTHORIZED)
 				.when()
 				.get("/anonymous/test/limitedAccess/3");
 	}
@@ -544,7 +544,7 @@ abstract class AbstractWebServiceManagerTest {
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/anonymous/test/limitedAccess/3");
 	}
@@ -560,7 +560,7 @@ abstract class AbstractWebServiceManagerTest {
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/anonymous/test/limitedAccess/3");
 
@@ -568,7 +568,7 @@ abstract class AbstractWebServiceManagerTest {
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
 				.body("conId", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/anonymous/test/limitedAccess/3");
 	}
@@ -584,7 +584,7 @@ abstract class AbstractWebServiceManagerTest {
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
 				.body("conId", Matchers.equalTo(1))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/anonymous/test/oneTimeAccess/1");
 	}
@@ -600,14 +600,14 @@ abstract class AbstractWebServiceManagerTest {
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
 				.body("conId", Matchers.equalTo(1))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/anonymous/test/oneTimeAccess/1");
 
 		given().header(HEADER_ACCESS_TOKEN, headerAccessToken)
 				.filter(anonymousSessionFilter)
 				.expect().log().ifValidationFails()
-				.statusCode(HttpStatus.SC_UNAUTHORIZED) //401 : Unauthorized means unauthenticated
+				.statusCode(HttpServletResponse.SC_UNAUTHORIZED) //401 : Unauthorized means unauthenticated
 				.when()
 				.get("/anonymous/test/oneTimeAccess/1");
 	}
@@ -622,7 +622,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		final Long conId = loggedAndExpect(given().body(newContact))
 				.body("conId", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_CREATED)
+				.statusCode(HttpServletResponse.SC_CREATED)
 				.when()
 				.post("/test/contact")
 				.body().path("conId");
@@ -636,7 +636,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.conId", Matchers.contains("Id must not be set"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/contact");
 
@@ -645,7 +645,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(new2Contact))
 				.body("fieldErrors.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/contact");
 	}
@@ -657,7 +657,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Name is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/contact");
 	}
@@ -672,7 +672,7 @@ abstract class AbstractWebServiceManagerTest {
 		for (final String testJson : testOkJson) {
 			loggedAndExpect(given().body(testJson))
 					.body("firstName", Matchers.equalTo("test"))
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.when()
 					.put("/test/contactSyntax");
 		}
@@ -680,7 +680,7 @@ abstract class AbstractWebServiceManagerTest {
 		for (final String testJson : testBadInterpretedJson) {
 			loggedAndExpect(given().body(testJson))
 					.body("firstName", Matchers.equalTo("test\""))
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.when()
 					.put("/test/contactSyntax");
 		}
@@ -688,7 +688,7 @@ abstract class AbstractWebServiceManagerTest {
 		for (final String testJson : testBadSyntaxJson) {
 			loggedAndExpect(given().body(testJson))
 					.body("globalErrors", Matchers.contains("Error parsing param :Body:[1] on service Put /test/contactSyntax"))
-					.statusCode(HttpStatus.SC_BAD_REQUEST)
+					.statusCode(HttpServletResponse.SC_BAD_REQUEST)
 					.when()
 					.put("/test/contactSyntax");
 		}
@@ -700,7 +700,7 @@ abstract class AbstractWebServiceManagerTest {
 		for (final String testJson : testOkJson) {
 			loggedAndExpect(given().body(testJson))
 					.body("firstName", Matchers.equalTo("test"))
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.when()
 					.put("/test/contactUrl99");
 		}
@@ -717,7 +717,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("firstName", Matchers.notNullValue())
 				.body("birthday", Matchers.notNullValue())
 				.body("email", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contact");
 	}
@@ -728,7 +728,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.birthday", Matchers.contains("Test birthday after birthday")) //manual validation by Vega
 				.body("fieldErrors.email", Matchers.contains("Test error : email")) //manual validation by Vega
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/contactValidations")
 				.body().path("conId");
@@ -742,7 +742,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.name", Matchers.contains("<<fr:DYNAMO_CONSTRAINT_STRINGLENGTH_EXCEEDED[50]>>")) //autovalidation validation by Vega
 				.body("fieldErrors.email", Matchers.contains("Le courriel n'est pas valide")) //autovalidation validation by Vega
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/contactValidations")
 				.body().path("conId");
@@ -761,7 +761,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("birthday", Matchers.notNullValue())
 				.body("email", Matchers.notNullValue())
 				.body("adrId", Matchers.equalTo(200))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contact");
 	}
@@ -773,7 +773,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.name", Matchers.contains("Le champ doit être renseigné")) //autovalidation by Vega
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 
@@ -784,7 +784,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact2))
 				.body("globalErrors", Matchers.contains("Name is mandatory")) //WS manual validation
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 
@@ -795,7 +795,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact3))
 				.body("globalErrors", Matchers.contains("Name is mandatory")) //WS manual validation
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 	}
@@ -807,7 +807,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("name", Matchers.notNullValue())
 				.body("firstName", Matchers.notNullValue())
 				.body("addresses.size()", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/contacts/contactView/1");
 	}
@@ -831,7 +831,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("birthday", Matchers.notNullValue())
 				.body("email", Matchers.notNullValue())
 				.body("addresses.size()", Matchers.equalTo(3))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/contacts/contactView");
 	}
@@ -851,7 +851,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given().body(newContactView))
 				.body("fieldErrors", Matchers.notNullValue())
 				//.body("fieldErrors.addresses[2]", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/contacts/contactView");
 	}
@@ -867,7 +867,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("firstName", Matchers.notNullValue())
 				.body("birthday", Matchers.notNullValue())
 				.body("email", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contact/101");
 	}
@@ -878,7 +878,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.conId", Matchers.contains("Id is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 
@@ -887,7 +887,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(new2Contact))
 				.body("fieldErrors.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 	}
@@ -899,7 +899,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(new2Contact))
 				.body("fieldErrors.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact/101");
 	}
@@ -911,7 +911,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Name is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact");
 	}
@@ -923,7 +923,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Name is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contact/101");
 	}
@@ -932,12 +932,12 @@ abstract class AbstractWebServiceManagerTest {
 	public void testDeleteContact() {
 		final Map<String, Object> newContact = createDefaultContact(null);
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contact/105");
 
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.when()
 				.delete("/test/contact/105");
 	}
@@ -946,24 +946,24 @@ abstract class AbstractWebServiceManagerTest {
 	public void testDeleteContactErrors() {
 		final Map<String, Object> newContact = createDefaultContact(null);
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contact/106");
 
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_NO_CONTENT)
+				.statusCode(HttpServletResponse.SC_NO_CONTENT)
 				.when()
 				.delete("/test/contact/106");
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("Contact #106 unknown"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.delete("/test/contact/106");
 
 		loggedAndExpect(given().body(newContact))
 				.body("globalErrors", Matchers.contains("You don't have enought rights"))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.delete("/test/contact/2");
 	}
@@ -989,7 +989,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("get(0).firstName", Matchers.notNullValue())
 				.body("get(1).conId", Matchers.equalTo(6))
 				.body("get(1).firstName", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/innerbody");
 	}
@@ -1014,7 +1014,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given().body(fullBody))
 				.body("objectFieldErrors.contactFrom.email", Matchers.contains("Le courriel n'est pas valide"))
 				.body("objectFieldErrors.contactTo.firstName", Matchers.contains("<<fr:DYNAMO_CONSTRAINT_STRINGLENGTH_EXCEEDED[50]>>"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/innerbody");
 	}
@@ -1040,7 +1040,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("get(0).firstName", Matchers.notNullValue())
 				.body("get(1).conId", Matchers.equalTo(6))
 				.body("get(1).firstName", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/innerbodyOptional");
 	}
@@ -1059,7 +1059,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("size()", Matchers.equalTo(1))
 				.body("get(0).conId", Matchers.equalTo(5))
 				.body("get(0).firstName", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/innerbodyOptional");
 	}
@@ -1076,7 +1076,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(fullBody))
 				.body("objectFieldErrors.contactFrom.firstName", Matchers.contains("Process validation error"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/innerBodyValidationErrors");
 	}
@@ -1094,7 +1094,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("get(0).firstName", Matchers.notNullValue())
 				.body("get(1).conId", Matchers.equalTo(7))
 				.body("get(1).firstName", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/innerLong");
 	}
@@ -1113,7 +1113,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("value.get(0).firstName", Matchers.notNullValue())
 				.body("value.get(1).conId", Matchers.equalTo(7))
 				.body("value.get(1).firstName", Matchers.notNullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/innerLongToDtList");
 	}
@@ -1134,7 +1134,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("testString", Matchers.equalTo("the String test"))
 				//.body("testDate", Matchers.any(Date.class)) //get a string no directly a Date can't ensured
 				.body("testEscapedString", Matchers.equalTo("the EscapedString \",} test"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/uiContext");
 	}
@@ -1164,7 +1164,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("firstName", Matchers.equalTo(newFirstName))
 				.body("birthday", Matchers.equalTo(contact.get("birthday")))
 				.body("email", Matchers.equalTo(newEmail))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filtered/" + oldConId);
 	}
@@ -1177,28 +1177,28 @@ abstract class AbstractWebServiceManagerTest {
 		contact.put("conId", 1000L);//can't modify conId
 		contact.put("name", "test"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 
 		contact.put("conId", 1000L);//can't modify conId
 		contact.remove("name"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 
 		contact.remove("conId");//can't modify conId
 		contact.put("name", "test"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 
 		contact.remove("conId");//can't modify conId
 		contact.remove("name"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filtered/" + oldConId);
 	}
@@ -1230,7 +1230,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("firstName", Matchers.equalTo(newFirstName))// changed
 				.body("birthday", Matchers.equalTo(oldBirthday))//not changed
 				.body("email", Matchers.equalTo(newEmail))// changed
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
@@ -1242,7 +1242,7 @@ abstract class AbstractWebServiceManagerTest {
 		final Long oldConId = (Long) contact.get("conId");
 
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
@@ -1253,47 +1253,47 @@ abstract class AbstractWebServiceManagerTest {
 		contact.remove("honorificCode"); //can't modify conId
 		contact.remove("birthday"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.remove("conId");//can't modify conId
 		contact.put("firstName", "test"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.remove("firstName");
 		contact.put("name", "test"); //can't modify name
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.remove("name"); //can't modify name
 		contact.put("email", "test@test.com");
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.put("honorificCode", "test"); //can't modify honorificCode
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.remove("honorificCode"); //can't modify honorificCode
 		contact.put("birthday", "1985-10-24"); //can't modify birthday
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 
 		contact.remove("birthday"); //can't modify honorificCode
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/filteredInclude/" + oldConId);
 	}
@@ -1308,13 +1308,13 @@ abstract class AbstractWebServiceManagerTest {
 
 		contact.put("serverToken", "badToken");
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 
 		contact.remove("serverToken");
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 	}
@@ -1333,7 +1333,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header(HEADER_ACCESS_TOKEN);
 		contact.put("serverToken", headerAccessToken);
 		loggedAndExpect(given().body(contact))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.put("/test/filtered/" + oldConId);
 	}
@@ -1343,11 +1343,11 @@ abstract class AbstractWebServiceManagerTest {
 		//a server side token is not an access token
 		final String serverToken = doGetServerSideObject().get("serverToken").toString();
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, serverToken))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/limitedAccess/3");
 		loggedAndExpect(given().header(HEADER_ACCESS_TOKEN, serverToken))
-				.statusCode(HttpStatus.SC_FORBIDDEN)
+				.statusCode(HttpServletResponse.SC_FORBIDDEN)
 				.when()
 				.get("/test/oneTimeAccess/3");
 	}
@@ -1361,7 +1361,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given().body(newContact))
 				.body("conId", Matchers.equalTo(101))
 				.body("name", Matchers.equalTo(newNameValue))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contactAliasName/101");
 	}
@@ -1373,7 +1373,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("vanillaUnsupportedMultipleIds", Matchers.iterableWithSize(3))
 				.body("vanillaUnsupportedMultipleIds", Matchers.hasItems(1, 2, 3))
 				.header("content-type", Matchers.containsString("json+entity=Contact+meta"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/contactExtended/1");
 	}
@@ -1388,7 +1388,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("conId", Matchers.equalTo(103))
 				.body("vanillaUnsupportedMultipleIds", Matchers.iterableWithSize(3))
 				.body("vanillaUnsupportedMultipleIds", Matchers.hasItems(3, 4, 5))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/contactExtended/103");
 	}
@@ -1400,7 +1400,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.conId", Matchers.contains("Id must not be set"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contactExtended/104");
 
@@ -1408,7 +1408,7 @@ abstract class AbstractWebServiceManagerTest {
 		newContact.put("birthday", "2012-10-24");
 		loggedAndExpect(given().body(newContact))
 				.body("fieldErrors.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.put("/test/contactExtended/104");
 	}
@@ -1422,7 +1422,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(Collections.singletonMap("firstName", testFirstName)) //RestAssured read encodetype and encode as UTF8
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 
@@ -1431,7 +1431,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(testJson.getBytes("UTF-8")) //We force the encode charset
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 
@@ -1440,7 +1440,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(Collections.singletonMap("firstName", testFirstName)) //RestAssured read encodetype and encode as ISO-8859-1
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 
@@ -1449,7 +1449,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(testJson.getBytes("ISO-8859-1")) //We force the encode charset
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 	}
@@ -1463,7 +1463,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(Collections.singletonMap("firstName", testFirstName)) //RestAssured read encodetype and encode as UTF8
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 
@@ -1472,7 +1472,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(testJson.getBytes("UTF-8")) //We force the encode charset
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 	}
@@ -1487,7 +1487,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(testJson.getBytes("UTF-8")) //We force the encode charset
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstName))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 	}
@@ -1504,7 +1504,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(Collections.singletonMap("firstName", testFirstName))
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstNameIso))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 
@@ -1513,7 +1513,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body(testJson.getBytes(testedCharset))
 				.expect()
 				.body("firstName", Matchers.equalTo(testFirstNameIso))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/charset");
 	}
@@ -1611,7 +1611,7 @@ abstract class AbstractWebServiceManagerTest {
 			responseSpecification = responseSpecification.body("get(0).name", Matchers.equalTo(firstContactName))
 					.body("get(" + (expectedSize - 1) + ").name", Matchers.equalTo(lastContactName));
 		}
-		final String newListServerToken = responseSpecification.statusCode(HttpStatus.SC_OK)
+		final String newListServerToken = responseSpecification.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post(wsUrl)
 				.header("listServerToken");
@@ -1627,7 +1627,7 @@ abstract class AbstractWebServiceManagerTest {
 				//.header("testDate", Matchers.any(Date.class)) //get a string no directly a Date can't ensured
 				.header("testEscapedString", Matchers.equalTo("the EscapedString \",} test"))
 				.body("size()", Matchers.greaterThanOrEqualTo(10))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/dtListMeta");
 	}
@@ -1641,7 +1641,7 @@ abstract class AbstractWebServiceManagerTest {
 				//.header("testDate", Matchers.any(Date.class)) //get a string no directly a Date can't ensured
 				.header("testEscapedString", Matchers.equalTo("the EscapedString \",} test"))
 				.body("size()", Matchers.greaterThanOrEqualTo(10))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/dtListMetaAsList");
 	}
@@ -1658,7 +1658,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("contact2.name", Matchers.notNullValue())
 				.body("size()", Matchers.equalTo(1 + 6)) //value field + meta fields
 				.body("value.size()", Matchers.greaterThanOrEqualTo(10)) //list value
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/listComplexMeta");
 	}
@@ -1681,7 +1681,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtListDelta))
 				.body(Matchers.equalTo("OK : add 2 contacts, update 3 contacts, removed 1"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/saveListDelta");
 	}
@@ -1708,7 +1708,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtListDelta))
 				.body("objectFieldErrors.c100.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveListDelta");
 	}
@@ -1725,7 +1725,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body(Matchers.equalTo("OK : received 6 contacts"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/saveDtListContact");
 	}
@@ -1746,7 +1746,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body("globalErrors", Matchers.contains("Name is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveDtListContact");
 
@@ -1755,7 +1755,7 @@ abstract class AbstractWebServiceManagerTest {
 		dtList.add(new2Contact);
 		loggedAndExpect(given().body(dtList))
 				.body("objectFieldErrors.idx6.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveDtListContact");
 	}
@@ -1771,7 +1771,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body(Matchers.equalTo("OK : received 5 contacts"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/saveUiListContact");
 	}
@@ -1792,7 +1792,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body("globalErrors", Matchers.contains("Name is mandatory"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveUiListContact");
 
@@ -1801,7 +1801,7 @@ abstract class AbstractWebServiceManagerTest {
 		dtList.add(new2Contact);
 		loggedAndExpect(given().body(dtList))
 				.body("objectFieldErrors.idx6.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveUiListContact");
 	}
@@ -1817,7 +1817,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body(Matchers.equalTo("OK : received 5 contacts"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/test/saveListContact");
 	}
@@ -1837,7 +1837,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		loggedAndExpect(given().body(dtList))
 				.body("objectFieldErrors.idx2.birthday", Matchers.contains("You can't add contact younger than 16"))
-				.statusCode(HttpStatus.SC_UNPROCESSABLE_ENTITY)
+				.statusCode(HttpServletResponse.SC_UNPROCESSABLE_CONTENT)
 				.when()
 				.post("/test/saveDtListContact");
 	}
@@ -1854,7 +1854,7 @@ abstract class AbstractWebServiceManagerTest {
 						.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 						.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"npi2loup.png\";filename*=UTF-8''npi2loup.png"))
 						.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
-						.statusCode(HttpStatus.SC_OK)
+						.statusCode(HttpServletResponse.SC_OK)
 						.when()//.log().headers()
 						.post("/test/uploadFile");
 
@@ -1866,7 +1866,7 @@ abstract class AbstractWebServiceManagerTest {
 						.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 						.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"npi2loup.png\";filename*=UTF-8''npi2loup.png"))
 						.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
-						.statusCode(HttpStatus.SC_OK)
+						.statusCode(HttpServletResponse.SC_OK)
 						.when()//.log().headers()
 						.post("/test/uploadFile");
 	}
@@ -1884,7 +1884,7 @@ abstract class AbstractWebServiceManagerTest {
 				.formParam("note", "Some very important notes about this file.")
 				.expect()
 				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
-				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+				.statusCode(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.post("/test/uploadFile");
 
@@ -1896,7 +1896,7 @@ abstract class AbstractWebServiceManagerTest {
 				.formParam("upfile", imageFile.getAbsolutePath())
 				.expect()
 				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
-				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+				.statusCode(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
 				.when()
 				.post("/test/uploadFile");
 	}
@@ -1916,7 +1916,7 @@ abstract class AbstractWebServiceManagerTest {
 					.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 					.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"" + expectedSimpleName + "\";filename*=UTF-8''" + expectedEncodedName))
 					.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
-					.statusCode(HttpStatus.SC_OK)
+					.statusCode(HttpServletResponse.SC_OK)
 					.when()
 					.get("/test/downloadFileContentType");
 		}
@@ -1929,7 +1929,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
 				.header("X-Content-Type-Options", Matchers.equalTo("nosniff"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/downloadFile");
 	}
@@ -1941,7 +1941,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
 				.header("X-Content-Type-Options", Matchers.equalTo("nosniff"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/downloadEmbeddedFile");
 	}
@@ -1956,7 +1956,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/downloadNotModifiedFile");
 
@@ -1966,7 +1966,7 @@ abstract class AbstractWebServiceManagerTest {
 
 		//On test avec le if-Modified-Since now : le server test mais ne retourne pas le fichier
 		loggedAndExpect(given().queryParam("id", 10).header("if-Modified-Since", now))
-				.statusCode(HttpStatus.SC_NOT_MODIFIED)
+				.statusCode(HttpServletResponse.SC_NOT_MODIFIED)
 				.when()
 				.get("/test/downloadNotModifiedFile");
 
@@ -1976,7 +1976,7 @@ abstract class AbstractWebServiceManagerTest {
 				.header("Content-Type", Matchers.equalToIgnoringCase("image/png"))
 				.header("Content-Disposition", Matchers.equalToIgnoringCase("attachment;filename=\"image10.png\";filename*=UTF-8''image10.png"))
 				.header("Content-Length", Matchers.anyOf(Matchers.equalTo("27032"), Matchers.equalTo("27039")))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/downloadNotModifiedFile");
 	}
@@ -1988,7 +1988,7 @@ abstract class AbstractWebServiceManagerTest {
 				.body("input", Matchers.equalTo(inputUtc))
 				//.body("inputAsString", Matchers.equalTo("Mon Jan 18 18:21:42 CET 2016"))//
 				.body("inputAsString", Matchers.equalTo("2016-01-18T17:21:42.026Z"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/dates?date=" + inputUtc);
 	}
@@ -1997,7 +1997,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testLocalDate() {
 		loggedAndExpect(given())
 				.body(Matchers.equalTo("\"2017-06-27\""))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/localDate");
 
@@ -2005,7 +2005,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given())
 				.body("input", Matchers.equalTo(inputLocalDate))
 				.body("inputAsString", Matchers.equalTo("2016-01-18"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/localDate?date=" + inputLocalDate);
 	}
@@ -2014,7 +2014,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testZonedDateTime() {
 		loggedAndExpect(given())
 				.body(Matchers.equalTo("\"2016-05-26T21:30:20Z\""))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/zonedDateTime");
 
@@ -2022,7 +2022,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given())
 				.body("input", Matchers.equalTo(inputZonedDateTime))
 				.body("inputAsString", Matchers.equalTo("2016-01-18T17:21:42Z[UTC]"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/zonedDateTime?date=" + inputZonedDateTime);
 	}
@@ -2031,7 +2031,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testZonedDateTimeUTC() {
 		loggedAndExpect(given())
 				.body(Matchers.equalTo("\"2016-07-27T22:00:00Z\""))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/zonedDateTimeUTC");
 
@@ -2039,7 +2039,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given())
 				.body("input", Matchers.equalTo(inputZonedDateTime))
 				.body("inputAsString", Matchers.equalTo("2016-04-25T00:00Z[UTC]"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/zonedDateTime?date=" + inputZonedDateTime);
 	}
@@ -2048,7 +2048,7 @@ abstract class AbstractWebServiceManagerTest {
 	public void testInstant() {
 		loggedAndExpect(given())
 				.body(Matchers.equalTo("\"2016-05-26T21:30:20.000Z\""))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/instant");
 
@@ -2056,7 +2056,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given())
 				.body("input", Matchers.equalTo("2016-01-18T17:21:42.000Z"))
 				.body("inputAsString", Matchers.equalTo("2016-01-18T17:21:42Z"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/instant?date=" + inputInstant);
 
@@ -2064,7 +2064,7 @@ abstract class AbstractWebServiceManagerTest {
 		loggedAndExpect(given())
 				.body("input", Matchers.equalTo("2016-01-18T17:21:42.125Z"))
 				.body("inputAsString", Matchers.equalTo("2016-01-18T17:21:42.125Z"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.put("/test/instant?date=" + inputInstant2);
 	}
@@ -2072,7 +2072,7 @@ abstract class AbstractWebServiceManagerTest {
 	@Test
 	public void testString() {
 		loggedAndExpect(given().body(UTF8_TEST_STRING))
-				.statusCode(HttpStatus.SC_OK).log().all()
+				.statusCode(HttpServletResponse.SC_OK).log().all()
 				.when()
 				.post("/test/string");
 	}
@@ -2082,13 +2082,13 @@ abstract class AbstractWebServiceManagerTest {
 		final Map<String, Object> newContact = createDefaultContact(null);
 		loggedAndExpect(given().body(newContact)
 				.queryParam("token", "TestedToken"))
-						.statusCode(HttpStatus.SC_OK)
+						.statusCode(HttpServletResponse.SC_OK)
 						.body(Matchers.equalTo("TestedToken"))
 						.when()
 						.post("/test/string/optionalQueryParam");
 
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("empty"))
 				.when()
 				.post("/test/string/optionalQueryParam");
@@ -2099,28 +2099,28 @@ abstract class AbstractWebServiceManagerTest {
 	public void testOptionalInnerBodyParam() {
 		final Map<String, Object> newContact = createDefaultContact(null);
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("empty"))
 				.when()
 				.post("/test/string/optionalInnerBodyParam");
 
 		newContact.put("token", null);
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("empty"))
 				.when()
 				.post("/test/string/optionalInnerBodyParam");
 
 		newContact.put("token", "");
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("empty"))
 				.when()
 				.post("/test/string/optionalInnerBodyParam");
 
 		newContact.put("token", "TestedToken");
 		loggedAndExpect(given().body(newContact))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("TestedToken"))
 				.when()
 				.post("/test/string/optionalInnerBodyParam");
@@ -2132,7 +2132,7 @@ abstract class AbstractWebServiceManagerTest {
 		final Map<String, Object> emptySelectedFacets = new MapBuilder<String, Object>()
 				.build();
 		loggedAndExpect(given().body(emptySelectedFacets))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2141,7 +2141,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctHonorificCode", "Mr")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMono))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{\"FctHonorificCode\":\"Mr\"}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2150,7 +2150,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r1")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByCode))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{\"FctBirthday\":\"r1\"}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2159,7 +2159,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "1980-1990")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByLabel))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{\"FctBirthday\":\"r2\"}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2169,7 +2169,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r1")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsBoth))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{\"FctHonorificCode\":\"Mr\", \"FctBirthday\":\"r1\"}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2179,7 +2179,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", new String[] { "r1", "r3" })
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMultiple))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body(Matchers.equalTo("{\"FctHonorificCode\":\"Mr\", \"FctBirthday\":\"r1,r3\"}"))
 				.when()
 				.post("/search/selectedFacetValues");
@@ -2204,7 +2204,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctHonorificCode", "Mr \"Jr\"")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsWithQuote))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("totalCount", Matchers.equalTo(0))
 				.when()
 				.post("/search/facetedResult");
@@ -2216,7 +2216,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctUnknown", "Mr")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsUnknown))
-				.statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+				.statusCode(HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
 				.body("globalErrors", Matchers.contains("Internal server error")) //detail stays in logs
 				.body(Matchers.not(Matchers.containsString("FctHonorificCode")))
 				.when()
@@ -2228,7 +2228,7 @@ abstract class AbstractWebServiceManagerTest {
 		final Map<String, Object> emptySelectedFacets = new MapBuilder<String, Object>()
 				.build();
 		final Response getResponse = loggedAndExpect(given().body(emptySelectedFacets))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(Matchers.greaterThanOrEqualTo(10)))
 				.body("list.get(0).address", Matchers.nullValue())
 				.body("highlights", Matchers.nullValue())
@@ -2247,7 +2247,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctHonorificCode", "MR_")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMono))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(2))
 				.body("totalCount", Matchers.equalTo(2))
 				.body("facets.get(0).values", Matchers.hasSize(10)) //FctHonorificCode declared as facet multiple : it show all possibles facetValues for other criteria
@@ -2258,7 +2258,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r1")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByCode))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(fctBirthDayR1))
 				.body("totalCount", Matchers.equalTo(fctBirthDayR1))
 				.body("facets.get(0).values", Matchers.hasSize(fctBirthDayR1))
@@ -2269,7 +2269,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "1980-1990")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByLabel))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(fctBirthDayR2))
 				.body("totalCount", Matchers.equalTo(fctBirthDayR2))
 				.body("facets.get(0).values", Matchers.hasSize(6))
@@ -2281,7 +2281,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r2")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsBoth))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(1))
 				.body("totalCount", Matchers.equalTo(1))
 				.body("facets.get(0).values", Matchers.hasSize(6)) //FctHonorificCode declared as facet multiple : it show all possibles facetValues for other criteria
@@ -2293,7 +2293,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r2")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMultiple))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.hasSize(2))
 				.body("totalCount", Matchers.equalTo(2))
 				.body("facets.get(0).values", Matchers.hasSize(6))//FctHonorificCode declared as facet multiple : it show all possibles facetValues for other criteria
@@ -2306,7 +2306,7 @@ abstract class AbstractWebServiceManagerTest {
 		final Map<String, Object> emptySelectedFacets = new MapBuilder<String, Object>()
 				.build();
 		final Response getResponse = loggedAndExpect(given().body(emptySelectedFacets))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("list", Matchers.nullValue())
 				.body("groups", Matchers.hasSize(Matchers.greaterThanOrEqualTo(10)))
 				.body("groups.get(0).list", Matchers.hasSize(Matchers.greaterThanOrEqualTo(1)))
@@ -2327,7 +2327,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctHonorificCode", "MR_")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMono))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("groups", Matchers.hasSize(1))
 				.body("totalCount", Matchers.equalTo(2))
 				.body("groups.get(0).list", Matchers.hasSize(2))
@@ -2338,7 +2338,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r1")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByCode))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("groups", Matchers.hasSize(fctBirthDayR1))
 				.body("totalCount", Matchers.equalTo(fctBirthDayR1))
 				.body("facets.get(0).values", Matchers.hasSize(fctBirthDayR1))
@@ -2349,7 +2349,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "1980-1990")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsByLabel))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("groups", Matchers.hasSize(6))
 				.body("totalCount", Matchers.equalTo(fctBirthDayR2))
 				.body("facets.get(0).values", Matchers.hasSize(6))
@@ -2361,7 +2361,7 @@ abstract class AbstractWebServiceManagerTest {
 				.put("FctBirthday", "r2")
 				.build();
 		loggedAndExpect(given().body(selectedFacetsMultiple))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.body("groups", Matchers.hasSize(2))
 				.body("totalCount", Matchers.equalTo(2))
 				.body("facets.get(0).values", Matchers.hasSize(6)) //FctHonorificCode declared as facet multiple : it show all possibles facetValues for other criteria
@@ -2394,7 +2394,7 @@ abstract class AbstractWebServiceManagerTest {
 		final Long oldConId = (Long) contact.get("conId");
 
 		final Response getResponse = loggedAndExpect()
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/test/filtered/" + oldConId);
 		final String serverToken = getResponse.body().path("serverToken");
