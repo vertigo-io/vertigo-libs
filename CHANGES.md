@@ -65,6 +65,21 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [All] Fix typos in the messages (French accents and agreements, English wording), the last ISO-8859-1 bundles are in UTF-8 ; the message of an ElasticSearch document whose type is not the type of its index names both types (it named the index type twice) ; the vertigo-ui and vue-dsfr js bundles rebuilt
 * [Ui] `vu:chips-autocomplete` without `staticData` sends its list to the page (static mode by default), the list was sent only with `staticData="true"`
 * [DataFactory] On a word or a phrase typed by the user, each of its modifiers replaces the same one of the query pattern : its form (wildcards `*` `?`, fuzziness `~N`, or a phrase with its slop `~N`), its boost (`^N`) ; the other ones of the query pattern stay (`#query*#` and `word^2` give `word*^2`, `#query^2#` and `"a b"` give `"a b"^2`), as its modifiers on the whole criteria (`#query#^2`) and the boost of a field, after its block (`[F1,F2^2]:#+query*#` and `word^3` give `F2:(word*^3)^2`)
+* Update libs
+  - tika-core 3.3.3 -> 3.4.0
+  - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
+  - junit-jupiter-params 5.14.4 -> 5.14.5 (tests)
+  - playwright 1.65.1 -> 1.65.2 (tests)
+  - selenium 4.54.0 -> 4.55.0 (tests)
+  - vue 3.5.46 -> 3.5.47
+  - quasar 2.35.6 -> 2.36.0
+  - axios 1.21.1 -> 1.22.0
+  - swagger-ui 5.20.1 -> 5.36.0 (Swagger UI embedded in vertigo-vega)
+  - vite 8.3.8 -> 8.4.3
+  - @vitejs/plugin-vue 6.0.11 -> 6.1.1
+  - sass-embedded 1.108.2 -> 1.109.0
+  - eslint 10.15.0 -> 10.17.0
+  - eslint-plugin-vue 10.12.1 -> 10.13.0
 
 more to come :)
 
