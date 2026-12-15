@@ -64,6 +64,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [DataStore] Add `FileInfoURIUrnAdapter` : the adapter of a `FileInfoURI` read and written as its urn, to store it (the pages keep `FileInfoURIAdapter` of vertigo-ui) ; `FileInfoURI.fromURN` checks that the urn is `<definition>@<key>`
 * [All] Fix typos in the messages (French accents and agreements, English wording), the last ISO-8859-1 bundles are in UTF-8 ; the message of an ElasticSearch document whose type is not the type of its index names both types (it named the index type twice) ; the vertigo-ui and vue-dsfr js bundles rebuilt
 * [Ui] `vu:chips-autocomplete` without `staticData` sends its list to the page (static mode by default), the list was sent only with `staticData="true"`
+* [DataFactory] On a word or a phrase typed by the user, each of its modifiers replaces the same one of the query pattern : its form (wildcards `*` `?`, fuzziness `~N`, or a phrase with its slop `~N`), its boost (`^N`) ; the other ones of the query pattern stay (`#query*#` and `word^2` give `word*^2`, `#query^2#` and `"a b"` give `"a b"^2`), as its modifiers on the whole criteria (`#query#^2`) and the boost of a field, after its block (`[F1,F2^2]:#+query*#` and `word^3` give `F2:(word*^3)^2`)
 
 more to come :)
 

@@ -26,8 +26,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -91,6 +93,8 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 	private static final String CLOSE_BRACKETS = ")]}";
 	//all the white spaces of a user criteria (line breaks, tabs, unicode spaces) only separate its words
 	private static final Pattern WHITE_SPACES_PATTERN = Pattern.compile("(?U)\\s+");
+	//after a word or a phrase : a form (the quote of a phrase, wildcards * ? or a fuzziness ~N) and a boost (^N), in any order
+	private static final Pattern WORD_MODIFIERS_PATTERN = Pattern.compile("(\"?)([*?]+|~\\d*)?(\\^\\d+(?:\\.\\d+)?)?([*?]+|~\\d*)?");
 	//a bound of a range : a phrase without escape, or a word without space, quote (unless escaped) or end of range (even escaped)
 	private static final Pattern RANGE_BOUND_PATTERN = Pattern.compile(" ?(?:\"[^\"\\\\]+\"|(?:\\\\[^ \\]}]|[^ \\]}\"\\\\])++) ?");
 
@@ -585,7 +589,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 				final String quote = preModifier.endsWith("\"") ? "\"" : "";
 				final String sign = preModifier.substring(0, preModifier.length() - quote.length());
 				final boolean groupSign = "+".equals(sign) || "-".equals(sign) || "!".equals(sign);
-				final String postModifier = all ? "" : firstNotEmpty(userCriteria.getOverridedPostModifier(), dslTermDefinition.getPostTerm());
+				final String postModifier = all ? "" : postModifierOf(userCriteria.getOverridedPostModifier(), dslTermDefinition.getPostTerm());
 				final List<DslExpression> monoFieldExpressionDefinitions = flattenMultiToMonoFieldExpressionDefinition(postModifier,
 						(groupSign ? "" : sign) + quote + criteriaValue, dslMultiField);
 				final DslMultiExpression monoFieldMultiExpressionDefinition = new DslMultiExpression(
@@ -723,10 +727,26 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 	private static void appendStandardCriteriaValue(final StringBuilder query, final DslTermQuery dslTermDefinition, final String preTerm, final DslUserCriteria userCriteria,
 			final String criteriaValue, final boolean isInsideQuote) {
 		final var preModifierResolved = userCriteria.getOverridedPreModifier().isEmpty() ? preTerm : userCriteria.getOverridedPreModifier();
-		final var postModifierResolved = userCriteria.getOverridedPostModifier().isEmpty() ? dslTermDefinition.getPostTerm() : userCriteria.getOverridedPostModifier();
+		final var postModifierResolved = postModifierOf(userCriteria.getOverridedPostModifier(), dslTermDefinition.getPostTerm());
 		query.append(isInsideQuote && preModifierResolved.equals("\"") ? "" : preModifierResolved)
 				.append(criteriaValue)
 				.append(isInsideQuote && postModifierResolved.equals("\"") ? "" : postModifierResolved);
+	}
+
+	/** @return the modifiers after a word or a phrase : each one of the user (its form : the quote of a phrase and its slop ~N, wildcards * ? or a fuzziness ~N ; its boost ^N) replaces the same one of the query pattern ; the form before the boost (word~1^2) */
+	private static String postModifierOf(final String userPostModifier, final String patternPostTerm) {
+		final Matcher userModifiers = WORD_MODIFIERS_PATTERN.matcher(userPostModifier);
+		final Matcher patternModifiers = WORD_MODIFIERS_PATTERN.matcher(patternPostTerm);
+		if (!userModifiers.matches() || !patternModifiers.matches()) { //not only modifiers : as typed
+			return userPostModifier.isEmpty() ? patternPostTerm : userPostModifier;
+		}
+		return firstNotEmpty(formOf(userModifiers), formOf(patternModifiers))
+				+ firstNotEmpty(Objects.requireNonNullElse(userModifiers.group(3), ""), Objects.requireNonNullElse(patternModifiers.group(3), ""));
+	}
+
+	/** @return the form of a word or a phrase : the quote of a phrase, its wildcards * ? or its fuzziness ~N (the slop of a phrase), before or after its boost */
+	private static String formOf(final Matcher modifiers) {
+		return modifiers.group(1) + Objects.requireNonNullElse(modifiers.group(2), Objects.requireNonNullElse(modifiers.group(4), ""));
 	}
 
 	private static List<DslExpression> flattenMultiToMonoFieldExpressionDefinition(
@@ -739,13 +759,15 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 					firstNotEmpty(dslField.getPreBody(), dslMultiField.getPreBody()),
 					dslField.getFieldName(),
 					"");
+			final String fieldSuffix = firstNotEmpty(dslField.getPostBody(), dslMultiField.getPostBody());
+			final boolean boost = fieldSuffix.startsWith("^"); //a boost of the block : field:(value)^2 ; a wildcard applies to the word
 			final DslExpression monoFieldExpressionDefinition = new DslExpression(
 					"",
 					monoFieldExpressionDefinitions.isEmpty() ? "" : " ",
 					Optional.of(monoFieldDefinition), Optional.empty(),
 					//the value in a block : field:(value)
-					new DslFixedQuery(concat("(", criteriaValue, postModifier, firstNotEmpty(dslField.getPostBody(), dslMultiField.getPostBody()), ")")),
-					"");
+					new DslFixedQuery(concat("(", criteriaValue, postModifier, boost ? "" : fieldSuffix, ")")),
+					boost ? fieldSuffix : "");
 			monoFieldExpressionDefinitions.add(monoFieldExpressionDefinition);
 		}
 		return monoFieldExpressionDefinitions;

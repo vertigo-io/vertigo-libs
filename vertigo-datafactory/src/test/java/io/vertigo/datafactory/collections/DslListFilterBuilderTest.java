@@ -524,6 +524,31 @@ public final class DslListFilterBuilderTest {
 		Assertions.assertEquals("NAME:(jean~1)", buildStringQuery("NAME:#query#~1", "jean"));
 		//a fuzziness is an integer
 		Assertions.assertEquals("ALL:(jean\\~1.5 jean~1 \"a b\"~2)", buildStringQuery("ALL:#query#", "jean~1.5 jean~1 \"a b\"~2"));
+		//on a word, each modifier of the user replaces the same one of the query pattern : its form (a wildcard * or a fuzziness ~N : a word is not both), its boost ^N
+		Assertions.assertEquals("ALL:(+dupont*^2)", buildStringQuery("ALL:#+query*#", "dupont^2"));
+		Assertions.assertEquals("ALL:(+dupont~1)", buildStringQuery("ALL:#+query*#", "dupont~1"));
+		Assertions.assertEquals("(F1:(dupont*^2) F2:(dupont*^2))", buildStringQuery("[F1,F2]:#query*#", "dupont^2"));
+		Assertions.assertEquals("ALL:(+dupont~1^3)", buildStringQuery("ALL:#+query~1#", "dupont^3"));
+		Assertions.assertEquals("ALL:(+dupont^3)", buildStringQuery("ALL:#+query^2#", "dupont^3"));
+		Assertions.assertEquals("ALL:(+dupont~1^2)", buildStringQuery("ALL:#+query^2#", "dupont~1"));
+		Assertions.assertEquals("ALL:(+dupont*^2)", buildStringQuery("ALL:#+query^2#", "dupont*"));
+		Assertions.assertEquals("ALL:(+dupont*^3)", buildStringQuery("ALL:#+query*^2#", "dupont^3"));
+		Assertions.assertEquals("ALL:(+dupont?^3)", buildStringQuery("ALL:#+query?#", "dupont^3"));
+		Assertions.assertEquals("ALL:(+dupont~1^3)", buildStringQuery("ALL:#+query*#", "dupont^3~1")); //the fuzziness before the boost
+		Assertions.assertEquals("ALL:(+jean* +dupont*^2)", buildStringQuery("ALL:#+query*#", "jean dupont^2"));
+		//a phrase is a form (with its slop ~N) : the boost of the query pattern stays when the user gives none
+		Assertions.assertEquals("ALL:(\"a b\"^2)", buildStringQuery("ALL:#query^2#", "\"a b\""));
+		Assertions.assertEquals("ALL:(\"a b\"^3)", buildStringQuery("ALL:#query^2#", "\"a b\"^3"));
+		Assertions.assertEquals("ALL:(\"a b\"~1^2)", buildStringQuery("ALL:#query*^2#", "\"a b\"~1"));
+		Assertions.assertEquals("ALL:(\"a b\"~1^3)", buildStringQuery("ALL:#query~2#", "\"a b\"^3~1"));
+		Assertions.assertEquals("(F1:(\"a b\"^2) F2:(\"a b\"^2))", buildStringQuery("[F1,F2]:#query^2#", "\"a b\""));
+		//the modifiers of the query pattern on its block (and on a field) are always kept : a group of the user is boosted inside it
+		Assertions.assertEquals("(F1:(Test*^3) F2:(Test*^3)^2)", buildStringQuery("[F1,F2^2]:#query*#", "Test^3"));
+		Assertions.assertEquals("(+(F1:(Test*^3) F2:(Test*^3)^2))", buildStringQuery("[F1,F2^2]:#+query*#", "Test^3"));
+		Assertions.assertEquals("ALL:((+a* +b*) +c*)", buildStringQuery("ALL:#+query*#", "(a b) c"));
+		Assertions.assertEquals("ALL:((+a* +b*)^3 +c*)", buildStringQuery("ALL:#+query*#", "(a b)^3 c"));
+		Assertions.assertEquals("ALL:((+a^2 +b^2)^3 +c^2)", buildStringQuery("ALL:#+query^2#", "(a b)^3 c"));
+		Assertions.assertEquals("ALL:(((+a* +b*)^3 +c*)^2)", buildStringQuery("ALL:#+query*#^2", "(a b)^3 c"));
 	}
 
 	@Test
@@ -844,7 +869,7 @@ public final class DslListFilterBuilderTest {
 				{ "+(NOM_NAISSANCE:#+str1# OR NOM:#+str1#) +PRENOM:#+str1# +DATE_MODIFICATION_DEPUIS:[#instant2#!(*) TO *] +DATE_NAISSANCE:#instant1#!(*)", testBeanNull,
 						"+DATE_MODIFICATION_DEPUIS:[\"2015-07-23T12:30:00Z\" TO *] +DATE_NAISSANCE:(*)" }, //13
 				{ "+ITM_ID:#int1# +OPE_STATUS_CODE_NOT_ANALYZED:#str2# PART_NUMBER:#str1#^10 +[PART_NUMBER^10,DESCRIPTION_TRACKIT,COLLECTIONS,FAMILY]:#+str2*#", testBeanMultipleTrackIt,
-						"+OPE_STATUS_CODE_NOT_ANALYZED:(item) +(+(PART_NUMBER:(item*^10) DESCRIPTION_TRACKIT:(item*) COLLECTIONS:(item*) FAMILY:(item*)))" }, //14
+						"+OPE_STATUS_CODE_NOT_ANALYZED:(item) +(+(PART_NUMBER:(item*)^10 DESCRIPTION_TRACKIT:(item*) COLLECTIONS:(item*) FAMILY:(item*)))" }, //14
 				{ "+COM_ID:#str1# +INC_AGENTS_ACTIFS:#str1# +QUA_ID:#str1# +COR_ID:#str1# +COG_ID:#str1# +STR_ID:#str1# +MCL_ID_1:#str1# +MCL_ID_2:#str1# +MCL_ID_3:#str1# +MCL_ID_4:#str1# +MCL_ID_5:#str1# +(LISTE_MCL_ID:#str2#) +MOT_CLE_SUP:#str2# +(DATE_SEANCE:[#date1#!(*) to #date1#!(*)] INC_SEANCES_NULL:#booTrue#)",
 						testBeanNull, "+MOT_CLE_SUP:(Test test2) +(LISTE_MCL_ID:(Test test2)) +(INC_SEANCES_NULL:(true))" //15
 				}
@@ -864,9 +889,9 @@ public final class DslListFilterBuilderTest {
 				{ "+([FIELD_1,FIELD_2]:#query*#)", "Test test2", "+(FIELD_1:(Test* test2*) FIELD_2:(Test* test2*))" }, //3
 				{ "[FIELD_1,FIELD_2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))" }, //4
 				{ "[FIELD_1,FIELD_2]:#+query*#^2", "Test test2", "((+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))^2)" }, //5
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*^2)) +(FIELD_1:(test2*) FIELD_2:(test2*^2)))" }, //6
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test ALL:test2", "+((+(FIELD_1:(Test*) FIELD_2:(Test*^2)))) +ALL:(test2)" }, //7
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "ALL:test2 Test", "+((+(FIELD_1:(Test*) FIELD_2:(Test*^2)))) +ALL:(test2)" }, //8
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*)^2) +(FIELD_1:(test2*) FIELD_2:(test2*)^2))" }, //6
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test ALL:test2", "+((+(FIELD_1:(Test*) FIELD_2:(Test*)^2))) +ALL:(test2)" }, //7
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "ALL:test2 Test", "+((+(FIELD_1:(Test*) FIELD_2:(Test*)^2))) +ALL:(test2)" }, //8
 				{ "+[FIELD_1,FIELD_2]:(#query#^4 #+query*#^2 #query~2#)", "Test test2",
 						"+((FIELD_1:((Test test2)^4) FIELD_2:((Test test2)^4)) ((+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))^2) (FIELD_1:(Test~2 test2~2) FIELD_2:(Test~2 test2~2)))" }, //9
 				{ "+[FIELD_1 \n\r\t  , \n\r\t  FIELD_2]:(#query#^4 #query*#^2 #query~2#)", "Test test2",
