@@ -43,18 +43,19 @@ public record UiLibrarySwap(String name, String globalVersionExpression, String 
 	static final String VUE_DSFR_VERSION_EXPRESSION = "window.dsfr ? true : null";
 
 	/**
-	 * Swappable libraries : name, version expression, the two vendored versions (oldest first), to follow static/3rdParty.
+	 * Swappable libraries : name, version expression, the vendored versions (oldest first, the head.html default last), to
+	 * follow static/3rdParty.
 	 * For vue-dsfr, both builds hold the same Vertigo DSFR components, built with each vue-dsfr version.
 	 */
 	private static final List<String[]> LIBRARIES = List.of(
-			new String[] { "quasar", "Quasar.version", "2.21.1", "2.35.4" },
-			new String[] { "vue", "Vue.version", "3.5.39", "3.5.45" },
-			new String[] { "axios", "axios.VERSION", "1.18.1", "1.21.1" },
+			new String[] { "quasar", "Quasar.version", "2.21.1", "2.35.6", "2.36.0" },
+			new String[] { "vue", "Vue.version", "3.5.39", "3.5.46", "3.5.47" },
+			new String[] { "axios", "axios.VERSION", "1.18.1", "1.21.1", "1.22.0" },
 			new String[] { "vue-dsfr", VUE_DSFR_VERSION_EXPRESSION, "8.17.0", "8.21.0" });
 
 	/**
 	 * @param properties system properties : <name>.candidate enables the swap of a library, <name>.baseline is optional
-	 * (the other vendored version by default)
+	 * (by default the head.html default version, or the previous vendored version when the candidate is the default)
 	 * @return the libraries to swap, in a stable order
 	 */
 	public static List<UiLibrarySwap> fromProperties(final Properties properties) {
@@ -62,7 +63,8 @@ public record UiLibrarySwap(String name, String globalVersionExpression, String 
 		for (final String[] library : LIBRARIES) {
 			final String candidate = properties.getProperty(library[0] + ".candidate");
 			if (candidate != null && !candidate.isBlank()) {
-				final String otherVersion = candidate.equals(library[2]) ? library[3] : library[2];
+				final String defaultVersion = library[library.length - 1];
+				final String otherVersion = candidate.equals(defaultVersion) ? library[library.length - 2] : defaultVersion;
 				swaps.add(new UiLibrarySwap(library[0], library[1], properties.getProperty(library[0] + ".baseline", otherVersion), candidate));
 			}
 		}
