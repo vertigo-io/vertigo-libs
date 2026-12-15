@@ -23,14 +23,17 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.ErrorCause;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.Result;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
@@ -284,6 +287,9 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			vue.initCause(e);
 			return vue;
 		} else if (errorMessage.contains("Failed to parse") || errorMessage.contains("search_phase_execution_exception")) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user) in the reasons of the root causes
+			final String rootCauses = e.error().rootCause().stream().map(ErrorCause::reason).filter(Objects::nonNull).collect(Collectors.joining(" ; "));
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, rootCauses.isEmpty() ? errorMessage : rootCauses);
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			return vue;

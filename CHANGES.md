@@ -67,6 +67,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [DataFactory] On a word or a phrase typed by the user, each of its modifiers replaces the same one of the query pattern : its form (wildcards `*` `?`, fuzziness `~N`, or a phrase with its slop `~N`), its boost (`^N`) ; the other ones of the query pattern stay (`#query*#` and `word^2` give `word*^2`, `#query^2#` and `"a b"` give `"a b"^2`), as its modifiers on the whole criteria (`#query#^2`) and the boost of a field, after its block (`[F1,F2^2]:#+query*#` and `word^3` give `F2:(word*^3)^2`)
 * [Vega] The Swagger UI page loads no font from Google Fonts : it calls no external site, its texts keep the fonts of swagger-ui (sans-serif, monospace)
 * [Ui] vertigo-ui keeps serving its local copies of the previous versions next to the defaults : vue 3.5.46 and 3.5.39 next to 3.5.47, quasar 2.35.6 and 2.21.1 next to 2.36.0, axios 1.21.1 and 1.18.1 next to 1.22.0 (those of 4.5.0 and of 4.4.1) ; chosen by the `vueJsVersion`, `quasarVersion` and `axiosVersion` params of `vu:head` / `vu:head-meta`
+* [DataFactory] A search query refused by ElasticSearch is logged as a warning, with its reason and the query (the user still gets the syntax error message)
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
   - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
