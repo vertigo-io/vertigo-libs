@@ -65,6 +65,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [All] Fix typos in the messages (French accents and agreements, English wording), the last ISO-8859-1 bundles are in UTF-8 ; the message of an ElasticSearch document whose type is not the type of its index names both types (it named the index type twice) ; the vertigo-ui and vue-dsfr js bundles rebuilt
 * [Ui] `vu:chips-autocomplete` without `staticData` sends its list to the page (static mode by default), the list was sent only with `staticData="true"`
 * [DataFactory] On a word or a phrase typed by the user, each of its modifiers replaces the same one of the query pattern : its form (wildcards `*` `?`, fuzziness `~N`, or a phrase with its slop `~N`), its boost (`^N`) ; the other ones of the query pattern stay (`#query*#` and `word^2` give `word*^2`, `#query^2#` and `"a b"` give `"a b"^2`), as its modifiers on the whole criteria (`#query#^2`) and the boost of a field, after its block (`[F1,F2^2]:#+query*#` and `word^3` give `F2:(word*^3)^2`)
+* [Vega] The Swagger UI page loads no font from Google Fonts : it calls no external site, its texts keep the fonts of swagger-ui (sans-serif, monospace)
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
   - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
