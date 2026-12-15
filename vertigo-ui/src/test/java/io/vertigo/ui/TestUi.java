@@ -27,15 +27,24 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
@@ -65,6 +74,53 @@ public class TestUi {
 	private static final int port = 18080;
 	/** A text holding a quote (Saint-Jean-d'Angély) in the urls of the test pages */
 	private static final String CITY_IN_URL = "Saint-Jean-d'Ang%C3%A9ly";
+	private static final Path THIRD_PARTY = Path.of("src/main/resources/io/vertigo/ui/static/3rdParty");
+	/** url(...) of a stylesheet, but a data: url */
+	private static final Pattern CSS_URL = Pattern.compile("url\\(['\"]?(?!data:)([^'\")]+)['\"]?\\)");
+	/**
+	 * Async script : waits for the fonts of the page, loads the sampled ones, and returns the problems found (empty if the
+	 * three fonts are rendered).
+	 */
+	private static final String FONTS_SCRIPT = """
+			const done = arguments[arguments.length - 1];
+			const samples = [
+				{ name: 'Roboto', font: '400 32px Roboto', text: 'Roboto text 0123456789' },
+				{ name: 'Material Icons', font: '400 48px "Material Icons"', text: 'home' },
+				{ name: 'Font Awesome', font: '900 48px "Font Awesome 6 Free"', text: '\\uf015' }];
+			const context = document.createElement('canvas').getContext('2d');
+			const measure = (font, text) => { context.font = font; return context.measureText(text).width; };
+			const loaded = sample => document.fonts.load(sample.font, sample.text)
+				.then(faces => faces.length === 0 ? 'no font face declared' : faces.filter(face => face.status !== 'loaded').map(face => 'font face ' + face.status).join(', '),
+					error => 'load failed : ' + error);
+			document.fonts.ready.then(() => Promise.all(samples.map(loaded))).then(loads => {
+				const problems = [];
+				samples.forEach((sample, index) => {
+					if (loads[index]) {
+						problems.push(sample.name + ' : ' + loads[index]);
+					}
+					const fallback = sample.font.replace(/(\\d+px) .*/, '$1 monospace');
+					if (measure(sample.font + ', monospace', sample.text) === measure(fallback, sample.text)) {
+						problems.push(sample.name + ' : rendered with the fallback font');
+					}
+				});
+				document.fonts.forEach(face => {
+					if (face.status === 'error') {
+						problems.push('font face ' + face.family + ' ' + face.weight + ' ' + face.style + ' in error');
+					}
+				});
+				const fontFamily = (id, pseudoElement) => getComputedStyle(document.getElementById(id), pseudoElement).fontFamily;
+				if (!fontFamily('robotoText').includes('Roboto')) {
+					problems.push('the text is not in Roboto : ' + fontFamily('robotoText'));
+				}
+				if (!fontFamily('materialIcon').includes('Material Icons')) {
+					problems.push('the Quasar icon is not in Material Icons : ' + fontFamily('materialIcon'));
+				}
+				if (!fontFamily('fontAwesomeIcon', '::before').includes('Font Awesome 6 Free')) {
+					problems.push('the Font Awesome icon is not in Font Awesome 6 Free : ' + fontFamily('fontAwesomeIcon', '::before'));
+				}
+				done(problems);
+			});
+			""";
 	private static String baseUrl = "http://localhost:" + port;
 	private static WebDriver driver;
 
@@ -840,6 +896,80 @@ public class TestUi {
 		assertTrue(waitElement(By.xpath("/html/body/table/tbody/tr[3]/td")).getText().contains("Forbidden action"));
 		assertTrue(waitElement(By.xpath("/html/body/table/tbody/tr[2]/td")).getText().contains("403"));
 
+	}
+
+	/** Default versions of head.html : a Roboto text, a Material icon (Quasar) and a Font Awesome icon are rendered with their font. */
+	@Test
+	public void testFontsAndIconsOfTheCdnAreRendered() throws Exception {
+		assertEquals(List.of(), fontsAndIconsProblems("/test/fontsDemo/", List.of()));
+	}
+
+	/** Every version of Roboto and Font Awesome embedded in static/3rdParty, chosen with the head.html parameters robotoVersion and fontAwesomeVersion. */
+	@Test
+	public void testFontsAndIconsOfTheEmbeddedVersionsAreRendered() throws Exception {
+		final List<String> problems = new ArrayList<>();
+		final List<String> robotoVersions = embeddedVersions(THIRD_PARTY.resolve("roboto"));
+		final List<String> fontAwesomeVersions = embeddedVersions(THIRD_PARTY.resolve("use.fontawesome.com/releases"));
+		assertTrue(robotoVersions.size() >= 2, "roboto " + robotoVersions);
+		assertTrue(fontAwesomeVersions.size() >= 2, "font awesome " + fontAwesomeVersions);
+		for (final String robotoVersion : robotoVersions) {
+			problems.addAll(fontsAndIconsProblems("/test/fontsDemo/?robotoVersion=" + robotoVersion, List.of("/roboto/v" + robotoVersion + "/")));
+		}
+		for (final String fontAwesomeVersion : fontAwesomeVersions) {
+			problems.addAll(fontsAndIconsProblems("/test/fontsDemo/?fontAwesomeVersion=" + fontAwesomeVersion, List.of("/releases/v" + fontAwesomeVersion + "/")));
+		}
+		assertEquals(List.of(), problems);
+	}
+
+	/** @return the versions of the folders v<version> */
+	private static List<String> embeddedVersions(final Path folder) throws IOException {
+		try (Stream<Path> paths = Files.list(folder)) {
+			return paths.map(path -> path.getFileName().toString())
+					.filter(name -> name.matches("v[0-9.]+"))
+					.map(name -> name.substring(1))
+					.sorted()
+					.toList();
+		}
+	}
+
+	/**
+	 * Opens the page and checks the fonts in the browser (font faces loaded, text measured with the font differs from the
+	 * fallback font, styles of the page elements) and the font files of their stylesheets (http 200).
+	 *
+	 * @return the problems found, empty if the fonts are rendered
+	 */
+	private static List<String> fontsAndIconsProblems(final String path, final List<String> expectedStylesheets) throws Exception {
+		driver.get(baseUrl + path);
+		waitElement(By.cssSelector("i#fontAwesomeIcon.q-icon"), 5000);
+		final List<String> problems = new ArrayList<>();
+		((List<?>) ((JavascriptExecutor) driver).executeAsyncScript(FONTS_SCRIPT)).forEach(problem -> problems.add(path + " : " + problem));
+		final List<String> stylesheets = ((List<?>) ((JavascriptExecutor) driver).executeScript(
+				"return [...document.querySelectorAll('link[rel=stylesheet]')].map(link => link.href).filter(href => /\\/3rdParty\\/(roboto|materialIcons|use\\.fontawesome\\.com)\\//.test(href));"))
+				.stream().map(String::valueOf).toList();
+		assertEquals(4, stylesheets.size(), path + " : " + stylesheets);
+		expectedStylesheets.stream()
+				.filter(expected -> stylesheets.stream().noneMatch(stylesheet -> stylesheet.contains(expected)))
+				.forEach(expected -> problems.add(path + " : no stylesheet " + expected + " in " + stylesheets));
+		final HttpClient httpClient = HttpClient.newHttpClient();
+		for (final String stylesheet : stylesheets) {
+			final HttpResponse<String> css = httpClient.send(HttpRequest.newBuilder(URI.create(stylesheet)).GET().build(), HttpResponse.BodyHandlers.ofString());
+			if (css.statusCode() != 200) {
+				problems.add(path + " : " + stylesheet + " answers " + css.statusCode());
+				continue;
+			}
+			final Set<URI> fontUris = new LinkedHashSet<>();
+			final Matcher fontUrl = CSS_URL.matcher(css.body());
+			while (fontUrl.find()) {
+				fontUris.add(URI.create(stylesheet).resolve(fontUrl.group(1)));
+			}
+			for (final URI fontUri : fontUris) {
+				final HttpResponse<byte[]> font = httpClient.send(HttpRequest.newBuilder(fontUri).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+				if (font.statusCode() != 200 || font.body().length == 0) {
+					problems.add(path + " : " + fontUri + " answers " + font.statusCode() + " (" + font.body().length + " bytes)");
+				}
+			}
+		}
+		return problems;
 	}
 
 	private static void sendKeysJs(final By elementBy, final String keysToSend) {
