@@ -129,6 +129,8 @@ abstract class AbstractWebServiceManagerTest {
 		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui.css");
 		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui-bundle.js");
 		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/swagger-ui-standalone-preset.js");
+		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/oauth2-redirect.html");
+		assertStatusCode(HttpStatus.SC_OK, "/swaggerUi/oauth2-redirect.js");
 
 		assertStatusCode(HttpStatus.SC_NOT_FOUND, "/swaggerUi/test404.mp4");
 		//the not found body is a fixed text

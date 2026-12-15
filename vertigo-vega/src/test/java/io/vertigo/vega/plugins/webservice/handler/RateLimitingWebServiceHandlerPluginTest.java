@@ -27,14 +27,16 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import io.vertigo.account.security.UserSession;
 import io.vertigo.account.security.VSecurityManager;
 import io.vertigo.core.daemon.DaemonManager;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
+import io.vertigo.vega.webservice.data.user.TestUserSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Rate limiting of the web services without authenticated user : counted by address of the client, an IPv6 address by its /64 prefix.
+ * Rate limiting of the web services : counted by session for an authenticated user, else by address of the client, an IPv6 address by its /64 prefix.
  */
 public final class RateLimitingWebServiceHandlerPluginTest {
 	private final Map<String, String> headers = new HashMap<>();
@@ -48,6 +50,28 @@ public final class RateLimitingWebServiceHandlerPluginTest {
 		assertEquals("149", handle(rateLimitingPlugin, "2001:db8:1:3::5")); //another /64 : its own counter
 		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //an IPv4 address by itself
 		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.6"));
+	}
+
+	@Test
+	public void testAuthenticatedUserHasItsOwnCounter() throws Exception {
+		final UserSession anonymousSession = new TestUserSession();
+		final UserSession userSession = new TestUserSession();
+		userSession.authenticate();
+		final UserSession otherUserSession = new TestUserSession();
+		otherUserSession.authenticate();
+		final UserSession[] currentSession = { anonymousSession };
+		final VSecurityManager securityManager = (VSecurityManager) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { VSecurityManager.class },
+				(proxy, method, args) -> "getCurrentUserSession".equals(method.getName()) ? Optional.of(currentSession[0]) : null);
+		final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin = new RateLimitingWebServiceHandlerPlugin(securityManager, stub(DaemonManager.class),
+				Optional.empty(), Optional.empty());
+		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //not authenticated (the login) : counted by address
+		currentSession[0] = userSession;
+		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //authenticated : its own counter, not the one of its address
+		assertEquals("148", handle(rateLimitingPlugin, "203.0.113.5"));
+		currentSession[0] = otherUserSession;
+		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //another user behind the same address : its own counter
+		currentSession[0] = new TestUserSession();
+		assertEquals("148", handle(rateLimitingPlugin, "203.0.113.5")); //another anonymous session : the counter of the address
 	}
 
 	/** @return the remaining requests of the client */
