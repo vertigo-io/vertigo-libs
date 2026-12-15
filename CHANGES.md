@@ -74,7 +74,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
   - vue 3.5.46 -> 3.5.47
   - quasar 2.35.6 -> 2.36.0
   - axios 1.21.1 -> 1.22.0
-  - swagger-ui 5.20.1 -> 5.36.0 (Swagger UI embedded in vertigo-vega)
+  - swagger-ui 5.20.1 -> 5.36.0 (Swagger UI embedded in vertigo-vega, with the oauth2-redirect page of 5.36.0, without the source maps)
   - vite 8.3.8 -> 8.4.3
   - @vitejs/plugin-vue 6.0.11 -> 6.1.1
   - sass-embedded 1.108.2 -> 1.109.0
