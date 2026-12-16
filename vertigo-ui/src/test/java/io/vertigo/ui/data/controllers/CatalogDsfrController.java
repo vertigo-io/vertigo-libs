@@ -100,7 +100,8 @@ public class CatalogDsfrController extends AbstractVSpringMvcController {
 	}
 
 	@PostMapping("/_save")
-	public void doSave(final ViewContext viewContext, @ViewAttribute("movie") final Movie movie) {
-		viewContext.publishDto(MOVIE, movie);
+	public void doSave(final ViewContext viewContext, @ViewAttribute("movie") final Movie movie, @ViewAttribute("form") final CatalogForm form) {
+		viewContext.publishDto(MOVIE, movie)
+				.publishDto(FORM, form);
 	}
 }

@@ -51,6 +51,13 @@
 						<vu:dsfr-facets resultKey="result"/>
 					</vu:search>
 				</div>
+				<!-- inputs saved with the page : the select and the radio show the same field -->
+				<div class="catalog-dsfr-inputs">
+					<vu:dsfr-text-field object="movie" field="year"/>
+					<vu:dsfr-select object="form" field="nodeId" list="nodes" valueField="nodeId" labelField="label"/>
+					<vu:dsfr-radio object="form" field="nodeId" list="nodes" valueField="nodeId" labelField="label"/>
+					<vu:dsfr-checkbox object="form" field="accepted"/>
+				</div>
 			</vu:dsfr-block>
 			<vu:dsfr-button-submit id="saveAction" label="Save" action="@{_save(city='Saint-Jean-d\'Angély')}"/>
 			<vu:dsfr-button-submit-confirm label="Save after confirmation" action="@{_save(city='Saint-Jean-d\'Angély')}" titleMessage="Save"

@@ -41,6 +41,11 @@ public final class UiScenariosDsfr {
 	private static final String FAMILY = "dsfr";
 	private static final String CATALOG = "/catalogDsfr/";
 	private static final String DEMO = "/componentsDemoDsfr/";
+	/** The year of the catalog movie, a text field */
+	private static final String YEAR = "input[name='vContext[movie][year]']";
+	private static final String ACCEPTED = "input[type=checkbox][name='vContext[form][accepted]']";
+	/** The DSFR inputs are styled : their native input may be covered by its label */
+	private static final Locator.CheckOptions FORCE = new Locator.CheckOptions().setForce(true);
 
 	/** A text holding a quote (Saint-Jean-d'Angély), in the urls of the catalog : as written in the url */
 	private static final Pattern CITY_PARAM = Pattern.compile(".*city=Saint-Jean-d'Ang%C3%A9ly$");
@@ -176,6 +181,58 @@ public final class UiScenariosDsfr {
 						.withChecks(page -> assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accordéon n°1")).first()).hasAttribute("aria-expanded", "true")),
 				UiScenario.page("dsfr-date", FAMILY, DEMO)
 						.withActions(page -> page.locator("input[type=date]").first().fill("2024-05-01"))
-						.withChecks(page -> assertThat(page.locator("input[type=date]").first()).hasValue("2024-05-01")));
+						.withChecks(page -> assertThat(page.locator("input[type=date]").first()).hasValue("2024-05-01")),
+				// dsfr-text-field, dsfr-select, dsfr-radio, dsfr-checkbox : their values are saved with the page
+				UiScenario.page("dsfr-inputs-save", FAMILY, CATALOG)
+						.withActions(page -> {
+							final var inputs = page.locator(".catalog-dsfr-inputs");
+							inputs.locator(YEAR).fill("1999");
+							inputs.locator("input[type=radio][value='3']").check(FORCE);
+							inputs.locator(ACCEPTED).check(FORCE);
+							assertThat(inputs.locator("select")).hasValue("3"); // the select shows the field of the radio
+							submit(page, "#saveAction");
+						})
+						.withChecks(page -> {
+							final var inputs = page.locator(".catalog-dsfr-inputs");
+							assertThat(inputs.locator(YEAR)).hasValue("1999");
+							assertThat(inputs.locator("select")).hasValue("3");
+							assertThat(inputs.locator("input[type=radio][value='3']")).isChecked();
+							assertThat(inputs.locator(ACCEPTED)).isChecked();
+						}),
+				// a value refused by its field : the field shows the error
+				UiScenario.page("dsfr-input-error", FAMILY, CATALOG)
+						.withActions(page -> {
+							page.locator(".catalog-dsfr-inputs " + YEAR).fill("not a year");
+							submit(page, "#saveAction");
+						})
+						.withChecks(page -> {
+							assertThat(page.locator(".catalog-dsfr-inputs .fr-input-group--error")).isVisible();
+							assertThat(page.locator(".catalog-dsfr-inputs .fr-input-group--error")).containsText("Ce champ doit contenir un nombre valide");
+						}),
+				// dsfr-table : its rows, its pagination, the selection of a row
+				UiScenario.page("dsfr-table-select", FAMILY, DEMO)
+						.withActions(page -> page.locator(".fr-table tbody tr").first().locator("input[type=checkbox]").check(FORCE))
+						.withChecks(page -> {
+							final var rows = page.locator(".fr-table tbody tr");
+							assertThat(rows).hasCount(7);
+							assertThat(rows.first().locator("td").first()).hasText("1003");
+							assertThat(page.locator(".fr-pagination [aria-current=page]")).hasText("1");
+							assertThat(rows.first().locator("input[type=checkbox]")).isChecked();
+							assertThat(page.locator("main")).containsText(Pattern.compile("selection : \\[\\s*\"?1003"));
+						}),
+				// dsfr-header : its navigation menu and its user menu open ; the footer of the layout
+				UiScenario.page("dsfr-header-menus", FAMILY, DEMO).withOverlay()
+						.withActions(page -> {
+							final var navigationMenu = page.locator("header .fr-nav__btn", new Page.LocatorOptions().setHasText("Menu"));
+							navigationMenu.click();
+							assertThat(navigationMenu).hasAttribute("aria-expanded", "true");
+							assertThat(page.locator("header .fr-nav .fr-menu").first()).isVisible();
+							page.locator("header .fr-menu-header button.fr-menu__btn").click();
+						})
+						.withChecks(page -> {
+							assertThat(page.locator("header .fr-menu-header button.fr-menu__btn")).hasAttribute("aria-expanded", "true");
+							assertThat(page.locator("header .fr-menu-header").getByText("joenathang@pm.me")).isVisible();
+							assertThat(page.locator("footer.fr-footer .fr-logo")).containsText("Vertigo");
+						}));
 	}
 }
