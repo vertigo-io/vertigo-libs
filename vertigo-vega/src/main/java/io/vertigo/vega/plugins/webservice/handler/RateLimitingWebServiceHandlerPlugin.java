@@ -62,6 +62,7 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 	private final VSecurityManager securityManager;
 	private final int windowSeconds;
 	private final long limitValue;
+	private final Optional<String> useHeaderUserIp; //use specific header as True-Client-Ip
 
 	/**
 	 * Hit counter by userKey.
@@ -77,6 +78,7 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 	 *
 	 * @param windowSeconds the time windows use to limit calls rate
 	 * @param limitValue the rate limit ceiling value
+	 * @param useHeaderUserIp Use a custom header for IP detection of an anonymous user (a header set by a CDN, like True-Client-Ip), else the address of the request
 	 * @param securityManager Security Manager
 	 * @param daemonManager Manager des daemons
 	 */
@@ -85,15 +87,18 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 			final VSecurityManager securityManager,
 			final DaemonManager daemonManager,
 			@ParamValue("windowSeconds") final Optional<Integer> windowSeconds,
-			@ParamValue("limitValue") final Optional<Long> limitValue) {
+			@ParamValue("limitValue") final Optional<Long> limitValue,
+			@ParamValue("useHeaderUserIp") final Optional<String> useHeaderUserIp) {
 		Assertion.check()
 				.isNotNull(securityManager)
 				.isNotNull(limitValue)
-				.isNotNull(windowSeconds);
+				.isNotNull(windowSeconds)
+				.isNotNull(useHeaderUserIp);
 		//-----
 		this.securityManager = securityManager;
 		this.limitValue = limitValue.orElse(DEFAULT_LIMIT_VALUE);
 		this.windowSeconds = windowSeconds.orElse(DEFAULT_WINDOW_SECONDS);
+		this.useHeaderUserIp = useHeaderUserIp;
 		//RateLimitingWebServiceHandlerPlugin::resetRateLimitWindow
 	}
 
@@ -129,12 +134,19 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 		return chain.handle(request, response, routeContext);
 	}
 
-	private static String obtainUserKey(final HttpServletRequest request, final Optional<UserSession> userSessionOpt) {
+	private String obtainUserKey(final HttpServletRequest request, final Optional<UserSession> userSessionOpt) {
 		//the session of an authenticated user, else the address of the client (all its requests share the same count), an IPv6 address by its /64 prefix
 		return userSessionOpt
 				.filter(UserSession::isAuthenticated)
 				.map(userSession -> userSession.getSessionUUID().toString())
-				.orElseGet(() -> RateLimitingManagerImpl.toIpv6Prefix(request.getRemoteAddr()));
+				.orElseGet(() -> RateLimitingManagerImpl.toIpv6Prefix(obtainUserIp(request)));
+	}
+
+	private String obtainUserIp(final HttpServletRequest request) {
+		//the address in the header set by the CDN if any, else the address of the request
+		return useHeaderUserIp
+				.flatMap(headerName -> RateLimitingManagerImpl.obtainUserIpFromHeader(request, headerName))
+				.orElseGet(request::getRemoteAddr);
 	}
 
 	private long touch(final String userKey) {

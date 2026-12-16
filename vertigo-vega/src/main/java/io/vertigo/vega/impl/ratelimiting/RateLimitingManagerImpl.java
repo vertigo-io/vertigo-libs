@@ -366,7 +366,19 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 		return Optional.empty();
 	}
 
-	private static Optional<String> obtainUserIpFromHeader(final HttpServletRequest request, final String headerName) {
+	/**
+	 * Reads the address of the client in a header : the first address of the header, without the empty ones and the local ones.
+	 * Also used by the rate limiting of the web services.
+	 *
+	 * @param request the request
+	 * @param headerName the name of the header (X-Forwarded-For, or a header set by a CDN like True-Client-Ip)
+	 * @return the address of the client, empty if the header is not found or holds only empty or local addresses
+	 */
+	public static Optional<String> obtainUserIpFromHeader(final HttpServletRequest request, final String headerName) {
+		Assertion.check()
+				.isNotNull(request)
+				.isNotNull(headerName);
+		//-----
 		final var ipEnumeration = request.getHeaders(headerName);
 		if (ipEnumeration != null) {
 			while (ipEnumeration.hasMoreElements()) {

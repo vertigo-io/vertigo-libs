@@ -20,6 +20,7 @@ package io.vertigo.vega.plugins.webservice.handler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.lang.reflect.Proxy;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,7 @@ public final class RateLimitingWebServiceHandlerPluginTest {
 	@Test
 	public void testIpv6AddressesOfSamePrefixShareACounter() throws Exception {
 		final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin = new RateLimitingWebServiceHandlerPlugin(stub(VSecurityManager.class), stub(DaemonManager.class),
-				Optional.empty(), Optional.empty());
+				Optional.empty(), Optional.empty(), Optional.empty());
 		assertEquals("149", handle(rateLimitingPlugin, "2001:db8:1:2::5"));
 		assertEquals("148", handle(rateLimitingPlugin, "2001:db8:1:2:aaaa:bbbb:cccc:dddd")); //same /64 : same counter
 		assertEquals("149", handle(rateLimitingPlugin, "2001:db8:1:3::5")); //another /64 : its own counter
@@ -63,7 +64,7 @@ public final class RateLimitingWebServiceHandlerPluginTest {
 		final VSecurityManager securityManager = (VSecurityManager) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { VSecurityManager.class },
 				(proxy, method, args) -> "getCurrentUserSession".equals(method.getName()) ? Optional.of(currentSession[0]) : null);
 		final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin = new RateLimitingWebServiceHandlerPlugin(securityManager, stub(DaemonManager.class),
-				Optional.empty(), Optional.empty());
+				Optional.empty(), Optional.empty(), Optional.empty());
 		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //not authenticated (the login) : counted by address
 		currentSession[0] = userSession;
 		assertEquals("149", handle(rateLimitingPlugin, "203.0.113.5")); //authenticated : its own counter, not the one of its address
@@ -74,10 +75,39 @@ public final class RateLimitingWebServiceHandlerPluginTest {
 		assertEquals("148", handle(rateLimitingPlugin, "203.0.113.5")); //another anonymous session : the counter of the address
 	}
 
+	@Test
+	public void testAnonymousUserCountedByHeaderUserIp() throws Exception {
+		final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin = new RateLimitingWebServiceHandlerPlugin(stub(VSecurityManager.class), stub(DaemonManager.class),
+				Optional.empty(), Optional.empty(), Optional.of("True-Client-Ip"));
+		assertEquals("149", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "203.0.113.5"))); //the address in the header set by the CDN
+		assertEquals("149", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "203.0.113.6"))); //another client behind the same CDN address : its own counter
+		assertEquals("148", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "203.0.113.5", "X-Forwarded-For", "198.51.100.7"))); //same client : same counter, X-Forwarded-For is not read
+		assertEquals("149", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "2001:db8:1:2::5"))); //an IPv6 address by its /64 prefix
+		assertEquals("148", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "2001:db8:1:2::6")));
+		assertEquals("149", handle(rateLimitingPlugin, "192.0.2.10", Map.of())); //no header : the address of the request
+	}
+
+	@Test
+	public void testHeaderUserIpNotReadWithoutParam() throws Exception {
+		final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin = new RateLimitingWebServiceHandlerPlugin(stub(VSecurityManager.class), stub(DaemonManager.class),
+				Optional.empty(), Optional.empty(), Optional.empty());
+		assertEquals("149", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "203.0.113.5")));
+		assertEquals("148", handle(rateLimitingPlugin, "192.0.2.10", Map.of("True-Client-Ip", "203.0.113.6"))); //without useHeaderUserIp : the address of the request
+	}
+
 	/** @return the remaining requests of the client */
 	private String handle(final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin, final String remoteAddr) throws Exception {
+		return handle(rateLimitingPlugin, remoteAddr, Map.of());
+	}
+
+	/** @return the remaining requests of the client */
+	private String handle(final RateLimitingWebServiceHandlerPlugin rateLimitingPlugin, final String remoteAddr, final Map<String, String> requestHeaders) throws Exception {
 		final HttpServletRequest request = (HttpServletRequest) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { HttpServletRequest.class },
-				(proxy, method, args) -> "getRemoteAddr".equals(method.getName()) ? remoteAddr : null);
+				(proxy, method, args) -> switch (method.getName()) {
+					case "getRemoteAddr" -> remoteAddr;
+					case "getHeaders" -> Collections.enumeration(Optional.ofNullable(requestHeaders.get(args[0])).stream().toList());
+					default -> null;
+				});
 		final HttpServletResponse response = (HttpServletResponse) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { HttpServletResponse.class },
 				(proxy, method, args) -> {
 					if ("addHeader".equals(method.getName())) {
