@@ -931,6 +931,74 @@ public class TestUi {
 		assertEquals("A description set by the page", textEditorValue());
 	}
 
+	/**
+	 * v-alert-unsaved-updates on the save button (it watches the movie) : the page is mounted, the opening of the text
+	 * editor does not modify the form, and leaving the page once the text is modified warns about the unsaved updates.
+	 */
+	@Test
+	public void testUnsavedUpdatesAreAlertedWhenLeavingThePage() throws Exception {
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		final WebElement editor = waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		assertEquals(Boolean.TRUE, ((JavascriptExecutor) driver).executeScript("return window.VUiPage !== undefined;"));
+		final String title = driver.getTitle();
+		assertFalse(isLeavingThePageAlerted(), "no update at the opening");
+		new Actions(driver).click(editor).keyDown(Keys.CONTROL).sendKeys(Keys.END).keyUp(Keys.CONTROL).sendKeys(" updated").perform();
+		assertEquals(TextEditorDemoController.DESCRIPTION + " updated", editor.getText());
+		assertTrue(isLeavingThePageAlerted(), "the text is updated");
+		assertEquals("*" + title, driver.getTitle());
+		// a navigation to another page
+		recordLeavingThePageAlert();
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		assertEquals("true", recordedLeavingThePageAlert());
+		assertEquals(title, driver.getTitle());
+	}
+
+	/** v-alert-unsaved-updates on the save button : no warning when leaving the page without update, nor by the save, nor after it. */
+	@Test
+	public void testUnsavedUpdatesAreNotAlertedWhenSaved() throws Exception {
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		WebElement editor = waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		// a navigation without update
+		recordLeavingThePageAlert();
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		editor = waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		assertEquals("false", recordedLeavingThePageAlert());
+		final String title = driver.getTitle();
+		// the save of an update
+		new Actions(driver).click(editor).keyDown(Keys.CONTROL).sendKeys("a").keyUp(Keys.CONTROL).sendKeys("Saved text").perform();
+		assertTrue(isLeavingThePageAlerted(), "the text is updated");
+		recordLeavingThePageAlert();
+		findElement(By.id("saveAction")).click();
+		assertEquals(baseUrl + "/test/textEditorDemo/_save", driver.getCurrentUrl());
+		assertEquals("Saved text", waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000).getText());
+		assertEquals("false", recordedLeavingThePageAlert());
+		assertFalse(isLeavingThePageAlerted(), "no update after the save");
+		assertEquals(title, driver.getTitle());
+	}
+
+	/** @return if leaving the page is prevented (a beforeunload event dispatched to the page is canceled) */
+	private static boolean isLeavingThePageAlerted() {
+		return (Boolean) ((JavascriptExecutor) driver).executeScript("""
+				const event = new Event('beforeunload', { cancelable: true });
+				window.dispatchEvent(event);
+				return event.defaultPrevented;
+				""");
+	}
+
+	/** Records, when the page is left, if leaving it is prevented (read by recordedLeavingThePageAlert on the next page). */
+	private static void recordLeavingThePageAlert() {
+		((JavascriptExecutor) driver).executeScript("""
+				sessionStorage.removeItem('leavingThePageAlerted');
+				window.addEventListener('beforeunload', event => sessionStorage.setItem('leavingThePageAlerted', event.defaultPrevented));
+				""");
+	}
+
+	/** @return if leaving the previous page was prevented ("true" or "false"), null if not recorded */
+	private static String recordedLeavingThePageAlert() {
+		return (String) ((JavascriptExecutor) driver).executeScript("return sessionStorage.getItem('leavingThePageAlerted');");
+	}
+
 	/** @return the value of the text editor, as the form sends it */
 	private static String textEditorValue() {
 		return findElement(By.name("vContext[movie][description]")).getAttribute("value");

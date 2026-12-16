@@ -19,7 +19,7 @@
 						:bubble-toolbar="[['bold', 'italic']]" />
 				</div>
 				<q-btn id="setDescription" label="Set the description" @click="vueData.movie.description = 'A description set by the page'"></q-btn>
-				<vu:button-submit id="saveAction" label="Save" action="@{_save}" color="primary" />
+				<vu:button-submit id="saveAction" label="Save" v-alert-unsaved-updates="'movie'" action="@{_save}" color="primary" />
 			</vu:block>
 		</vu:form>
 	</div>
