@@ -45,13 +45,13 @@ public record UiLibrarySwap(String name, String globalVersionExpression, String 
 	/**
 	 * Swappable libraries : name, version expression, the vendored versions (oldest first, the head.html default last), to
 	 * follow static/3rdParty.
-	 * For vue-dsfr, both builds hold the same Vertigo DSFR components, built with each vue-dsfr version.
+	 * For vue-dsfr, every build holds the same Vertigo DSFR components, built with each vue-dsfr version.
 	 */
 	private static final List<String[]> LIBRARIES = List.of(
 			new String[] { "quasar", "Quasar.version", "2.21.1", "2.35.6", "2.36.0" },
 			new String[] { "vue", "Vue.version", "3.5.39", "3.5.46", "3.5.47" },
 			new String[] { "axios", "axios.VERSION", "1.18.1", "1.21.1", "1.22.0" },
-			new String[] { "vue-dsfr", VUE_DSFR_VERSION_EXPRESSION, "8.17.0", "8.21.0" });
+			new String[] { "vue-dsfr", VUE_DSFR_VERSION_EXPRESSION, "8.17.0", "8.21.0", "9.4.1" });
 
 	/**
 	 * @param properties system properties : <name>.candidate enables the swap of a library, <name>.baseline is optional

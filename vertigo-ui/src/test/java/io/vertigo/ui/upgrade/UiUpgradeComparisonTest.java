@@ -60,8 +60,8 @@ import io.vertigo.ui.upgrade.scenarios.UiScenariosVue;
  * <ul>
  * <li>libraries : quasar.candidate / quasar.baseline, vue.candidate / vue.baseline, axios.candidate / axios.baseline
  * (a missing baseline is the head.html default version, or the previous vendored version when the candidate is the default) ;</li>
- * <li>vue-dsfr (the DSFR bundle of vertigo-ui-dsfr, in 3rdParty/dsfr/vue-dsfr@x.y.z/) : two versions are shipped (the default and
- * the previous one), both built with the same Vertigo DSFR components (npm run build-lib writes the folder of the installed vue-dsfr) :
+ * <li>vue-dsfr (the DSFR bundle of vertigo-ui-dsfr, in 3rdParty/dsfr/vue-dsfr@x.y.z/) : several versions are shipped (the default and
+ * the previous ones), all built with the same Vertigo DSFR components (npm run build-lib writes the folder of the installed vue-dsfr) :
  * vue-dsfr.candidate / vue-dsfr.baseline ;</li>
  * <li>-Dui.scenarios=&lt;regex&gt; plays the matching scenarios only (catalog-.*, dsfr-.*...). On Windows, mvn.cmd breaks
  * a value holding a | : use optional groups instead, (my)?(notif)? ;</li>

@@ -1,5 +1,5 @@
 // Copies the build into vertigo-ui, in a folder named by the vue-dsfr version : head.html loads 3rdParty/dsfr/vue-dsfr@<version>/
-// Two versions are shipped, as for quasar : the default one and the previous one (vueDsfrVersion param of vu:head).
+// Several versions are shipped, as for quasar : the default one and the previous ones (vueDsfrVersion param of vu:head).
 // Only what head.html loads is shipped : the UMD script (and its source map, referenced by the script) and the css, not the ES module.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 

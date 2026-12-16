@@ -68,6 +68,8 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [Vega] The Swagger UI page loads no font from Google Fonts : it calls no external site, its texts keep the fonts of swagger-ui (sans-serif, monospace)
 * [Ui] vertigo-ui keeps serving its local copies of the previous versions next to the defaults : vue 3.5.46 and 3.5.39 next to 3.5.47, quasar 2.35.6 and 2.21.1 next to 2.36.0, axios 1.21.1 and 1.18.1 next to 1.22.0 (those of 4.5.0 and of 4.4.1) ; chosen by the `vueJsVersion`, `quasarVersion` and `axiosVersion` params of `vu:head` / `vu:head-meta`
 * [DataFactory] A search query refused by ElasticSearch is logged as a warning, with its reason and the query (the user still gets the syntax error message)
+* [Ui] The Vertigo DSFR components are built with vue-dsfr 9.4.1 by default (`vueDsfrVersion` param of `vu:head` / `vu:head-meta`), 8.21.0 and 8.17.0 are still served
+* **[Ui] With vue-dsfr 9, a `dsfr-data-table` used directly in a page has no default `row-key` anymore (without it, its rows are identified by their position) ; `vu:dsfr-table` is not concerned**
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
   - thymeleaf-layout-dialect 3.4.0 -> 4.0.1, with Groovy 5 (its `layout:collect` processor is removed)
@@ -79,6 +81,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
   - vue 3.5.46 -> 3.5.47
   - quasar 2.35.6 -> 2.36.0
   - axios 1.21.1 -> 1.22.0
+  - @gouvminint/vue-dsfr 8.21.0 -> 9.4.1 (vertigo-ui-dsfr, the DSFR stays 1.14.4)
   - @tiptap/* 2.27.3 -> 3.35.2 (vertigo-ui-wysiwyg, the editor of `vu:text-editor` : its tag `v-wysiwyg`, its css and its global `WYSIWYG` are unchanged)
   - roboto v51 : the font files of v51 (the folder `roboto/v51` held the files of v47)
   - swagger-ui 5.20.1 -> 5.36.0 (Swagger UI embedded in vertigo-vega, with the oauth2-redirect page of 5.36.0, without the source maps)
