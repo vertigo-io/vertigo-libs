@@ -49,7 +49,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * **[Vega][DataModel] A web service param `UID<X>` received as an urn must be an urn of the entity `X`, else the request is refused (400) ; add `UID.fromURN(urn)` and `UID.fromURN(urn, entityClass)` (refuses an urn of another entity), `UID.of(urn)` is deprecated**
 * [DataModel] Fix the params of a criteria, named by field and value without ambiguity : two fields no longer share a param (`code` + `Postal75`, `codePostal` + `75`), the usual names are unchanged
 * [DataStore] The local copy of a large S3 object (more than 100 KB) is deleted when its stream is closed (it was deleted by the purge of the temp files) ; this copy and the temporary copy of a `VFile` (`VFileUtil.obtainReadOnlyPath`) are deleted when the copy fails
-* **[Database] The names, functions and times of the queries of `TimeSeriesManager` are checked (else `IllegalArgumentException`) ; the Flux plugin escapes the values written as strings**
+* **[Database] The names, functions and times of the queries of `TimeSeriesManager` are checked, 256 characters at most (else `IllegalArgumentException`) ; the Flux plugin escapes the values written as strings**
 * **[Account] A `!=` security rule on a security key with several values for the user is true only when the field is none of these values (it was true when the field differed from one of them)**
 * [Account] The check of a password does the same computation for a known or an unknown login (`authentication.store`, `authentication.text`) ; `PasswordHelper.checkPassword` compares in a constant time, a malformed encoded password gives false (it failed)
 * [DataFactory] The removal of the deleted key concepts from the index searches each id as a phrase, like the other reindex tasks

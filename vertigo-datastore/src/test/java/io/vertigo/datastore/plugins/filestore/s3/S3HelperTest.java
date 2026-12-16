@@ -45,8 +45,8 @@ public final class S3HelperTest {
 		final long tempFilesCount = countTempFiles();
 		//the same object read twice
 		for (int i = 0; i < 2; i++) {
+			//the temp file is not counted while the stream is open : on Linux, it is already unlinked from its directory
 			try (final InputStream inputStream = S3Helper.toLocalInputStream(s3Object(new ByteArrayInputStream(content)))) {
-				Assertions.assertEquals(tempFilesCount + 1, countTempFiles());
 				Assertions.assertArrayEquals(content, inputStream.readAllBytes());
 			}
 			Assertions.assertEquals(tempFilesCount, countTempFiles());

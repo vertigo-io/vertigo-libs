@@ -109,8 +109,8 @@ public final class RateLimitingRedisStorePluginTest {
 	@Test
 	public void testBanishmentsInProgressKeptInTheList() throws InterruptedException {
 		redisStorePlugin.banishUntil("203.0.113.5", Instant.now().plusSeconds(60));
-		redisStorePlugin.banishUntil("203.0.113.6", Instant.now().plusSeconds(1));
-		Thread.sleep(2_500);
+		redisStorePlugin.banishUntil("203.0.113.6", Instant.now().plusSeconds(2)); //the expiry of the Redis key is in whole seconds : at least 1
+		Thread.sleep(3_500);
 		assertEquals(List.of("203.0.113.5"), List.copyOf(redisStorePlugin.getBanishments().keySet()));
 	}
 }

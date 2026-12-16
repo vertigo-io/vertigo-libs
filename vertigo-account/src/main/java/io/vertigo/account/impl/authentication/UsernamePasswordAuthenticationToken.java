@@ -82,7 +82,7 @@ public final class UsernamePasswordAuthenticationToken implements Authentication
 			//the password is checked first, even for another principal : a known or an unknown login does the same computation
 			final boolean passwordOk = passwordHelper.checkPassword(((UsernamePasswordAuthenticationToken) trustedAuthenticationToken).getPassword(), password);
 			final boolean principalOk = trustedAuthenticationToken.getPrincipal().equals(username);
-			return principalOk & passwordOk;
+			return principalOk && passwordOk;
 		}
 		return false;
 	}
