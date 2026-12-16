@@ -70,6 +70,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [DataFactory] A search query refused by ElasticSearch is logged as a warning, with its reason and the query (the user still gets the syntax error message)
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
+  - thymeleaf-layout-dialect 3.4.0 -> 4.0.1, with Groovy 5 (its `layout:collect` processor is removed)
   - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
   - junit-jupiter-params 5.14.4 -> 6.1.3 (tests)
   - rest-assured 5.5.7 -> 7.0.0, with its JSON path engine json-path-gpath 7.0.0 (tests)
