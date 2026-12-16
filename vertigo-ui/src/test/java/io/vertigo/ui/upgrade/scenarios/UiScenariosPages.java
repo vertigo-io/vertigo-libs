@@ -30,6 +30,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.LoadState;
 
+import io.vertigo.ui.data.controllers.TextEditorDemoController;
 import io.vertigo.ui.upgrade.UiScenario;
 
 /**
@@ -41,6 +42,8 @@ public final class UiScenariosPages {
 	private static final Pattern CITY_PARAM = Pattern.compile(".*city=Saint-Jean-d'Ang%C3%A9ly$");
 	/** The ajax notification is shown by vu:messages (a q-card), not as a Quasar notification. */
 	private static final String AJAX_MESSAGE = ".q-card .q-item-label:has-text('Notif ajax')";
+	/** The value of the text editor, as the form sends it */
+	private static final String TEXT_EDITOR_VALUE = "input[name='vContext[movie][description]']";
 
 	private UiScenariosPages() {
 		//util
@@ -148,6 +151,28 @@ public final class UiScenariosPages {
 						.withChecks(page -> assertThat(page.locator(".q-dialog").first()).isVisible()),
 				UiScenario.page("components-editor-focus", FAMILY, "/componentsDemo/") // vu:text-editor (TipTap)
 						.withActions(page -> page.locator("[contenteditable=true] >> visible=true").first().click()),
+				// vu:text-editor : the value of the page is kept at the opening (a plain text, shown in a paragraph)
+				UiScenario.page("text-editor", FAMILY, "/textEditorDemo/")
+						.withChecks(page -> {
+							assertThat(page.locator(".demo-text-editor .tiptap p")).hasText(TextEditorDemoController.DESCRIPTION);
+							assertThat(page.locator(TEXT_EDITOR_VALUE)).hasValue(TextEditorDemoController.DESCRIPTION);
+						}),
+				// vu:text-editor : the text formatted with the toolbar and the bubble menu, then saved
+				UiScenario.page("text-editor-save", FAMILY, "/textEditorDemo/")
+						.withActions(page -> {
+							page.locator(".demo-text-editor .tiptap").click();
+							page.keyboard().press("Control+A");
+							page.keyboard().type("Saved text");
+							page.keyboard().press("Control+A");
+							page.locator(".demo-text-editor .v-wysiwyg > .toolbar button.mdi-format-bold").click();
+							page.locator(".toolbar.bubble button.mdi-format-italic").click();
+							page.locator(".demo-text-editor .v-wysiwyg > .toolbar button.mdi-format-list-bulleted").click();
+							submit(page, "#saveAction");
+						})
+						.withChecks(page -> {
+							assertThat(page.locator(".demo-text-editor .tiptap ul li strong em")).hasText("Saved text");
+							assertThat(page.locator(TEXT_EDITOR_VALUE)).hasValue("<ul><li><p><strong><em>Saved text</em></strong></p></li></ul>");
+						}),
 				UiScenario.page("components-form-errors", FAMILY, "/componentsDemo/")
 						.withActions(page -> {
 							page.locator(".q-btn:has-text('Save (with DtObj Check)')").click();

@@ -54,16 +54,19 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
 import io.vertigo.core.node.Node;
 import io.vertigo.ui.boot.JettyBoot;
 import io.vertigo.ui.boot.JettyBootParams;
+import io.vertigo.ui.data.controllers.TextEditorDemoController;
 import io.vertigo.ui.data.domain.movies.Movie;
 import io.vertigo.ui.data.services.movies.MovieServices;
 import io.vertigo.vega.webservice.model.UiObject;
@@ -874,6 +877,63 @@ public class TestUi {
 	private static Movie readStoredMovie(final ViewContextHttpTestSupport http, final HttpResponse<String> response) {
 		final var storedContext = http.readStoredContext(ViewContextHttpTestSupport.extractCtx(response.body())).orElseThrow();
 		return ((UiObject<Movie>) storedContext.get("movie")).getServerSideObject();
+	}
+
+	/** A page decorated by its layout (layout:decorate) : the head of both, the header of the layout and the content of the page in the section of the layout. */
+	@Test
+	public void testPageIsDecoratedByItsLayout() throws Exception {
+		final var http = new ViewContextHttpTestSupport(httpBaseUrl());
+		final String page = http.get("/test/movie/1000").body();
+		assertEquals(1, Pattern.compile("<title>").matcher(page).results().count(), page);
+		assertRendered("<title>Movie Detail</title>", page); // the title of the page
+		assertRendered("/test/static/css/mars.css", page); // the head of the layout
+		assertRendered("https://cdn.jsdelivr.net/npm/ol@v10.4.0/ol.css", page); // the head of the page
+		assertRendered("Command Center", page); // the header of the layout
+		// the content of the page, in the element of the layout (their attributes merged)
+		assertRendered(Pattern.compile("<div class=\"col content-body\">\\s*<div style=\"width:100%\">\\s*<v-map "), page);
+		assertFalse(page.contains("layout:"), page);
+	}
+
+	/** The text editor (vu:text-editor) : shows its value, formats the text with its toolbar and its bubble menu, and sends its value with the form. */
+	@Test
+	public void testTextEditorFormatsAndSavesItsText() throws Exception {
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		final WebElement editor = waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		assertEquals(TextEditorDemoController.DESCRIPTION, editor.getText());
+		new Actions(driver).click(editor).keyDown(Keys.CONTROL).sendKeys("a").keyUp(Keys.CONTROL).sendKeys("Saved text").perform();
+		assertEquals("<p>Saved text</p>", textEditorValue());
+		// the whole text : bold with the toolbar, italic with the bubble menu, then a bullet list with the toolbar
+		new Actions(driver).keyDown(Keys.CONTROL).sendKeys("a").keyUp(Keys.CONTROL).perform();
+		findElement(By.cssSelector(".demo-text-editor .v-wysiwyg > .toolbar button.mdi-format-bold")).click();
+		waitElement(By.cssSelector(".toolbar.bubble button.mdi-format-italic")).click();
+		findElement(By.cssSelector(".demo-text-editor .v-wysiwyg > .toolbar button.mdi-format-list-bulleted")).click();
+		assertEquals("<ul><li><p><strong><em>Saved text</em></strong></p></li></ul>", textEditorValue());
+		findElement(By.id("saveAction")).click();
+		assertEquals(baseUrl + "/test/textEditorDemo/_save", driver.getCurrentUrl());
+		// the saved value, shown again
+		assertEquals("Saved text", waitElement(By.cssSelector(".demo-text-editor .tiptap ul li strong em"), 5000).getText());
+		assertEquals("<ul><li><p><strong><em>Saved text</em></strong></p></li></ul>", textEditorValue());
+	}
+
+	/** The text editor keeps the value given by the page as is (at the opening, or set by the page) : the form is not modified by its opening. */
+	@Test
+	public void testTextEditorKeepsTheValueOfThePage() throws Exception {
+		driver.get(baseUrl + "/test/textEditorDemo/");
+		final WebElement editor = waitElement(By.cssSelector(".demo-text-editor .tiptap"), 5000);
+		assertEquals(TextEditorDemoController.DESCRIPTION, editor.getText());
+		assertEquals(TextEditorDemoController.DESCRIPTION, textEditorValue());
+		findElement(By.id("setDescription")).click();
+		final long start = System.currentTimeMillis();
+		while (!"A description set by the page".equals(editor.getText()) && System.currentTimeMillis() - start < 2000) {
+			Thread.sleep(100);
+		}
+		assertEquals("A description set by the page", editor.getText());
+		assertEquals("A description set by the page", textEditorValue());
+	}
+
+	/** @return the value of the text editor, as the form sends it */
+	private static String textEditorValue() {
+		return findElement(By.name("vContext[movie][description]")).getAttribute("value");
 	}
 
 	@Test
