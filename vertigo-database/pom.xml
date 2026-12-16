@@ -31,7 +31,7 @@
 			<dependency>
 				<groupId>org.liquibase</groupId>
 				<artifactId>liquibase-core</artifactId>
-				<version>4.33.0</version> <!-- 5.x requires jakarta migration + JDK21 -->
+				<version>4.33.0</version> <!-- kept on 4.x : 5.x is under the license FSL-1.1-ALv2, not OSI open source (Apache 2.0 only two years after each release) -->
 			</dependency>
 			<dependency>
 				<groupId>io.vertigo</groupId>
