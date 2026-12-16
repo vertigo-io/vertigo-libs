@@ -72,7 +72,9 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Filter to pre-compile vuejs template on the server-side to comply with CSP directives.
  * @author mlaroche
+ * @deprecated targets Vue 2 : not functional since Vertigo 4.0 (Vue 3), removed in 5.0
  */
+@Deprecated
 public final class VuejsSsrFilter extends AbstractFilter implements SimpleDefinitionProvider {
 	private static final int CONNECTION_TIMEOUT_MS = 500;
 	private static final String VUEJS_SSR_CACHE_URL_SUFFIX = "@SSR-";

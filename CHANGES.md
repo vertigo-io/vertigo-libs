@@ -70,6 +70,7 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
 * [DataFactory] A search query refused by ElasticSearch is logged as a warning, with its reason and the query (the user still gets the syntax error message)
 * [Ui] The Vertigo DSFR components are built with vue-dsfr 9.4.1 by default (`vueDsfrVersion` param of `vu:head` / `vu:head-meta`), 8.21.0 and 8.17.0 are still served
 * **[Ui] With vue-dsfr 9, a `dsfr-data-table` used directly in a page has no default `row-key` anymore (without it, its rows are identified by their position) ; `vu:dsfr-table` is not concerned**
+* [Ui] Deprecate the Vue.js template precompilation (`VuejsSsrFilter`, `vuiSsr` of `vu:page` / `vu:head`, `vertigo-ui-mpa-ssr.js`, `vertigo-ui-server-ssr`, optional `nashorn-core`) : it targets Vue 2 and is not functional since Vertigo 4.0 (Vue 3) ; it will be removed in 5.0
 * Update libs
   - tika-core 3.3.3 -> 3.4.0
   - thymeleaf-layout-dialect 3.4.0 -> 4.0.1, with Groovy 5 (its `layout:collect` processor is removed)
