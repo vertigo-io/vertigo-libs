@@ -48,6 +48,8 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 
 	private static final String TIMESERIES_CATEGORY = "timeseries";
 
+	/** Max length of a checked value (a name, a function or a time), checked before its pattern. */
+	private static final int MAX_VALUE_LENGTH = 256;
 	/** Name of a measure, a field, a tag, a filter key or a group by. */
 	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z0-9_.-]+");
 	/** Aggregate function, with its numeric arguments (quantile__q_0.9). */
@@ -220,7 +222,7 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 	}
 
 	private static void checkPattern(final Pattern pattern, final String value, final String kind) {
-		if (value == null || !pattern.matcher(value).matches()) {
+		if (value == null || value.length() > MAX_VALUE_LENGTH || !pattern.matcher(value).matches()) {
 			throw new IllegalArgumentException(StringUtil.format("Unsupported {0} : {1}", kind, value));
 		}
 	}

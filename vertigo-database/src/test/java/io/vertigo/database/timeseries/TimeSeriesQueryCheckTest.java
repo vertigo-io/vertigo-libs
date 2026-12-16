@@ -118,4 +118,16 @@ public final class TimeSeriesQueryCheckTest {
 		Assertions.assertThrows(IllegalArgumentException.class,
 				() -> timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:mean"), dataFilter, TimeFilter.builder("-3d", "now()").withTimeDim("one hour").build()));
 	}
+
+	@Test
+	public void testTooLongValues() {
+		final TimeFilter timeFilter = TimeFilter.builder("-3d", "now()").withTimeDim("1h").build();
+		final DataFilter dataFilter = DataFilter.builder("temperature").build();
+		Assertions.assertThrows(IllegalArgumentException.class,
+				() -> timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:max" + "__q_1".repeat(5_000)), dataFilter, timeFilter));
+		Assertions.assertThrows(IllegalArgumentException.class,
+				() -> timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:mean"), dataFilter, TimeFilter.builder("-3d", "now()").withTimeDim("1h".repeat(10_000)).build()));
+		Assertions.assertThrows(IllegalArgumentException.class,
+				() -> timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:mean"), dataFilter, TimeFilter.builder("-" + "1h".repeat(10_000), "now()").withTimeDim("1h").build()));
+	}
 }
