@@ -21,10 +21,14 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -171,6 +175,45 @@ public final class TimeSeriesTest {
 				DataFilter.builder("test").build(),
 				TimeFilter.builder("-1h", "now()").withTimeDim("1m").build(),
 				"home");
+	}
+
+	/**
+	 * The measures inserted are read : by tag value, by time and the values of a tag.
+	 */
+	@Test
+	public void testReadInsertedMeasures() {
+		final String run = UUID.randomUUID().toString(); // the measures of this test only
+		final Instant now = Instant.now();
+		timeSeriesManager.insertMeasures("vertigo-test", List.of(
+				Measure.builder("testRead").time(now.minusSeconds(3)).addField("temp", 11).tag("location", "home").tag("run", run).build(),
+				Measure.builder("testRead").time(now.minusSeconds(2)).addField("temp", 12).tag("location", "home").tag("run", run).build(),
+				Measure.builder("testRead").time(now.minusSeconds(1)).addField("temp", 5).tag("location", "office").tag("run", run).build()));
+		final DataFilter dataFilter = DataFilter.builder("testRead").addFilter("run", run).build();
+
+		final TabularDatas tabularDatas = timeSeriesManager.getTabularData(
+				"vertigo-test",
+				List.of("temp:sum"),
+				dataFilter,
+				TimeFilter.builder("-1h", "now()").build(),
+				"location");
+		final Map<String, Double> sumByLocation = tabularDatas.tabularDataSeries().stream()
+				.collect(Collectors.toMap(
+						serie -> (String) serie.getValues().get("location"),
+						serie -> ((Number) serie.getValues().get("temp:sum")).doubleValue()));
+		Assertions.assertEquals(Map.of("home", 23.0, "office", 5.0), sumByLocation);
+
+		final TimedDatas timedDatas = timeSeriesManager.getTimeSeries(
+				"vertigo-test",
+				List.of("temp:sum"),
+				dataFilter,
+				TimeFilter.builder("-1h", "now()").withTimeDim("1m").build());
+		Assertions.assertFalse(timedDatas.timedDataSeries().isEmpty());
+		Assertions.assertEquals(28.0, timedDatas.timedDataSeries().stream()
+				.mapToDouble(serie -> ((Number) serie.getValues().get("temp:sum")).doubleValue())
+				.sum());
+
+		final List<String> locations = timeSeriesManager.getTagValues("vertigo-test", "testRead", "location");
+		Assertions.assertTrue(locations.containsAll(List.of("home", "office")));
 	}
 
 	private NodeConfig buildNodeConfig() {
