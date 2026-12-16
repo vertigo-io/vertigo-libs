@@ -3611,27 +3611,30 @@ function Xa(e, t, n, r, i, a) {
 var Za = /*#__PURE__*/ l(Ka, [["render", Xa]]), Qa = {
 	mounted: function(e, t, n) {
 		var r = t.value;
-		if (!window.watcherUpdates && (window.watcherUpdates = {
-			originalDocumentTitle: document.title,
-			updates_detected: !1,
-			acceptedUpdates: function() {
-				window.watcherUpdates.updates_detected = !1, document.title = window.watcherUpdates.originalDocumentTitle;
-			},
-			beforeWindowUnload: function(e) {
-				window.watcherUpdates.updates_detected && (e.preventDefault(), e.returnValue = "Voulez-vous quitter cette page ? \n Les modifications que vous avez apportées ne seront peut-être pas enregistrées");
+		if (typeof r != "string") console.error("v-alert-unsaved-updates needs the vueData keys to watch, as a javascript string : v-alert-unsaved-updates=\"'object1,object2'\"");
+		else {
+			if (!window.watcherUpdates && (window.watcherUpdates = {
+				originalDocumentTitle: document.title,
+				updates_detected: !1,
+				acceptedUpdates: function() {
+					window.watcherUpdates.updates_detected = !1, document.title = window.watcherUpdates.originalDocumentTitle;
+				},
+				beforeWindowUnload: function(e) {
+					window.watcherUpdates.updates_detected && (e.preventDefault(), e.returnValue = "Voulez-vous quitter cette page ? \n Les modifications que vous avez apportées ne seront peut-être pas enregistrées");
+				}
+			}, window.addEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload), t.instance.$root.uiMessageStack)) {
+				var i = t.instance.$root.uiMessageStack, a = i.globalErrors.length > 0;
+				for (let e of r.split(",")) if (a ||= i.objectFieldErrors[e]) break;
+				a && (window.watcherUpdates.updates_detected = !0);
 			}
-		}, window.addEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload), t.instance.$root.uiMessageStack)) {
-			var i = t.instance.$root.uiMessageStack, a = i.globalErrors.length > 0;
-			for (let e of r.split(",")) if (a ||= i.objectFieldErrors[e]) break;
-			a && (window.watcherUpdates.updates_detected = !0);
+			e.addEventListener("click", window.watcherUpdates.acceptedUpdates);
+			for (let e of r.split(",")) t.instance.$root.$watch("vueData." + e, function() {
+				window.watcherUpdates.updates_detected = !0, document.title = "*" + window.watcherUpdates.originalDocumentTitle;
+			}, { deep: !0 });
 		}
-		e.addEventListener("click", window.watcherUpdates.acceptedUpdates);
-		for (let e of r.split(",")) t.instance.$root.$watch("vueData." + e, function() {
-			window.watcherUpdates.updates_detected = !0, document.title = "*" + window.watcherUpdates.originalDocumentTitle;
-		}, { deep: !0 });
 	},
 	unmounted: function() {
-		window.removeEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload);
+		window.watcherUpdates && window.removeEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload);
 	}
 }, $a = { mounted: function(e, t, n) {
 	t.value && !window.autofocus && (window.autofocus = !0, e.focus());
