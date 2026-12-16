@@ -142,7 +142,7 @@ public class OIDCWebAuthenticationPlugin implements WebAuthenticationPlugin<OIDC
 	@Override
 	public Optional<String> getRequestedUri(final HttpServletRequest httpRequest) {
 		final var additionalInfos = oidcClient.retrieveAdditionalInfos(
-				URI.create(WebAuthenticationUtil.getRequestedUriWithQueryString(httpRequest)),
+				resolveResponseUri(httpRequest),
 				OIDCSessionStateStorage.of(httpRequest.getSession()));
 
 		return Optional.ofNullable((String) additionalInfos.get(REQUESTED_URI));
@@ -154,7 +154,7 @@ public class OIDCWebAuthenticationPlugin implements WebAuthenticationPlugin<OIDC
 		final HttpSession session = httpRequest.getSession();
 
 		final var oidcTokens = oidcClient.parseResponse(
-				URI.create(WebAuthenticationUtil.getRequestedUriWithQueryString(httpRequest)),
+				resolveResponseUri(httpRequest),
 				resolveCallbackUri(httpRequest),
 				OIDCSessionStateStorage.of(session));
 
@@ -175,6 +175,13 @@ public class OIDCWebAuthenticationPlugin implements WebAuthenticationPlugin<OIDC
 	private URI resolveCallbackUri(final HttpServletRequest httpRequest) {
 		final var externalUrl = resolveExternalUrl(httpRequest);
 		return URI.create(externalUrl + getCallbackUrl());
+	}
+
+	/**
+	 * The response of the OIDC provider : the requested uri with its parameters, absolute (the OIDC client needs an absolute uri).
+	 */
+	private URI resolveResponseUri(final HttpServletRequest httpRequest) {
+		return URI.create(resolveExternalUrl(httpRequest) + WebAuthenticationUtil.getRequestedUriWithQueryString(httpRequest));
 	}
 
 	/** {@inheritDoc} */
