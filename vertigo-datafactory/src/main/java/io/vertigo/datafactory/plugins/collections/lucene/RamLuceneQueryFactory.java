@@ -96,7 +96,7 @@ final class RamLuceneQueryFactory {
 				queryBuilder.add(queryParser.parse(filter.getFilterValue(), null),
 						isExclusion(filter) ? BooleanClause.Occur.MUST_NOT : BooleanClause.Occur.MUST);
 			} catch (final QueryNodeException e) {
-				throw WrappedException.wrap(e, "Erreur lors de la création du filtrage de la requete");
+				throw WrappedException.wrap(e, "Erreur lors de la création du filtrage de la requête");
 			}
 		}
 		return queryBuilder.build();

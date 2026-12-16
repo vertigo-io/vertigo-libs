@@ -17,7 +17,7 @@
             <template v-if="$props.simple" v-slot:header ></template> 
             <template v-else v-slot:header="slotProps">
                 <div class="q-uploader__header-content flex flex-center no-wrap q-gutter-xs">
-                    <q-btn v-if="slotProps.queuedFiles.length > 0 && !slotProps.readonly" type="a" :icon="$q.iconSet.uploader.clear_all" flat dense @click="slotProps.removeQueuedFiles">
+                    <q-btn v-if="slotProps.queuedFiles.length > 0 && !slotProps.readonly" type="a" :icon="$q.iconSet.uploader.clear_all" :aria-label="$q.lang.vui.uploader.clear_all" flat dense @click="slotProps.removeQueuedFiles">
                        <q-tooltip>{{$q.lang.vui.uploader.clear_all}}</q-tooltip>
                     </q-btn>
                     <div class="col column justify-center">
@@ -26,11 +26,11 @@
                       <div v-else class="q-uploader__subtitle">{{getGlobalSizeLabel()}}</div>
                     </div>
                     <q-spinner v-if="slotProps.isUploading" class="q-uploader__spinner"></q-spinner>
-                    <q-btn v-if="slotProps.isUploading  && !slotProps.readonly" type="a" href="#" :icon="$q.iconSet.uploader.clear" flat dense @click="slotProps.abort">
+                    <q-btn v-if="slotProps.isUploading  && !slotProps.readonly" type="a" href="#" :icon="$q.iconSet.uploader.clear" :aria-label="$q.lang.vui.uploader.abort" flat dense @click="slotProps.abort">
                         <q-tooltip>{{$q.lang.vui.uploader.abort}}</q-tooltip>
                     </q-btn>
 					<div v-if="globalCanAddFiles(slotProps.files) && !slotProps.readonly" class="relative-position">
-	                    <q-btn :icon="$q.iconSet.uploader.add" flat dense @click="slotProps.pickFiles"></q-btn>
+	                    <q-btn :icon="$q.iconSet.uploader.add" :aria-label="$q.lang.vui.uploader.add" flat dense @click="slotProps.pickFiles"></q-btn>
                         <q-tooltip>{{$q.lang.vui.uploader.add}}</q-tooltip>
                         <q-uploader-add-trigger :id="$props.inputId"></q-uploader-add-trigger>
 					</div>
@@ -62,7 +62,7 @@
                                             <div class="q-uploader__title">{{file.name}}</div>
                                             </div>
                                             <q-circular-progress v-if="file.__status === 'uploading'" :value="file.__progress" :min="0" :max="1" :indeterminate="file.__progress === 0"></q-circular-progress>
-                                            <q-btn v-if="file.__status === 'failed'" round dense flat :icon="$q.iconSet.uploader['clear']"  @click="slotProps.removeFile(file)"></q-btn>
+                                            <q-btn v-if="file.__status === 'failed'" round dense flat :icon="$q.iconSet.uploader['clear']" :aria-label="$q.lang.vui.uploader.remove" @click="slotProps.removeFile(file)"></q-btn>
                                         </div>
                                     </div>
                                 </template>
@@ -88,11 +88,11 @@
                     <div class="q-field__after q-field__marginal row no-wrap items-center" v-if="$props.simple && !$props.readonly">
                             <q-spinner v-if="slotProps.isUploading" class="q-uploader__spinner"></q-spinner> 
 							<div v-if="globalCanAddFiles(slotProps.files)" class="relative-position">
-								<q-btn :icon="$q.iconSet.uploader.add" flat dense @click="slotProps.pickFiles"></q-btn>
+								<q-btn :icon="$q.iconSet.uploader.add" :aria-label="$q.lang.vui.uploader.add" flat dense @click="slotProps.pickFiles"></q-btn>
 								<q-tooltip>{{$q.lang.vui.uploader.add}}</q-tooltip>
                                 <q-uploader-add-trigger :id="$props.inputId"></q-uploader-add-trigger>
 							</div>
-                            <q-btn v-if="slotProps.isUploading" type="a" :icon="$q.iconSet.uploader.clear" flat dense 
+                            <q-btn v-if="slotProps.isUploading" type="a" :icon="$q.iconSet.uploader.clear" :aria-label="$q.lang.vui.uploader.abort" flat dense 
                                 @click="slotProps.abort">
                                 <q-tooltip>{{$q.lang.vui.uploader.abort}}</q-tooltip>
                             </q-btn>

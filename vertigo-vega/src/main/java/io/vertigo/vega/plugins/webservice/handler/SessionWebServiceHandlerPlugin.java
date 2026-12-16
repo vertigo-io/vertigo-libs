@@ -26,6 +26,7 @@ import io.vertigo.core.lang.Assertion;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
 import io.vertigo.vega.webservice.definitions.WebServiceDefinition;
 import io.vertigo.vega.webservice.exception.SessionException;
+import io.vertigo.vega.webservice.exception.TooManyRequestException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -69,11 +70,17 @@ public final class SessionWebServiceHandlerPlugin implements WebServiceHandlerPl
 	public Object handle(final HttpServletRequest request, final HttpServletResponse response, final WebServiceCallContext routeContext, final HandlerChain chain) throws SessionException {
 		final HttpSession session = request.getSession(true); //obtain session (create if needed)
 		final UserSession user = obtainUserSession(session);
+		final boolean authenticatedBefore = user.isAuthenticated();
 		try {
 			// Bind userSession to SecurityManager
 			securityManager.startCurrentUserSession(user);
 
-			return chain.handle(request, response, routeContext);
+			final Object result = chain.handle(request, response, routeContext);
+			if (!authenticatedBefore && user.isAuthenticated() && !response.isCommitted()) {
+				//this web service did the login, its result is not sent yet : renews the session id, its content is kept
+				request.changeSessionId();
+			}
+			return result;
 		} catch (final VSecurityException e) {
 			if (session.isNew()) {
 				//If a new session is badly use, we invalid it (light protection against DDOS)
@@ -83,6 +90,12 @@ public final class SessionWebServiceHandlerPlugin implements WebServiceHandlerPl
 			} else if (!user.isAuthenticated()) {
 				//If user isn't authenticated, it need a authentication (http 401) like a session expiration
 				throw (SessionException) new SessionException("Authentication mandatory").initCause(e);
+			}
+			throw e;
+		} catch (final TooManyRequestException e) {
+			if (session.isNew()) {
+				//a session created by a request refused by the rate limiting is not kept
+				session.invalidate();
 			}
 			throw e;
 		} finally {

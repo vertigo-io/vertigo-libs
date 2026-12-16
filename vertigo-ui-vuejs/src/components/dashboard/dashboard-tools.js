@@ -34,7 +34,7 @@ export function getColors(colorName, nbSeries, opacity) {
 	}
 	var resultColors;
 	var isCycle = mainColors[0] == mainColors[mainColors.length-1];
-	var resultColors = interpolation(mainColors, nbSeries + (isCycle ? 1 : 0)); //si les couleurs représente un cycle, on exclue la derniére couleur (qui est aussi la premiére)
+	var resultColors = interpolation(mainColors, nbSeries + (isCycle ? 1 : 0)); //si les couleurs représentent un cycle, on exclut la dernière couleur (qui est aussi la première)
 	
 	if (opacity) {
 		// use the alpha
@@ -96,7 +96,7 @@ function  _point2PointColors(mainColors, nbColors, colorInterpolation) {
 			var color = colorInterpolation(j / nbInterpolatedColorDegree, c1, c2, c3, c4);
 			interpolatedColor.push(color);
 		}
-		startJ = 1; //on ne refait pas le premier point (dejé atteint)
+		startJ = 1; //on ne refait pas le premier point (déjà atteint)
 	}
 	var result = new Array();
 	for (var i = 0; i < nbColors; i++) {

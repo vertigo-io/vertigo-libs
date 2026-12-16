@@ -33,7 +33,7 @@ export default {
         },
         commands : {
             globalPlaceholder : "Taper / pour afficher les commandes disponibles",
-            executeCommand : "Appuyer sur entrée pour executer la commande",
+            executeCommand : "Appuyer sur entrée pour exécuter la commande",
             linkLabel : "Voir les détails"
         },
 		uploader : {

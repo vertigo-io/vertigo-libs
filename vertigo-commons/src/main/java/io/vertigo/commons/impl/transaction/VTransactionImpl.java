@@ -247,7 +247,7 @@ final class VTransactionImpl implements VTransactionWritable {
 			//Si il existe une transaction imbriquée non terminée
 			//alors on note qu'il existe une erreur et on la rollback
 			innerTransaction.doRollback();
-			throwable = new IllegalStateException("La transaction imbriquée doit être terminée(Commit ou Rollback) avant la transaction parente");
+			throwable = new IllegalStateException("La transaction imbriquée doit être terminée (Commit ou Rollback) avant la transaction parente");
 		}
 		return throwable;
 	}
@@ -358,7 +358,7 @@ final class VTransactionImpl implements VTransactionWritable {
 				if (resource instanceof VTransaction) {
 					//Si la ressource est elle même une transaction, elle ne doit pas etre commitée de cette facon implicite
 					autoCloseableResource.rollback();
-					throw new IllegalStateException("La transaction incluse dans la transaction courante n'a pas été commité correctement");
+					throw new IllegalStateException("La transaction incluse dans la transaction courante n'a pas été commitée correctement");
 				}
 				autoCloseableResource.commit();
 			}

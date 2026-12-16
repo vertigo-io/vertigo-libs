@@ -145,7 +145,7 @@ final class ReindexTask implements Runnable {
 		final String indexIdFieldName = searchIndexDefinition.getKeyConceptDtDefinition().getIdField().get().name();
 		final String filterValue = removedUris
 				.stream()
-				.map(uri -> String.valueOf(Serializable.class.cast(uri.getId())))
+				.map(uri -> "\"" + Serializable.class.cast(uri.getId()) + "\"") //each id is a phrase (an id has no " nor \)
 				.collect(Collectors.joining(" OR ", indexIdFieldName + ":(", ")"));
 		return ListFilter.of(filterValue);
 	}

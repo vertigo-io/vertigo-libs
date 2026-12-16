@@ -38,6 +38,8 @@ import io.vertigo.core.node.config.NodeConfig;
 import io.vertigo.datastore.TestUtil;
 import io.vertigo.datastore.filestore.data.domain.fileinfo.FileInfoTemp;
 import io.vertigo.datastore.filestore.model.FileInfo;
+import io.vertigo.datastore.filestore.model.FileInfoURI;
+import io.vertigo.datastore.filestore.model.FileInfoURIUrnAdapter;
 import io.vertigo.datastore.filestore.model.VFile;
 
 /**
@@ -275,6 +277,24 @@ public abstract class AbstractFileStoreManagerTest {
 			//Ne marche pas sur la PIC pour cause de charset sur le àé
 			//Assertions.assertTrue("Test contenu du fichier : " + secureSubString(read, 15579, "adieu !à ;"), read.indexOf("adieu !à ;") > 0);
 		}
+	}
+
+	@Test
+	public void testFileInfoURIUrnAdapter() {
+		final VFile vFile = TestUtil.createVFile("./data/lautreamont.txt", AbstractFileStoreManagerTest.class);
+		final FileInfoURI fileInfoURI = new FileInfoURI(new FileInfoTemp(vFile).getDefinition(), 1234L);
+		final FileInfoURIUrnAdapter adapter = new FileInfoURIUrnAdapter();
+		//a file reference read and written as its urn
+		Assertions.assertEquals(fileInfoURI.toURN(), adapter.toBasic(fileInfoURI));
+		Assertions.assertEquals(fileInfoURI, adapter.toJava(fileInfoURI.toURN(), FileInfoURI.class));
+		Assertions.assertEquals(1234L, adapter.toJava(fileInfoURI.toURN(), FileInfoURI.class).getKey());
+		//no value
+		Assertions.assertNull(adapter.toBasic(null));
+		Assertions.assertNull(adapter.toJava(null, FileInfoURI.class));
+		Assertions.assertNull(adapter.toJava(" ", FileInfoURI.class));
+		//an urn without its definition
+		Assertions.assertThrows(IllegalArgumentException.class, () -> adapter.toJava("1234", FileInfoURI.class));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> adapter.toJava("@1234", FileInfoURI.class));
 	}
 
 	private String readFileContent(final VFile vFile) throws IOException {

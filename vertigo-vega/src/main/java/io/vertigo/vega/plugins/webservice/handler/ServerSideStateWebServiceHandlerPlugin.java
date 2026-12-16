@@ -122,7 +122,9 @@ public final class ServerSideStateWebServiceHandlerPlugin implements WebServiceH
 		} else {
 			serverSideObjectOpt = tokenManager.get(accessToken);
 		}
+		//the kind of the token is checked on its value : it is meant to be part of the key (planned for the next major version)
 		final Serializable serverSideObject = serverSideObjectOpt
+				.filter(DataObject.class::isInstance) //only a server side state of an object (not another token of the TokenManager)
 				//same message for no ServerSideToken or bad ServerSideToken
 				.orElseThrow(() -> new VSecurityException(SERVER_SIDE_MANDATORY));
 

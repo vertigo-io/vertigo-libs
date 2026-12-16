@@ -26,7 +26,7 @@ import io.vertigo.core.locale.LocaleMessageKey;
  */
 public enum SearchResource implements LocaleMessageKey {
 	/**
-	 * Search syntax error.\nDon't use ( ) [ ] or check you closed them. OR and AND are supported but must be between two keywords.
+	 * Search syntax error.\nDon't use ( ) [ ] or check that you closed them. OR and AND are supported but must be between two keywords.
 	 */
 	DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR,
 
@@ -34,5 +34,10 @@ public enum SearchResource implements LocaleMessageKey {
 	 * Search index struct error.\nSorted or aggregated fields must be declared as keyword, sortable or facetable in your SmartType.
 	 */
 	DATAFACTORY_SEARCH_INDEX_FIELDDATA_ERROR,
+
+	/**
+	 * Search too long.\nUse at most {0} characters.
+	 */
+	DATAFACTORY_SEARCH_QUERY_TOO_LONG,
 
 }

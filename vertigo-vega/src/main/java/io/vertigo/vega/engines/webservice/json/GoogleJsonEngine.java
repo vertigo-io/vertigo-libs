@@ -273,18 +273,20 @@ public final class GoogleJsonEngine implements JsonEngine, Activeable {
 		public UID deserialize(final JsonElement json, final Type paramType, final JsonDeserializationContext paramJsonDeserializationContext) {
 			final String uidJsonValue = json.getAsString();
 			if (paramType instanceof ParameterizedType
-					&& uidJsonValue != null && uidJsonValue.indexOf('@') == -1) { //Temporaly we accecpt two UID patterns : key only or urn
+					&& ((ParameterizedType) paramType).getActualTypeArguments()[0] instanceof Class) {
+				//the uid must be one of the declared type : an urn is checked before resolving its definition
 				final Class<Entity> entityClass = (Class<Entity>) ((ParameterizedType) paramType).getActualTypeArguments()[0]; //we known that UID has one parameterized type
 				final DataDefinition entityDefinition = DataModelUtil.findDataDefinition(entityClass);
-				Object entityId;
 				try {
-					entityId = smartTypeManager.stringToValue(entityDefinition.getIdField().get().smartTypeDefinition(), uidJsonValue);
-				} catch (final FormatterException e) {
-					throw new JsonParseException("Unsupported UID format " + uidJsonValue, e);
+					if (uidJsonValue.indexOf('@') == -1) { //Temporaly we accecpt two UID patterns : key only or urn
+						return UID.of(entityClass, smartTypeManager.stringToValue(entityDefinition.getIdField().get().smartTypeDefinition(), uidJsonValue));
+					}
+					return UID.fromURN(uidJsonValue, entityClass);
+				} catch (final FormatterException | IllegalArgumentException e) {
+					throw new JsonSyntaxException("UID of " + entityDefinition.getName() + " expected", e);
 				}
-				return UID.of(entityClass, entityId);
 			}
-			return UID.of(uidJsonValue);
+			return UID.fromURN(uidJsonValue);
 		}
 	}
 

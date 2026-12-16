@@ -22,6 +22,7 @@ import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -212,6 +213,33 @@ abstract class AbstractSearchManagerStoreTest {
 		}
 		waitAndExpectIndexation(initialDbItemSize - 1);
 		Assertions.assertEquals(0, query("id:10001"));
+	}
+
+	/**
+	 * Test of the index update after the delete of an item whose id starts with '-'.
+	 * Only its document is removed.
+	 *
+	 * @throws SQLException if some error in test
+	 */
+	@Test
+	public void testIndexDeleteDataIdStartingWithMinus() throws SQLException {
+		testIndexAllQuery();
+
+		try (final SqlConnectionCloseable connectionCloseable = new SqlConnectionCloseable(dataBaseManager)) {
+			execCallableStatement(connectionCloseable.getConnection(), "insert into item(ID, MANUFACTURER, MODEL, DESCRIPTION, ITEM_YEAR, KILO, PRICE, CONSOMMATION, MOTOR_TYPE, LAST_MODIFIED) "
+					+ "values (-5, 'Acme', 'Martin', 'Demonstration car', 1978, 1500, 12000, 7.6, 'essence', now())");
+			connectionCloseable.commit();
+		}
+		searchManager.markAsDirty(List.of(createURI(-5L)));
+		waitAndExpectIndexation(initialDbItemSize + 1);
+		Assertions.assertEquals(1, query("id:\"-5\""));
+
+		try (VTransactionWritable transaction = transactionManager.createCurrentTransaction()) {
+			entityStoreManager.delete(createURI(-5L));
+			transaction.commit();
+		}
+		waitAndExpectIndexation(0, "id:\"-5\"");
+		Assertions.assertEquals(initialDbItemSize, query("*:*"));
 	}
 
 	/**

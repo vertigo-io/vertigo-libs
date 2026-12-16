@@ -23,11 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 import org.apache.logging.log4j.Level;
@@ -49,7 +51,11 @@ import org.opensaml.xmlsec.signature.support.Signer;
 import org.w3c.dom.Element;
 
 import io.vertigo.connectors.saml2.OpenSAMLUtil;
+import io.vertigo.connectors.saml2.SAML2DeploymentConnector;
+import io.vertigo.connectors.saml2.SAML2IpConfigPlugin;
+import io.vertigo.connectors.saml2.SAML2SpKeyPlugin;
 import io.vertigo.core.lang.VSystemException;
+import io.vertigo.core.resource.ResourceManager;
 import net.shibboleth.shared.xml.SerializeSupport;
 
 /**
@@ -68,6 +74,23 @@ class SAML2WebAuthenticationPluginTest {
 		idpNext = generateCredential();
 		other = generateCredential();
 		signature = signedResponse().getSignature();
+	}
+
+	@Test
+	void testExternalUrlMandatory() {
+		assertThrows(IllegalStateException.class, () -> pluginWithExternalUrl(Optional.empty()));
+		assertEquals(Optional.of("https://app.example.org"), pluginWithExternalUrl(Optional.of("https://app.example.org")).getExternalUrlOptional());
+	}
+
+	private static SAML2WebAuthenticationPlugin pluginWithExternalUrl(final Optional<String> externalUrlOpt) {
+		final var connector = new SAML2DeploymentConnector(Optional.empty(), "client", externalUrlOpt,
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+				proxyOf(SAML2SpKeyPlugin.class), proxyOf(SAML2IpConfigPlugin.class), proxyOf(ResourceManager.class));
+		return new SAML2WebAuthenticationPlugin(Optional.empty(), Optional.empty(), Optional.empty(), List.of(connector));
+	}
+
+	private static <T> T proxyOf(final Class<T> type) {
+		return type.cast(Proxy.newProxyInstance(SAML2WebAuthenticationPluginTest.class.getClassLoader(), new Class[] { type }, (proxy, method, args) -> null));
 	}
 
 	@Test

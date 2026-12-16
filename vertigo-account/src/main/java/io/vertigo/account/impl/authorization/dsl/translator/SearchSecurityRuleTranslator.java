@@ -36,7 +36,7 @@ import io.vertigo.datamodel.data.definitions.DataField;
  */
 public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTranslator<SearchSecurityRuleTranslator> {
 
-	private static final String ES_ALWAYS_FALSE = "_exists_:always_false";//can't test any field : should use _exists_
+	public static final String ES_ALWAYS_FALSE = "_exists_:always_false";//can't test any field : should use _exists_
 	private static final String ES_EXISTS_CRITERIA = "_exists_";
 	private static final String DEFAULT_BOOL_SEP = " ";
 
@@ -87,6 +87,8 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 			final List<Serializable> userValues = getUserCriteria(userPropertyValue.getUserProperty());
 			if (!userValues.isEmpty()) {
 				final boolean useParenthesisAroundValue = userValues.size() > 1;
+				//a != rule is checked against each value of the user (each one mandatory : AND), the other rules against one of them (OR)
+				final boolean andValues = expressionDefinition.getOperator() == ValueOperator.NEQ;
 				String sep = "";
 				if (useParenthesisAroundValue && mandatory) {
 					query.append('+');
@@ -104,18 +106,13 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 													"Security keys must be serializable AND comparable (here : {0})", userValue.getClass().getComponentType())));
 					//----
 					query.append(sep);
-					appendExpression(query, expressionDefinition.getFieldName(), expressionDefinition.getOperator(), userValue, mandatory && !useParenthesisAroundValue);
+					appendExpression(query, expressionDefinition.getFieldName(), expressionDefinition.getOperator(), userValue, useParenthesisAroundValue ? andValues : mandatory);
 					sep = " ";
 				}
 				query.append(useParenthesisAroundValue ? ")" : "");
 			} else {
-				//always false
-				if (mandatory) {
-					query.append('+');
-				}
-				query.append(ES_ALWAYS_FALSE);
+				appendAlwaysFalse(query, mandatory);
 			}
-			//always false
 		} else if (expressionDefinition.getValue() instanceof RuleFixedValue) {
 			appendExpression(query, expressionDefinition.getFieldName(), expressionDefinition.getOperator(), ((RuleFixedValue) expressionDefinition.getValue()).getFixedValue(), mandatory);
 		} else {
@@ -148,8 +145,15 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 		} else if (operator == ValueOperator.EQ) {
 			appendSimpleExpression(query, ES_EXISTS_CRITERIA, ValueOperator.NEQ, fieldName, false, mandatory);
 		} else {
-			query.append(ES_ALWAYS_FALSE);
+			appendAlwaysFalse(query, mandatory);
 		}
+	}
+
+	private static void appendAlwaysFalse(final StringBuilder query, final boolean mandatory) {
+		if (mandatory) {
+			query.append('+');
+		}
+		query.append(ES_ALWAYS_FALSE);
 	}
 
 	private static void appendSimpleExpression(final StringBuilder query, final String fieldName, final ValueOperator operator, final List<Serializable> userValues, final boolean strict,
@@ -182,6 +186,8 @@ public final class SearchSecurityRuleTranslator extends AbstractSecurityRuleTran
 			if (operator == ValueOperator.NEQ && !mandatory) {
 				query.append(')');
 			}
+		} else { //values list is only used with EQ : no value, no access
+			appendAlwaysFalse(query, mandatory);
 		}
 	}
 

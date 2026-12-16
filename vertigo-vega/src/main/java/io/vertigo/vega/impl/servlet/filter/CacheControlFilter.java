@@ -21,9 +21,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
@@ -97,8 +95,8 @@ public final class CacheControlFilter extends AbstractFilter {
 
 		final HttpServletRequest httpRequest = (HttpServletRequest) req;
 		final HttpServletResponse httpResponse = (HttpServletResponse) res;
-		final Set<String> alreadySetHeaders = new HashSet<>(Collections.list(httpRequest.getHeaderNames()));
-		if (forceOverride || !alreadySetHeaders.contains("Cache-Control")) {
+		//a Cache-Control already set on the response (by a previous filter) is kept, except with force-override
+		if (forceOverride || !httpResponse.containsHeader("Cache-Control")) {
 			headers.forEach(httpResponse::setHeader);
 		}
 		chain.doFilter(httpRequest, httpResponse);

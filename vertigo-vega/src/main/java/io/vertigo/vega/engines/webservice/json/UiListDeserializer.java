@@ -41,6 +41,8 @@ final class UiListDeserializer<D extends DataObject> implements JsonDeserializer
 		final Class<D> dtoClass = (Class<D>) typeParameters[0]; // Id has only one parameterized type T
 		final Type uiObjectType = new KnownParameterizedType(UiObject.class, dtoClass);
 		final JsonArray jsonArray = json.getAsJsonArray();
+		//the same limit as the rows of the list, checked before building it
+		AbstractUiListModifiable.checkModifiableMaxRows(jsonArray.size() - 1);
 
 		final UiListModifiable<D> uiList = new UiListModifiable<>(dtoClass);
 		for (final JsonElement element : jsonArray) {

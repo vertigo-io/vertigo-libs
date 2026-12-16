@@ -1,6 +1,10 @@
 export default {
     mounted: function (el, binding, vnode) {
         var watchKeys = binding.value;
+        if (typeof watchKeys !== 'string') {
+            console.error("v-alert-unsaved-updates needs the vueData keys to watch, as a javascript string : v-alert-unsaved-updates=\"'object1,object2'\"");
+            return;
+        }
         if (!window.watcherUpdates) {
             //Some init must be only once
             window.watcherUpdates = {
@@ -11,7 +15,7 @@ export default {
                     document.title = window.watcherUpdates.originalDocumentTitle;
                 },
                 beforeWindowUnload: function (e) {
-                    //les navigateurs n'affichent pas le message proposé pour éviter le scam, il suffit de retourner une chaine non vide
+                    //les navigateurs n'affichent pas le message proposé pour éviter le scam, il suffit de retourner une chaîne non vide
                     if (window.watcherUpdates.updates_detected) {
                         // Cancel the event
                         e.preventDefault()
@@ -47,6 +51,8 @@ export default {
         }
     },
     unmounted: function () {
-        window.removeEventListener('beforeunload', window.watcherUpdates.beforeWindowUnload)
+        if (window.watcherUpdates) { // not created when the value of the directive is wrong
+            window.removeEventListener('beforeunload', window.watcherUpdates.beforeWindowUnload)
+        }
     }
 }

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+  xmlns:vu="https://vertigo.io/thymeleaf/vertigo-ui"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{templates/mmcLayout}"
+>
+
+<head>
+	<title>Text editor</title>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<vu:form>
+			<vu:block id="textEditor" title="Text editor">
+				<div class="demo-text-editor">
+					<vu:text-editor object="movie" field="description"
+						:toolbar="[['bold', 'italic'], ['unordered', 'ordered'], [], ['undo', 'redo'], ['viewsource']]"
+						:bubble-toolbar="[['bold', 'italic']]" />
+				</div>
+				<q-btn id="setDescription" label="Set the description" @click="vueData.movie.description = 'A description set by the page'"></q-btn>
+				<vu:button-submit id="saveAction" label="Save" v-alert-unsaved-updates="'movie'" action="@{_save}" color="primary" />
+			</vu:block>
+		</vu:form>
+	</div>
+</body>
+</html>

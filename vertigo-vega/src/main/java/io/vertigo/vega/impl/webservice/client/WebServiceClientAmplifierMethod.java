@@ -215,6 +215,7 @@ public final class WebServiceClientAmplifierMethod implements AmplifierMethod {
 					hasBody = true;
 					break;
 				case Path:
+					Assertion.check().isNotNull(namedArgs.get(webServiceParam.getName()), "Path param {0} must not be null", webServiceParam.getName());
 					httpRequestBuilder.pathParam(webServiceParam.getName(), String.valueOf(namedArgs.get(webServiceParam.getName())));
 					break;
 				case Query:

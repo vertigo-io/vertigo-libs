@@ -142,6 +142,7 @@ final class VFileUtil {
 				encodeFileNameToContentDisposition(vFile.getFileName(), isAttachment));
 		response.addDateHeader("Last-Modified", vFile.getLastModified().toEpochMilli());
 		response.setContentType(vFile.getMimeType());
+		response.setHeader("X-Content-Type-Options", "nosniff"); //the browser keeps the content type sent
 		response.addHeader("Cache-Control", "private");
 
 		try (final InputStream input = vFile.createInputStream()) {

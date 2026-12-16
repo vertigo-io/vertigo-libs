@@ -99,6 +99,19 @@ public final class WebServiceClientTest {
 	}
 
 	@Test
+	public void testPathParamIsASegmentValue() {
+		final HttpRequestBuilder httpRequestBuilder = new HttpRequestBuilder("http://localhost", "/echo/{pathValue}", node.getComponentSpace().resolve(JsonEngine.class));
+		httpRequestBuilder.pathParam("pathValue", ".a..b.");
+		assertEquals("http://localhost/echo/.a..b.", httpRequestBuilder.buildURI().toString());
+		//a path param is refused before sending if null, empty, . or ..
+		for (final String value : new String[] { null, "", ".", ".." }) {
+			Assertions.assertThrows(IllegalStateException.class, () -> httpRequestBuilder.pathParam("pathValue", value));
+		}
+		Assertions.assertThrows(NullPointerException.class, () -> service.echo(null, "a"));
+		Assertions.assertThrows(IllegalStateException.class, () -> service.echo("..", "a"));
+	}
+
+	@Test
 	public void testEncodeUrlParamsRoundTrip() {
 		final String value = "a b+c&d=é";
 		final Map<String, Object> echo = service.echo(value, value);

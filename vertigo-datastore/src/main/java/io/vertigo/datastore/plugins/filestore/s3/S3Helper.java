@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.util.Map;
@@ -105,7 +106,7 @@ class S3Helper implements Manager {
 				});
 	}
 
-	private static InputStream toLocalInputStream(final GetObjectResponse s3Object) {
+	static InputStream toLocalInputStream(final GetObjectResponse s3Object) {
 		// GetObjectResponse is an input stream backed to S3 HTTP request
 		// S3 object is locked unless consumed and is susceptible to timeout while reading
 		// We consume it ourselves to resolves theses issues
@@ -118,10 +119,11 @@ class S3Helper implements Manager {
 				s3Object.transferTo(output);
 				return new ByteArrayInputStream(output.toByteArray());
 			}
-			// dump to temp file
+			// dump to temp file (deleted if the copy fails)
 			final File file = TempFile.of("tmp", ".s3");
 			FileUtil.copy(s3Object, file);
-			return Files.newInputStream(file.toPath());
+			//the temp file is deleted when the stream is closed
+			return Files.newInputStream(file.toPath(), StandardOpenOption.DELETE_ON_CLOSE);
 		} catch (final IOException e) {
 			throw WrappedException.wrap(e);
 		}

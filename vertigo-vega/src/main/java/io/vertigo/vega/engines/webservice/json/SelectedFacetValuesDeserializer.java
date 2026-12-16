@@ -87,18 +87,18 @@ public final class SelectedFacetValuesDeserializer implements JsonDeserializer<S
 	private static void appendTermFacetValue(final JsonElement value, final FacetDefinition facetDefinition, final SelectedFacetValuesBuilder selectedFacetValuesBuilder) {
 		final String code = value.getAsString();
 		final String valueAsString;
-		final String query;
+		final ListFilter listFilter;
 		if (EMPTY_TERM.equals(code)) {
 			valueAsString = "";
 		} else {
 			valueAsString = code;
 		}
 		if (valueAsString != null) {
-			query = facetDefinition.getDataField().name() + ":\"" + valueAsString + "\"";
+			listFilter = ListFilter.ofTerm(facetDefinition.getDataField().name(), valueAsString);
 		} else {
-			query = "!_exists_:" + facetDefinition.getDataField().name(); //only for null value, empty ones use FIELD:""
+			listFilter = ListFilter.of("!_exists_:" + facetDefinition.getDataField().name()); //only for null value, empty ones use FIELD:""
 		}
-		final FacetValue facetValue = new FacetValue(code, ListFilter.of(query), LocaleMessageText.of(code));
+		final FacetValue facetValue = new FacetValue(code, listFilter, LocaleMessageText.of(code));
 		selectedFacetValuesBuilder.add(facetDefinition, facetValue);
 	}
 }

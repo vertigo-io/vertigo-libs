@@ -34,6 +34,7 @@ public final class TestCacheDefinitionProvider implements SimpleDefinitionProvid
 	/** Cache context */
 	public static final String CONTEXT_EDITABLE = "CacheEditableElements";
 	public static final String CONTEXT_READONLY = "CacheReadOnlyElements";
+	public static final String CONTEXT_MAX_1000 = "CacheMax1000Elements";
 
 	@Override
 	public List<? extends Definition> provideDefinitions(final DefinitionSpace definitionSpace) {
@@ -44,7 +45,8 @@ public final class TestCacheDefinitionProvider implements SimpleDefinitionProvid
 		final int timeToIdleSeconds = 10; //longévité d'un élément non utilisé
 		return Arrays.asList(
 				new CacheDefinition(CONTEXT_EDITABLE, true, maxElementsInMemory, timeToLiveSeconds, timeToIdleSeconds, true),
-				new CacheDefinition(CONTEXT_READONLY, false, maxElementsInMemory, timeToLiveSeconds, timeToIdleSeconds, true));
+				new CacheDefinition(CONTEXT_READONLY, false, maxElementsInMemory, timeToLiveSeconds, timeToIdleSeconds, true),
+				new CacheDefinition(CONTEXT_MAX_1000, false, 1000, timeToLiveSeconds, timeToIdleSeconds, true));
 	}
 
 }

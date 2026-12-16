@@ -89,7 +89,7 @@ public final class DynamicDefinitionSolver {
 			if (!definitionSpace.contains(definitionName)) {
 				//or references should be in currently parsed resources
 				if (!definitionRepository.containsKey(definitionName)) {
-					throw new VSystemException("Defintion {0} référencée par la definition {1} non trouvée",
+					throw new VSystemException("Définition {0} référencée par la définition {1} non trouvée",
 							definitionName, dslDefinition.getName());
 				}
 				final DynamicDefinition linkedDefinition = definitionRepository.get(definitionName);

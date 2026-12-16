@@ -54,7 +54,7 @@ public final class AssociationNode {
 				.isNotNull(dataDefinition)
 				.isNotNull(label)
 				.isNotNull(role)
-				.isTrue(role.indexOf(' ') == -1, "Le role ne doit pas être un label : {0}", role);
+				.isTrue(role.indexOf(' ') == -1, "Le rôle ne doit pas être un label : {0}", role);
 		//-----
 		dataDefinitionId = dataDefinition.id();
 		this.role = role;

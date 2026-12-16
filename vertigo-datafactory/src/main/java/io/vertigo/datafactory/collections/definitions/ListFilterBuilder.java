@@ -17,6 +17,8 @@
  */
 package io.vertigo.datafactory.collections.definitions;
 
+import java.util.Set;
+
 import io.vertigo.core.lang.Builder;
 import io.vertigo.datafactory.collections.ListFilter;
 
@@ -40,5 +42,15 @@ public interface ListFilterBuilder<C> extends Builder<ListFilter> {
 	 * @return this builder
 	 */
 	ListFilterBuilder<C> withCriteria(C criteria);
+
+	/**
+	 * The fields a user may restrict the search on (field:value), out of the query pattern.
+	 * By default no field : a field:value of the user is a text.
+	 * @param allowedFields the allowed field names
+	 * @return this builder
+	 */
+	default ListFilterBuilder<C> withAllowedFields(final Set<String> allowedFields) {
+		return this;
+	}
 
 }

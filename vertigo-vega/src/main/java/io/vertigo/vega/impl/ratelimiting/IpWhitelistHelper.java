@@ -53,8 +53,8 @@ import io.vertigo.core.lang.WrappedException;
  * @author npiedeloup
  */
 class IpWhitelistHelper {
-	/** IPv4 literal (four decimal parts) or IPv6 literal (hexadecimal parts with ':') : InetAddress parses them without DNS lookup. */
-	private static final Pattern IP_LITERAL_PATTERN = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}|[0-9a-fA-F.]*:[0-9a-fA-F:.]*");
+	/** IPv4 literal (four decimal parts) or IPv6 literal (hexadecimal parts with ':', may end with an IPv4 address) : InetAddress parses them without DNS lookup. */
+	static final Pattern IP_LITERAL_PATTERN = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}|[0-9a-fA-F:][0-9a-fA-F.]*:[0-9a-fA-F:.]*");
 
 	private final Set<String> whitelistPatterns;
 	private final Set<String> whitelist;
@@ -357,8 +357,10 @@ class IpWhitelistHelper {
 	 * @param ipWithBrackets IP address potentially with brackets
 	 * @return IP address without brackets
 	 */
-	private static String removeBracketsIpv6Address(final String ipWithBrackets) {
-		if (ipWithBrackets != null && ipWithBrackets.startsWith("[") && ipWithBrackets.endsWith("]")) {
+	static String removeBracketsIpv6Address(final String ipWithBrackets) {
+		Assertion.check().isNotNull(ipWithBrackets);
+		//---
+		if (ipWithBrackets.startsWith("[") && ipWithBrackets.endsWith("]")) {
 			return ipWithBrackets.substring(1, ipWithBrackets.length() - 1);
 		}
 		return ipWithBrackets;

@@ -65,9 +65,7 @@ final class IndexDtListFunctionBuilderImpl<D extends DataObject> implements Inde
 	public IndexDtListFunctionBuilder<D> filterByValue(final String fieldName, final String value) {
 		Assertion.check().isNotNull(value);
 		//-----
-		final String escapedValue = value.replace("\"", "\\\"");
-		final ListFilter listFilter = ListFilter.of(fieldName + ":\"" + escapedValue + "\"");
-		indexFilterFunction.filter(listFilter);
+		indexFilterFunction.filter(ListFilter.ofTerm(fieldName, value));
 		return this;
 	}
 

@@ -39,8 +39,8 @@ final class OracleExceptionHandler extends AbstractSqlExceptionHandler {
 	@Override
 	public RuntimeException handleSQLException(final SQLException sqle, final String statementInfos) {
 		final int errCode = sqle.getErrorCode();
-		if (errCode >= 20_000 && errCode < 30_000) {
-			// Erreur utilisateur
+		if (errCode >= 20_000 && errCode < 21_000) {
+			// Erreur utilisateur (raise_application_error)
 			return handleUserSQLException(sqle);
 		}
 		switch (errCode) {

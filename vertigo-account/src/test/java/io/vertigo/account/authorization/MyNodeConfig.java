@@ -19,7 +19,10 @@ package io.vertigo.account.authorization;
 
 import io.vertigo.account.AccountFeatures;
 import io.vertigo.account.authorization.model.FullSecuredServices;
+import io.vertigo.account.authorization.model.InheritedSecuredServices;
 import io.vertigo.account.authorization.model.PartialSecuredServices;
+import io.vertigo.account.authorization.model.SecuredChildOfFullServices;
+import io.vertigo.account.authorization.model.SecuredChildOfPartialServices;
 import io.vertigo.account.data.TestSmartTypes;
 import io.vertigo.account.data.TestUserSession;
 import io.vertigo.account.data.model.DtDefinitions;
@@ -57,6 +60,9 @@ public final class MyNodeConfig {
 						.addDefinitionProvider(TestSecurityDefinitionProvider.class)
 						.addComponent(FullSecuredServices.class)
 						.addComponent(PartialSecuredServices.class)
+						.addComponent(InheritedSecuredServices.class)
+						.addComponent(SecuredChildOfPartialServices.class)
+						.addComponent(SecuredChildOfFullServices.class)
 						.build())
 
 				.build();

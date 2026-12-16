@@ -109,6 +109,8 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 	private final int defaultMaxRows;
 	private final String envIndexPrefix;
 	private final URL configFileUrl;
+	//the fields a user may restrict a search on (field:value) : the fields of the index by default
+	private final Optional<Set<String>> userRestrictionFields;
 	private boolean indexSettingsValid;
 
 	/**
@@ -127,6 +129,7 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 			@ParamValue("rowsPerQuery") final int defaultMaxRows,
 			@ParamValue("config.file") final String configFile,
 			@ParamValue("connectorName") final Optional<String> connectorNameOpt,
+			@ParamValue("userRestrictionFields") final Optional<String> userRestrictionFieldsOpt,
 			final List<RestElasticSearchConnector> elasticSearchConnectors,
 			final CodecManager codecManager,
 			final SmartTypeManager smartTypeManager,
@@ -145,6 +148,7 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 		//------
 		this.envIndexPrefix = envIndexPrefix;
 		configFileUrl = resourceManager.resolve(configFile);
+		userRestrictionFields = parseUserRestrictionFields(userRestrictionFieldsOpt);
 		final var connectorName = connectorNameOpt.orElse("main");
 		elasticSearchConnector = elasticSearchConnectors.stream()
 				.filter(connector -> connectorName.equals(connector.getName()))
@@ -387,7 +391,7 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 		Assertion.check()
 				.isNotNull(indexDefinition)
 				.isNotNull(index)
-				.isTrue(indexDefinition.equals(index.getDefinition()), "les Définitions ne sont pas conformes");
+				.isTrue(indexDefinition.equals(index.getDefinition()), "les définitions ne sont pas conformes");
 		//-----
 		final ESStatement<S, I> statement = createElasticStatement(indexDefinition);
 		statement.put(index);
@@ -540,7 +544,18 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 						"Index settings have changed and are no more compatible, you must recreate your index : stop server, delete your index data folder, restart server and launch indexation job.")
 				.isNotNull(indexDefinition, "SearchIndexDefinition is mandatory");
 		//-----
-		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters);
+		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters, userRestrictionFields);
+	}
+
+	/**
+	 * @param userRestrictionFieldsOpt the param userRestrictionFields : the fields separated by a comma (empty : none)
+	 * @return the fields a user may restrict a search on, empty for the fields of the index
+	 */
+	static Optional<Set<String>> parseUserRestrictionFields(final Optional<String> userRestrictionFieldsOpt) {
+		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
+				.map(String::trim)
+				.filter(field -> !field.isEmpty())
+				.collect(Collectors.toSet()));
 	}
 
 	private static String obtainPkIndexDataType(final SmartTypeDefinition smartTypeDefinition) {

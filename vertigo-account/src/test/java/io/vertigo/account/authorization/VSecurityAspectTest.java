@@ -29,7 +29,10 @@ import io.vertigo.account.authorization.SecurityNames.RecordAuthorizations;
 import io.vertigo.account.authorization.definitions.Authorization;
 import io.vertigo.account.authorization.definitions.AuthorizationName;
 import io.vertigo.account.authorization.model.FullSecuredServices;
+import io.vertigo.account.authorization.model.InheritedSecuredServices;
 import io.vertigo.account.authorization.model.PartialSecuredServices;
+import io.vertigo.account.authorization.model.SecuredChildOfFullServices;
+import io.vertigo.account.authorization.model.SecuredChildOfPartialServices;
 import io.vertigo.account.data.TestUserSession;
 import io.vertigo.account.data.model.Record;
 import io.vertigo.account.security.UserSession;
@@ -63,6 +66,12 @@ public final class VSecurityAspectTest {
 	private FullSecuredServices fullSecuredServices;
 	@Inject
 	private PartialSecuredServices partialSecuredServices;
+	@Inject
+	private InheritedSecuredServices inheritedSecuredServices;
+	@Inject
+	private SecuredChildOfPartialServices securedChildOfPartialServices;
+	@Inject
+	private SecuredChildOfFullServices securedChildOfFullServices;
 
 	private AutoCloseableNode node;
 
@@ -139,6 +148,50 @@ public final class VSecurityAspectTest {
 			Assertions.assertThrows(VSecurityException.class, () -> partialSecuredServices.fakeService2());
 			Assertions.assertEquals(3, partialSecuredServices.fakeService3(record));
 			Assertions.assertThrows(VSecurityException.class, () -> partialSecuredServices.fakeService4(record));
+		} finally {
+			securityManager.stopCurrentUserSession();
+		}
+	}
+
+	@Test
+	public void testClassAuthorizationInherited() {
+		final Authorization admPro = getAuthorization(GlobalAuthorizations.AtzAdmPro);
+		final Authorization recordRead = getAuthorization(RecordAuthorizations.AtzRecord$read);
+
+		final UserSession userSession = securityManager.<TestUserSession> createUserSession();
+		try {
+			securityManager.startCurrentUserSession(userSession);
+			authorizationManager.obtainUserAuthorizations().addAuthorization(recordRead);
+			//the class authorization of the parent class applies to the methods of the class and to the inherited ones
+			Assertions.assertThrows(VSecurityException.class, () -> inheritedSecuredServices.fakeService1());
+			Assertions.assertThrows(VSecurityException.class, () -> inheritedSecuredServices.fakeService5());
+
+			authorizationManager.obtainUserAuthorizations().addAuthorization(admPro);
+			Assertions.assertEquals(1, inheritedSecuredServices.fakeService1());
+			Assertions.assertEquals(5, inheritedSecuredServices.fakeService5());
+		} finally {
+			securityManager.stopCurrentUserSession();
+		}
+	}
+
+	@Test
+	public void testClassAuthorizationOfTheCalledClass() {
+		final Authorization admPro = getAuthorization(GlobalAuthorizations.AtzAdmPro);
+		final Authorization admApp = getAuthorization(GlobalAuthorizations.AtzAdmApp);
+
+		final UserSession userSession = securityManager.<TestUserSession> createUserSession();
+		try {
+			securityManager.startCurrentUserSession(userSession);
+			authorizationManager.obtainUserAuthorizations().addAuthorization(admPro);
+			//an inherited method is checked with the class authorization of the called class, not the one of its parent class
+			Assertions.assertThrows(VSecurityException.class, () -> securedChildOfPartialServices.fakeService1());
+			Assertions.assertThrows(VSecurityException.class, () -> securedChildOfFullServices.fakeService1());
+
+			authorizationManager.obtainUserAuthorizations().addAuthorization(admApp);
+			Assertions.assertEquals(1, securedChildOfPartialServices.fakeService1());
+			Assertions.assertEquals(1, securedChildOfFullServices.fakeService1());
+			//the authorization of a method applies before the one of the class
+			Assertions.assertThrows(VSecurityException.class, () -> securedChildOfPartialServices.fakeService2());
 		} finally {
 			securityManager.stopCurrentUserSession();
 		}

@@ -158,10 +158,25 @@ public final class WebAuthenticationManagerImpl implements WebAuthenticationMana
 	private void doHandleRedirect(final HttpServletRequest httpRequest, final HttpServletResponse httpResponse, final String redirectUrl) {
 		final var plugin = getPluginForRequest(httpRequest);
 		try {
-			httpResponse.sendRedirect(WebAuthenticationUtil.resolveExternalUrl(httpRequest, plugin.getExternalUrlOptional()) + redirectUrl);
+			httpResponse.sendRedirect(WebAuthenticationUtil.resolveExternalUrl(httpRequest, plugin.getExternalUrlOptional()) + toLocalRedirectUrl(redirectUrl));
 		} catch (final IOException e) {
 			throw new VSystemException(e, "Unable to redirect user request after login.");
 		}
+	}
+
+	/**
+	 * The redirect url after login is a path of the application.
+	 * @param redirectUrl the url to redirect to (relative, with context path and query params)
+	 * @return the url if it is a path of the application, else "" (the root of the application)
+	 */
+	static String toLocalRedirectUrl(final String redirectUrl) {
+		Assertion.check().isNotNull(redirectUrl);
+		//---
+		if (!redirectUrl.isEmpty() && (redirectUrl.charAt(0) != '/' || redirectUrl.startsWith("//") || redirectUrl.startsWith("/\\"))
+				|| redirectUrl.chars().anyMatch(Character::isISOControl)) {
+			return "";
+		}
+		return redirectUrl;
 	}
 
 	private Tuple<Boolean, HttpServletRequest> handleLogout(final HttpServletRequest httpRequest, final HttpServletResponse httpResponse) {

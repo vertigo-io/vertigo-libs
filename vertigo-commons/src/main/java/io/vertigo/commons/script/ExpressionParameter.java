@@ -35,7 +35,7 @@ public record ExpressionParameter(String name, Class<?> type, Object value) {
 				.isNotBlank(name)
 				.isNotNull(type)
 				.when(value != null, () -> Assertion.check()
-						.isTrue(type.isInstance(value), "Valeur du paramètre '{0}' inconsistant avec son type '{1}'", name, type.getSimpleName()));
+						.isTrue(type.isInstance(value), "Valeur du paramètre '{0}' incohérente avec son type '{1}'", name, type.getSimpleName()));
 	}
 
 	public static ExpressionParameter of(final String name, final Class<?> type, final Object value) {

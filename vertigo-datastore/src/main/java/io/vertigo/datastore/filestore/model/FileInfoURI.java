@@ -171,11 +171,15 @@ public final class FileInfoURI implements Serializable {
 	/**
 	 * @param urn File info URN
 	 * @return FileInfoURI for this URN
+	 * @throws IllegalArgumentException if the URN is not an URN of a file (no definition name)
 	 */
 	public static FileInfoURI fromURN(final String urn) {
 		Assertion.check().isNotNull(urn);
 		//-----
 		final int i = urn.indexOf(D2A_SEPARATOR);
+		if (i <= 0) {
+			throw new IllegalArgumentException("An urn of a file is expected");
+		}
 		final String dname = urn.substring(0, i);
 		final Object key = stringToKey(urn.substring(i + 1));
 
@@ -225,6 +229,6 @@ public final class FileInfoURI implements Serializable {
 		} else if (strValue.startsWith("l-")) {
 			return Long.valueOf(strValue.substring(2));
 		}
-		throw new IllegalArgumentException(strValue + " n'est pas géré par par URI.");
+		throw new IllegalArgumentException(strValue + " n'est pas géré par URI.");
 	}
 }

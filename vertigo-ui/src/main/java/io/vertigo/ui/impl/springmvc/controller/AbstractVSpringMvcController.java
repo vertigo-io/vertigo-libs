@@ -22,7 +22,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Optional;
+import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -30,10 +32,13 @@ import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
+import io.vertigo.account.authorization.VSecurityException;
 import io.vertigo.commons.codec.CodecManager;
 import io.vertigo.commons.transaction.VTransactionManager;
 import io.vertigo.core.lang.Assertion;
+import io.vertigo.core.locale.LocaleMessageText;
 import io.vertigo.core.util.StringUtil;
 import io.vertigo.datastore.kvstore.KVCollection;
 import io.vertigo.datastore.kvstore.KVStoreManager;
@@ -63,6 +68,10 @@ public abstract class AbstractVSpringMvcController {
 	public static final KVCollection CONTEXT_COLLECTION_NAME = new KVCollection("VViewContext");
 	/** Clé de la collection des initilizer de context dans le KVStoreManager. */
 	public static final KVCollection INIT_CONTEXT_COLLECTION_NAME = new KVCollection("VViewInitContext");
+	/** Http methods working on an existing view context, that they may update (GET, HEAD, OPTIONS, TRACE and other methods never update it). */
+	static final Set<String> UPDATE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
+	/** Name of the view context in the request parameters : vContext[key]... */
+	private static final String VIEW_CONTEXT_PARAMETER = "vContext";
 
 	/** Clé de context du UiUtil. */
 	public static final ViewContextKey<UiUtil> UTIL_CONTEXT_KEY = ViewContextKey.of("util");
@@ -73,6 +82,7 @@ public abstract class AbstractVSpringMvcController {
 
 	/**
 	 * Indique que l'initialisation du context par un parametre de l'url est autorisé.
+	 * Un GET ne met jamais à jour le context : les paramètres du context (vContext) ne sont acceptés que sur un POST, PUT, PATCH ou DELETE.
 	 */
 	@Target({ ElementType.TYPE })
 	@Retention(RetentionPolicy.RUNTIME)
@@ -94,8 +104,7 @@ public abstract class AbstractVSpringMvcController {
 		ViewContext viewContext = null;
 		final var ctxId = request.getParameter(ViewContext.CTX.get());
 		final String ctxInit;
-		if ("POST".equals(request.getMethod()) || "PUT".equals(request.getMethod()) || "DELETE".equals(request.getMethod())
-				|| ctxId != null && acceptCtxQueryParam()) {
+		if (UPDATE_METHODS.contains(request.getMethod()) || ctxId != null && acceptCtxQueryParam()) {
 			if (ctxId == null) {
 				throw new ExpiredViewContextException("Context manquant", Optional.empty());
 			}
@@ -183,12 +192,50 @@ public abstract class AbstractVSpringMvcController {
 		return true;
 	}
 
+	/**
+	 * Restricts the binding of the request on the view context to the fields rendered as editable.
+	 * Only a POST, PUT, PATCH or DELETE on an existing context (with its CTX) updates the context : a new context or a GET binds nothing.
+	 * The other objects bound from the request (@ModelAttribute) bind only the fields allowed by a controller @InitBinder("name") (setAllowedFields).
+	 * Final : this protection can't be removed by a controller.
+	 *
+	 * @param binder the binder of the request
+	 */
 	@InitBinder()
-	public void initBinder(final WebDataBinder binder) {
+	public final void initBinder(final WebDataBinder binder) {
+		binder.setDeclarativeBinding(true); // only the allowedFields are bound : no allowedFields means nothing bound
+		if (!(binder.getTarget() instanceof ViewContextMap)) {
+			return; // other targets : only the fields allowed by a controller @InitBinder("name") are bound
+		}
 		final var attributes = RequestContextHolder.currentRequestAttributes();
-		final var viewContext = (ViewContext) attributes.getAttribute("viewContext", RequestAttributes.SCOPE_REQUEST);
-		final var viewContextMap = viewContext.asMap();
-		binder.setAllowedFields(viewContextMap.viewContextUpdateSecurity().getAllowedFields());
+		final var request = ((ServletRequestAttributes) attributes).getRequest();
+		final String method = request.getMethod();
+		//we filter the fields bound to the context : only a POST, PUT, PATCH or DELETE on an existing context (with its CTX) updates the context : a new context or a GET binds nothing.
+		if (isNewContext() || !UPDATE_METHODS.contains(method)) {
+			binder.setAllowedFields(); // nothing to bind, whatever a controller @InitBinder set before
+			// a view context parameter is refused
+			Collections.list(request.getParameterNames()).stream()
+					.filter(AbstractVSpringMvcController::isViewContextParameter)
+					.findFirst()
+					.ifPresent(name -> {
+						throw new VSecurityException(LocaleMessageText.of("These data/field can't be accepted ({0})", name));
+					});
+		} else {
+			final var viewContext = (ViewContext) attributes.getAttribute("viewContext", RequestAttributes.SCOPE_REQUEST);
+			binder.setAllowedFields(viewContext.asMap().viewContextUpdateSecurity().getAllowedFields());
+			binder.setDisallowedFields("*.*"); // defense in depth
+		}
+	}
+
+	/**
+	 * @param name a request parameter name
+	 * @return if it names the view context
+	 */
+	private static boolean isViewContextParameter(final String name) {
+		final int start = name.startsWith("_") || name.startsWith("!") ? 1 : 0;
+		final int end = start + VIEW_CONTEXT_PARAMETER.length();
+		return name.length() > end
+				&& name.regionMatches(true, start, VIEW_CONTEXT_PARAMETER, 0, VIEW_CONTEXT_PARAMETER.length())
+				&& (name.charAt(end) == '[' || name.charAt(end) == '.');
 	}
 
 	private static String getDefaultViewName(final AbstractVSpringMvcController controller) {
@@ -213,6 +260,10 @@ public abstract class AbstractVSpringMvcController {
 	/**
 	 * Preinitialisation du context, pour ajouter les composants standard.
 	 * Si surcharger doit rappeler le super.preInitContext();
+	 * <p>
+	 * Appelé une seule fois, à la création du context : pour les données communes à toutes les pages (utilisateur connecté, indicateurs, ...).
+	 * Le context est un espace de travail modifiable : n'y publier que des valeurs simples (publishRef) ou des copies d'objets,
+	 * jamais une instance partagée (objet de la session, objet d'un cache).
 	 */
 	protected void preInitContext(final ViewContext viewContext) {
 		viewContext.publishRef(UTIL_CONTEXT_KEY, new UiUtil());
@@ -308,7 +359,7 @@ public abstract class AbstractVSpringMvcController {
 		return getViewContext().isDirty();
 	}
 
-	protected boolean isNewContext() {
+	protected final boolean isNewContext() {
 		return UiRequestUtil.getRequestScopedAttribute("createdContext", Boolean.class).orElse(true);
 	}
 

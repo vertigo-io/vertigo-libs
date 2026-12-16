@@ -22,6 +22,7 @@ import org.apache.logging.log4j.Logger;
 
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
+import io.javalin.http.HttpStatus;
 import io.vertigo.vega.plugins.webservice.handler.HandlerChain;
 import io.vertigo.vega.plugins.webservice.handler.WebServiceCallContext;
 import io.vertigo.vega.webservice.definitions.WebServiceDefinition;
@@ -61,7 +62,7 @@ final class JavalinRouteHandler implements Handler {
 
 		} catch (final Exception e) {
 			LOGGER.error(e.getMessage(), e);
-			ctx.result(e.getMessage());
+			ctx.status(HttpStatus.INTERNAL_SERVER_ERROR); //no body : detail stays in logs
 		}
 	}
 }

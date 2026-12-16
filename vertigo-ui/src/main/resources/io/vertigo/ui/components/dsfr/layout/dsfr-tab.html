@@ -12,7 +12,7 @@
 
 <li th:fragment="dsfr-tab(label, url, class, active, other_attrs)">
     <a class="fr-tabs__tab"
-       th::href="|${disabled}?null:'${url}'|"
+       th::href="|${disabled}?null:'${#strings.escapeJavaScript(url)}'|"
        th:aria-current="${active==true?'page':null}"
        th:classappend="|
             ${class}

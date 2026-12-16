@@ -74,9 +74,9 @@
                                     object="movie"
                                     field="movId"/>
                 <th:block th:with="readonly=true">
-                    <vu:dsfr-text-field object="movie" field="title" emptyValue="Non renseignée"/>
+                    <vu:dsfr-text-field object="movie" field="title" emptyValue="Non renseigné"/>
                 </th:block>
-                <vu:dsfr-text-field object="movie" field="title" th:with="readonly=true" emptyValue="Non renseignée"/>
+                <vu:dsfr-text-field object="movie" field="title" th:with="readonly=true" emptyValue="Non renseigné"/>
 
                 <vu:dsfr-text-field object="movie" field="year" debounce="500" hint="Debouncing 500ms" required>
                     <vu:slot name="after_label_slot">
@@ -93,7 +93,9 @@
                                           componentId="movieCompletion"
                                           noResultLabel="Aucun résultat"
                                           list="moviesMdl" labelField="title" valueField="movId"
-                                          minQueryLength="2"/>
+                                          minQueryLength="2"
+                                          inputUrl="@{/autocomplete/_searchByValue(city='Saint-Jean-d\'Angély')}"
+                                          filterUrl="@{/autocomplete/_searchFullText(city='Saint-Jean-d\'Angély')}"/>
                 </div>
 
                 <th:block>
@@ -104,7 +106,7 @@
                 <vu:dsfr-select object="movie" field="movId" list="movies" label="on-update"
                                 noneLabel="Aucun"
                                 @update:model-value="console.log('coucou')"/>
-                <vu:dsfr-text-field-read-reactive object="movie" field="movId" label="Séléction choisie"/>
+                <vu:dsfr-text-field-read-reactive object="movie" field="movId" label="Sélection choisie"/>
                 <vu:dsfr-select object="movie" field="movId" list="moviesDisplay" otherInput otherLabel="Autre film" labelField="title"/>
 
                 <vu:dsfr-grid-cell col="lg-8">

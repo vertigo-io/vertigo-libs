@@ -568,13 +568,9 @@ public abstract class AbstractSearchManagerTest {
 		size = queryWithCriteria("description:#query#", "or");
 		Assertions.assertEquals(0L, size);
 
-		try {
-			size = queryWithCriteria("description:#query#", ": OR ");
-			Assertions.fail("VUserException expected");
-		} catch (final VUserException e) {
-			//ok
-			Assertions.assertTrue(e.getMessage().contains("Don't use ( ) [ ]"));
-		}
+		//out of the syntax : a text
+		size = queryWithCriteria("description:#query#", ": OR ");
+		Assertions.assertEquals(0L, size);
 
 		//common bad user input are escaped
 		size = queryWithCriteria("description:#query#", " OR ");
@@ -584,9 +580,23 @@ public abstract class AbstractSearchManagerTest {
 		size = queryWithCriteria("description:#query#", "(error");
 		Assertions.assertEquals(0L, size);
 
-		//common bad user input are escaped
+		//*:* is a filter on all the fields : alone, all the documents ; it is always mandatory (the OR next to it leaves with it)
+		size = queryWithCriteria("description:#query#", "*:*");
+		Assertions.assertEquals(itemDataBase.size(), size);
 		size = queryWithCriteria("description:#query#", "error) OR *:*");
-		Assertions.assertEquals(itemDataBase.size(), size); //*:* passe
+		Assertions.assertEquals(0L, size);
+	}
+
+	/**
+	 * Test of a field:value typed by the user : a filter on a field of the index, a text on another field.
+	 */
+	@Test
+	public void testUserRestrictionOnAFieldOfTheIndex() {
+		index(false);
+		long size = queryWithCriteria("description:#query#", "manufacturer:Peugeot");
+		Assertions.assertEquals(itemDataBase.getItemsByManufacturer("peugeot").size(), (int) size);
+		size = queryWithCriteria("description:#query#", "unknownField:Peugeot");
+		Assertions.assertEquals(0L, size);
 	}
 
 	/**
@@ -1407,6 +1417,50 @@ public abstract class AbstractSearchManagerTest {
 				.build();
 		final FacetedQueryResult<Item, SearchQuery> resultFiltered = doQuery(searchQuery2, null);
 		Assertions.assertEquals(itemDataBase.getItemsByManufacturer("peugeot").size(), (int) resultFiltered.getCount());
+	}
+
+	/**
+	 * Test the filter by a term facet whose value has a double quote, or a slash : it selects the items of this value.
+	 */
+	@Test
+	public void testFilterFacetListByTermWithQuote() {
+		index(true);
+		searchManager.putAll(itemIndexDefinition, List.of(
+				createItemIndex(90001L, "Le \"Grand\""),
+				createItemIndex(90002L, "01/02/1990")));
+		waitAndExpectIndexation(itemDataBase.size() + 2);
+
+		final SearchQuery searchQuery = SearchQuery.builder("QryItemFacet")
+				.withCriteria("")
+				.withFacet(EMPTY_SELECTED_FACET_VALUES)
+				.build();
+		final FacetedQueryResult<Item, SearchQuery> result = doQuery(searchQuery, null);
+		for (final String manufacturer : List.of("le \"grand\"", "01/02/1990")) {
+			Assertions.assertEquals(1, getFacetValueCount("FctManufacturerItem", manufacturer, result));
+			//the facet value is selected
+			final SearchQuery searchQuery2 = SearchQuery.builder("QryItemFacet")
+					.withCriteria("")
+					.withFacet(createFacetQuery("FctManufacturerItem", manufacturer, result))
+					.build();
+			final FacetedQueryResult<Item, SearchQuery> resultFiltered = doQuery(searchQuery2, null);
+			Assertions.assertEquals(1, resultFiltered.getCount());
+			Assertions.assertEquals(manufacturer, resultFiltered.getDtList().get(0).getManufacturer().toLowerCase(Locale.FRENCH));
+		}
+	}
+
+	private SearchIndex<Item, Item> createItemIndex(final long id, final String manufacturer) {
+		final Item item = new Item();
+		item.setId(id);
+		item.setManufacturer(manufacturer);
+		item.setModel("Test");
+		item.setItemYear(2000);
+		item.setKilo(1000);
+		item.setPrice(1000);
+		item.setMotorType("diesel");
+		item.setDescription("Test item");
+		item.setLastModified(Instant.now());
+		item.setFirstRegistrationDate(LocalDate.of(2000, 3, 15));
+		return SearchIndex.createIndex(itemIndexDefinition, item.getUID(), item);
 	}
 
 	/**

@@ -155,6 +155,9 @@ public final class HttpRequestBuilder implements Builder<HttpRequest> {
 	}
 
 	public void pathParam(final String name, final String value) {
+		Assertion.check().isTrue(value != null && !value.isEmpty() && !".".equals(value) && !"..".equals(value),
+				"Path param {0} must be a path segment value (not null, empty, . nor ..)", name);
+		//---
 		pathParams.put(name, value);
 	}
 

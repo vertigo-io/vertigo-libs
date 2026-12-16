@@ -69,7 +69,7 @@ public final class VSpringMvcExceptionHandler {
 		if (ex.getRedirectUrlOpt().isPresent()) {
 			final var uiMessageStack = UiRequestUtil.obtainCurrentUiMessageStack();
 			uiMessageStack.warning(
-					LocaleMessageText.ofDefaultMsg("Due to technical reasons your last action has been lost, please try again",
+					LocaleMessageText.ofDefaultMsg("Due to technical reasons, your last action has been lost. Please try again.",
 							UiResources.MISSING_VIEW_CONTEXT)
 							.getDisplay());
 
@@ -145,7 +145,7 @@ public final class VSpringMvcExceptionHandler {
 				.setTag("exception", "userException"));
 		//---
 		//If GET request, we throw exception : can't render page on an invalid context
-		if (!("POST".equals(request.getMethod()) || "PUT".equals(request.getMethod()) || "DELETE".equals(request.getMethod()))) {
+		if (!AbstractVSpringMvcController.UPDATE_METHODS.contains(request.getMethod())) {
 			throw WrappedException.wrap(ex);
 		}
 		final var viewContext = UiRequestUtil.getCurrentViewContext();

@@ -20,6 +20,7 @@ package io.vertigo.ui.impl.springmvc.config.interceptors;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
 
 import io.vertigo.ui.impl.springmvc.controller.AbstractVSpringMvcController;
 import io.vertigo.ui.impl.springmvc.util.UiRequestUtil;
@@ -49,9 +50,24 @@ public final class VSpringMvcViewContextInterceptor implements HandlerIntercepto
 				final AbstractVSpringMvcController controller = (AbstractVSpringMvcController) handlerMethod.getBean();
 				if (!controller.isViewContextDirty()) {
 					controller.makeUnmodifiable();
+					if (isPageRendering(request, modelAndView)) {
+						// the page registers again the fields it lets update
+						UiRequestUtil.getCurrentViewContext().asMap().viewContextUpdateSecurity().clearUpdatableKeys();
+					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * @return if a whole page is rendered (not a json response, a redirect, a forward or a template fragment)
+	 */
+	private static boolean isPageRendering(final HttpServletRequest request, final ModelAndView modelAndView) {
+		if (modelAndView == null || UiRequestUtil.isJsonRequest(request) || modelAndView.getView() instanceof RedirectView) {
+			return false;
+		}
+		final String viewName = modelAndView.getViewName();
+		return viewName == null || !(viewName.startsWith("redirect:") || viewName.startsWith("forward:") || viewName.contains("::"));
 	}
 
 	@Override

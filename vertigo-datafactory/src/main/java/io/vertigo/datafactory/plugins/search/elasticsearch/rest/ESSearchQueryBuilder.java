@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -37,6 +38,7 @@ import io.vertigo.datafactory.impl.search.dsl.model.DslGeoExpression;
 import io.vertigo.datafactory.impl.search.dsl.rules.DslParserUtil;
 import io.vertigo.datafactory.plugins.search.elasticsearch.DslGeoToQueryBuilderUtil;
 import io.vertigo.datafactory.search.model.SearchQuery;
+import io.vertigo.datamodel.data.definitions.DataDefinition;
 import io.vertigo.datamodel.data.definitions.DataField;
 import io.vertigo.datamodel.smarttype.definitions.DtProperty;
 
@@ -46,11 +48,12 @@ final class ESSearchQueryBuilder {
 		//private
 	}
 
-	static Query buildQuery(final SearchQuery searchQuery, final Map<Class, BasicTypeAdapter> typeAdapters) {
+	static Query buildQuery(final SearchQuery searchQuery, final DataDefinition indexDtDefinition, final Map<Class, BasicTypeAdapter> typeAdapters,
+			final Optional<Set<String>> userRestrictionFields) {
 		final BoolQuery.Builder filterBoolQueryBuilder = QueryBuilders.bool();
 
 		//1. Add Criteria (impact score)
-		appendSearchQuery(searchQuery, filterBoolQueryBuilder, typeAdapters);
+		appendSearchQuery(searchQuery, indexDtDefinition, filterBoolQueryBuilder, typeAdapters, userRestrictionFields);
 
 		//2. Add Security Filter
 		appendSecurityFilter(searchQuery.getSecurityListFilter(), filterBoolQueryBuilder);
@@ -71,8 +74,13 @@ final class ESSearchQueryBuilder {
 		return Query.of(q -> q.bool(postFilterboolQueryBuilder.build()));
 	}
 
-	private static BoolQuery.Builder appendSearchQuery(final SearchQuery searchQuery, final BoolQuery.Builder filterBoolQueryBuilder, final Map<Class, BasicTypeAdapter> typeAdapters) {
-		final Query queryBuilder = translateToQuery(searchQuery.getListFilter());
+	private static BoolQuery.Builder appendSearchQuery(final SearchQuery searchQuery, final DataDefinition indexDtDefinition, final BoolQuery.Builder filterBoolQueryBuilder,
+			final Map<Class, BasicTypeAdapter> typeAdapters, final Optional<Set<String>> userRestrictionFields) {
+		//the user may restrict the search (field:value) on the fields of the index, or the ones of the plugin param
+		final Set<String> userFieldNames = userRestrictionFields.orElseGet(() -> indexDtDefinition.getFields().stream()
+				.map(DataField::name)
+				.collect(Collectors.toSet()));
+		final Query queryBuilder = translateToQuery(searchQuery.getListFilter(userFieldNames));
 		filterBoolQueryBuilder.must(queryBuilder);
 		final Optional<DslGeoExpression> geoExpression = searchQuery.getGeoExpression();
 		if (geoExpression.isPresent()) {

@@ -246,7 +246,7 @@ public abstract class AbstractWorkManagerTest {
 		final boolean finished = workResultHanlder.waitFinish(workToCreate, timeout);
 		//On estime que la durée max n'excéde pas le workTime + 1000ms
 		//-----
-		Assertions.assertTrue(finished, "Les " + workToCreate + " works n'ont pas terminés dans les temps, le timeout à " + timeout + "ms s'est déclenché: " + workResultHanlder);
+		Assertions.assertTrue(finished, "Les " + workToCreate + " works n'ont pas terminé dans les temps, le timeout à " + timeout + "ms s'est déclenché: " + workResultHanlder);
 
 	}
 
@@ -262,7 +262,7 @@ public abstract class AbstractWorkManagerTest {
 
 		final boolean finished = workResultHanlder.waitFinish(workToCreate, workTime * workToCreate);
 		//-----
-		Assertions.assertTrue(finished, "Les works n'ont pas terminés dans les temps, le timeout à " + workTime * workToCreate + "ms s'est déclenché (" + workResultHanlder.toString() + ")");
+		Assertions.assertTrue(finished, "Les works n'ont pas terminé dans les temps, le timeout à " + workTime * workToCreate + "ms s'est déclenché (" + workResultHanlder.toString() + ")");
 		Assertions.assertEquals(Integer.valueOf(1), workResultHanlder.getLastResult(), "ThreadLocal conservé entre deux exécutions ");
 	}
 
@@ -279,7 +279,7 @@ public abstract class AbstractWorkManagerTest {
 
 		final boolean finished = workResultHanlder.waitFinish(workToCreate, 50 * workTime * workToCreate);
 		//-----
-		Assertions.assertTrue(finished, "Les works n'ont pas terminés dans les temps, le timeout à " + workTime * workToCreate + "ms s'est déclanché");
+		Assertions.assertTrue(finished, "Les works n'ont pas terminé dans les temps, le timeout à " + workTime * workToCreate + "ms s'est déclenché");
 		Assertions.assertEquals(Integer.valueOf(1), workResultHanlder.getLastResult(), "ThreadLocal conservé entre deux exécutions ");
 	}
 

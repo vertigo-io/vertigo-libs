@@ -20,6 +20,8 @@ package io.vertigo.datafactory.plugins.search.elasticsearch.rest;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SortOptions;
@@ -58,6 +60,7 @@ final class ESSearchRequestBuilder implements Builder<SearchRequest> {
 	private SearchQuery mySearchQuery;
 	private DtListState myListState;
 	private int myDefaultMaxRows = 10;
+	private Optional<Set<String>> myUserRestrictionFields = Optional.empty();
 	private boolean myUseHighlight = false;
 
 	/**
@@ -74,6 +77,17 @@ final class ESSearchRequestBuilder implements Builder<SearchRequest> {
 		// -----
 		this.indexNames = indexNames;
 		this.typeAdapters = typeAdapters;
+	}
+
+	/**
+	 * @param userRestrictionFields the fields a user may restrict a search on, empty for the fields of the index
+	 * @return this builder
+	 */
+	ESSearchRequestBuilder withUserRestrictionFields(final Optional<Set<String>> userRestrictionFields) {
+		Assertion.check().isNotNull(userRestrictionFields);
+		// -----
+		myUserRestrictionFields = userRestrictionFields;
+		return this;
 	}
 
 	/**
@@ -133,7 +147,7 @@ final class ESSearchRequestBuilder implements Builder<SearchRequest> {
 		// -----
 
 		// 1. Build Query and PostFilter
-		final Query requestQuery = ESSearchQueryBuilder.buildQuery(mySearchQuery, typeAdapters);
+		final Query requestQuery = ESSearchQueryBuilder.buildQuery(mySearchQuery, myIndexDtDefinition, typeAdapters, myUserRestrictionFields);
 		final Query postFilter = ESSearchQueryBuilder.buildPostFilter(mySearchQuery, typeAdapters);
 
 		// 2. Build Sort Options

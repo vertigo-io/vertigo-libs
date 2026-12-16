@@ -18,6 +18,8 @@
 package io.vertigo.ui.core;
 
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
@@ -41,7 +43,8 @@ public final class ProtectedValueUtil {
 	//weak ref are kept as long as the instance are kept : so no clean during request
 	//- Dev MUST use the same instance for the same value
 	//- Might be kept too long (multiple requests)
-	private static final WeakHashMap<Serializable, String> PREVIOUSLY_GENERATED_PROTECTED_VALUE = new WeakHashMap<>();
+	//shared by the request threads : synchronized
+	private static final Map<Serializable, String> PREVIOUSLY_GENERATED_PROTECTED_VALUE = Collections.synchronizedMap(new WeakHashMap<>());
 
 	/**
 	 * Genere et conserve une URL protégée.

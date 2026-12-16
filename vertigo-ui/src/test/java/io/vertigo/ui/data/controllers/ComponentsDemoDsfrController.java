@@ -150,7 +150,7 @@ public class ComponentsDemoDsfrController extends AbstractVSpringMvcController {
 		myMovie.setLastModified(Instant.now());
 
 		final var casting = new Casting();
-		casting.setCharacterName("John doe");
+		casting.setCharacterName("Saint-Jean-d'Angély");
 		casting.setBirthLocation(new GeoPoint(2.2370166094852078, 48.776258879279105));
 
 		viewContext

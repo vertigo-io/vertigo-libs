@@ -194,7 +194,7 @@ export default {
 			   var truncatedMinTime = dayjs(this.minTime, this.timeFormat).startOf(dimPeriod);
 			   var truncatedMaxTime = dayjs(this.maxTime, this.timeFormat).startOf(dimPeriod);			   
 			   var truncatedEndOfMinTime = dayjs(this.minTime, this.timeFormat).endOf(dimPeriod);
-			   if(truncatedEndOfMinTime.isAfter(truncatedMaxTime)) { //On s'assure que la période min est celle de la dimenssion
+			   if(truncatedEndOfMinTime.isAfter(truncatedMaxTime)) { //On s'assure que la période min est celle de la dimension
 					truncatedMaxTime = truncatedEndOfMinTime;
 			   }
 			   this.$data.truncatedMinTime = truncatedMinTime.add(truncatedMinTime.utcOffset(), 'minute').valueOf();

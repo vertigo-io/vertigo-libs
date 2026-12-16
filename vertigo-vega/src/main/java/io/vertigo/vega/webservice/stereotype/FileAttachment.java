@@ -23,10 +23,15 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * File attachment.
+ * File attachment : how a returned file is sent (attachment by default, without this annotation).
  */
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
 public @interface FileAttachment {
+	/**
+	 * @return true : the file is downloaded by the browser ;
+	 * false : the file is served as is, shown in the page. Keep false for trusted files or for types checked at upload
+	 * (an uploaded html or svg file would be shown as a page of the application).
+	 */
 	boolean value();
 }

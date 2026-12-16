@@ -17,6 +17,8 @@
  */
 package io.vertigo.vega.plugins.webservice.handler;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Optional;
 
 import javax.inject.Inject;
@@ -25,6 +27,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import io.vertigo.account.authorization.VSecurityException;
+import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.locale.LocaleMessageText;
 import io.vertigo.core.param.ParamValue;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
@@ -57,7 +60,8 @@ public final class ApiKeyWebServiceHandlerPlugin implements WebServiceHandlerPlu
 	public ApiKeyWebServiceHandlerPlugin(
 			@ParamValue("apiKey") final String apiKey,
 			@ParamValue("headerName") final Optional<String> headerNameOpt) {
-
+		Assertion.check().isNotBlank(apiKey, "The apiKey must not be empty (an empty environment variable ?)");
+		//-----
 		if (apiKey.length() < 16) {
 			LOGGER.warn("Your ApiKey is too short to be secure, consider using at least 16 characters.");
 		}
@@ -76,7 +80,8 @@ public final class ApiKeyWebServiceHandlerPlugin implements WebServiceHandlerPlu
 			final WebServiceCallContext webServiceCallContext, final HandlerChain chain) throws SessionException {
 		final String providedApiKey = request.getHeader(headerName);
 
-		if (!apiKey.equals(providedApiKey)) {
+		//compared in a constant time
+		if (providedApiKey == null || !MessageDigest.isEqual(apiKey.getBytes(StandardCharsets.UTF_8), providedApiKey.getBytes(StandardCharsets.UTF_8))) {
 			throw new VSecurityException(LocaleMessageText.of("Wrong api key"));
 		}
 		return chain.handle(request, response, webServiceCallContext);

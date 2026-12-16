@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import io.vertigo.core.analytics.health.HealthChecked;
+import io.vertigo.core.analytics.health.HealthMeasure;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.node.component.Activeable;
 import io.vertigo.datastore.impl.dao.StoreServices;
@@ -145,5 +147,16 @@ public class ContactDao implements Activeable, StoreServices {
 	@Override
 	public void stop() {
 		contacts.clear();
+	}
+
+	/**
+	 * A check not green, with a detail in its message.
+	 * @return the health measure
+	 */
+	@HealthChecked(name = "contactArchive", feature = "contacts")
+	public HealthMeasure checkContactArchive() {
+		return HealthMeasure.builder()
+				.withRedStatus("Contact archive detail : not available")
+				.build();
 	}
 }

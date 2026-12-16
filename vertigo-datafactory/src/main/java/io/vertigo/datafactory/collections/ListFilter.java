@@ -55,6 +55,21 @@ public final class ListFilter implements Serializable {
 	}
 
 	/**
+	 * Builds the filter of a term : FIELD_NAME:"VALUE", the value is a phrase, its \ and " are escaped.
+	 *
+	 * @param fieldName Field name
+	 * @param value Value of the term
+	 * @return the listFilter of this term
+	 */
+	public static ListFilter ofTerm(final String fieldName, final String value) {
+		Assertion.check()
+				.isNotBlank(fieldName)
+				.isNotNull(value);
+		//---
+		return new ListFilter(fieldName + ":\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
+	}
+
+	/**
 	 * @return Valeur du filtre
 	 */
 	public String getFilterValue() {

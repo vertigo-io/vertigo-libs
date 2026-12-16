@@ -8,6 +8,97 @@ Running 5.0.0
 more to come :)
 
 
+Running 4.6.0-SNAPSHOT - 2027-XX-XX
+----------------------
+[Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-460)
+
+* **[Ui] Stricter update of the view context by the requests : only a form post (POST, PUT, PATCH or DELETE carrying its CTX) updates it, and only on the fields rendered as editable by the last rendered page ; the other objects bound from the requests (`@ModelAttribute`) bind only the fields allowed by a controller `@InitBinder("name")` ; `AbstractVSpringMvcController.initBinder` is final**
+* **[Ui] The session of a user is kept by a cookie only : its identifier is no longer written in the urls of the pages (`;jsessionid=`), a browser refusing cookies no longer keeps a session**
+* [Ui] Accessibility of the uploader of `vu:fileupload` : its buttons are named (add files, cancel all, cancel the upload, remove a failed file), they only had a tooltip
+* **[Vega] The url patterns of the filters and of the rate limiting are tested on the path of the request resolved by the servlet container, an url with a `.` or `..` path segment is refused (400) ; `AbstractFilter.isUrlMatch(String, String, Pattern)` is removed, add `AbstractFilter.getPathInApplication(request)`**
+* **[DataStore] The sort field of a criteria query on a sql store must be a field of the entity**
+* **[Account] `getSearchSecurity` gives a filter matching no document when there is no user session or no authorization for the operation ; an ENUM rule selecting no value of the dimension gives no access (search and criteria)**
+* **[DataFactory] A user criteria of a search is read with a white list of the ElasticSearch syntax (words, phrases, groups, signs, `AND`, `OR`, `NOT`), anything else is searched as a text ; its text is always in a block of its field (`ALL:(Test)`) ; it holds at most 5000 characters, beyond the search is refused (`DATAFACTORY_SEARCH_QUERY_TOO_LONG`)**
+* **[DataFactory] A `field:value` typed by the user is a filter added to the query pattern (`+(pattern) +field:(value)`) on an allowed field only, else a text : the fields of the index for ElasticSearch, restricted by the new param `userRestrictionFields` of `RestClientESSearchServicesPlugin` ; add `ListFilterBuilder.withAllowedFields`**
+* [DataFactory] Fix the query patterns with several fields (`[F1,F2]:#query#`) : each field gets the phrases, wildcards and operators of the user, the clauses before the fields and the suffix of each field are kept ; fix the user criteria in a bound of a range (`YEAR:[2000 TO #query#]`, a range by word), in a quoted pattern (`F:"#query#"`, a phrase) and in quoted terms (`F:#"query"#`)
+* **[Basics] `FormatterNumber` refuses a number written with an exponent (`3E2`) or with more than 38 digits ; `ConstraintBigDecimal` checks the digits before the decimal point of a very large number**
+* **[Account] Fix the ENUM security rules `>` and `>=` : the last value of the dimension is included (`>` on the last value failed)**
+* **[Vega] A login renews the id of the http session (its content is kept) : a web service doing the login renews it, `SecurityFilter` logs a warning for a login that does not renew it**
+* [Vega] A list received in json is checked against `UI_LIST_MODIFIABLE_MAX_ROWS` before being built (it was checked when read)
+* **[Vega] The SAML2 authentication needs the `externalUrl` of its connector, the startup fails without it : the urls sent to the identity provider are no longer built from the request**
+* **[Vega] The web services `/vertigo/...` of `ComponentCmdWebServices` need an authenticated user, except `/vertigo/healthcheck` ; the config of the node hides the values of its params (`***`), `HttpAppNodeInfosPlugin` no longer reads the config of a distant node ; fix the web services of a module or a component (they failed)**
+* **[Vega] A web service with `@RequireApiKey` needs the `ApiKeyWebServiceHandlerPlugin` (`VegaFeatures.withApiKey`), the startup fails without it ; an empty api key is refused, the api key is compared in a constant time**
+* [Stella] The REST master limits in memory what the nodes give it : 1000 nodes (a node beyond is ignored and gets no work), 1000 work types asked by the nodes, 100 work types by node (a heartbeat with more is refused, a node asking more gets no work for the other types, logged once)
+* [DataStore] The memory cache removes its expired elements when an element is put, at most 100 by put (they were removed only when read)
+* **[Vega] `CompressionFilter` refuses a compressed request body with a compression ratio beyond 250 (checked from 1 MB decompressed) or beyond 100 MB decompressed**
+* **[Vega] An unexpected error of a web service (500) gives the fixed message `Internal server error` (in `globalErrors`), its detail stays in the logs ; an error caught by a Javalin route gives a 500 without body**
+* **[Vega] The anonymous health checks `/healthcheck/complete` and `/vertigo/healthcheck` give `KO` for a check not green, its detail is in the logs (warn)**
+* [Vega] The Swagger UI always shows the api of the application (its `url` query param is no longer read) ; its resources are the file names of `swagger-site` (`FileUtil.isUserFileName`), the route with a sub folder is removed
+* [Vega] The token handlers check the kind of the token read : an access token must be published by `@AccessTokenPublish` (else refused as unknown), a server side token must hold an object
+* **[Vega] The redirect after an authentication (url requested before the SSO, url returned by `AppLoginHandler.doLogin`) is a path of the application, else the root of the application ; `doLogin` returning null fails (assertion)**
+* [Vega] A file sent by a web service has the header `X-Content-Type-Options: nosniff`
+* **[Vega] The web service client refuses a path param `null`, empty, `.` or `..` with an exception, before sending the request (`null` was sent as `"null"`)**
+* **[Vega] `CacheControlFilter` and `HeaderControlFilter` test the headers already set on the response (they tested the request) : the configured headers are set even when the browser sends the same header, a header set by a previous filter is kept except with `force-override`**
+* **[Vega] The rate limiting of the web services counts by session for an authenticated user only, else by address of the client (`getRemoteAddr()`, the `User-Agent` is no longer read) ; a refused request does not keep the session it created**
+* **[Vega] The memory store of the rate limiting (`rateLimiting.mem`) keeps its counters for its whole `windowSeconds` (at least 15s), which must be the `windowSeconds` of `rateLimiting` ; a new banishment replaces the previous one, `getBanishments` returns the banishments in progress**
+* **[Vega] The rate limiting counts an IPv6 address by its /64 prefix (key of its counter and of its banishment : `2001:db8:1:2:0:0:0:0/64`), also for the web services ; the white list still compares the exact addresses**
+* [Vega] The Redis store of the rate limiting (`rateLimiting.redis`) names its keys with a SHA-256 digest of the user key (the counters and banishments in progress before the upgrade are not read anymore) ; a counter and its expiry are set in one transaction, the list of the banishments holds the banishments in progress
+* [Vega] The rate limiting of the web services reads the address of an anonymous user in the header named by its param `useHeaderUserIp` (a header set by a CDN, like `True-Client-Ip`), else it is the address of the request (`getRemoteAddr()`)
+* **[Database] A sql error is shown to the user only through its user message (between `<text>` and `</text>`, on the first line), for an error raised by a procedure or an application error of the database ; the other errors (check or not null constraint, conversion, connection...) are technical errors, their detail stays in the logs ; a too large value, a foreign key and a unique constraint keep their message**
+* [DataStore] The key of a cached list loaded by criteria is a SHA-256 digest of its criteria, its size and its sort (it was made of hash codes) : the lists cached before the upgrade are not read anymore
+* **[Vega][DataModel] A web service param `UID<X>` received as an urn must be an urn of the entity `X`, else the request is refused (400) ; add `UID.fromURN(urn)` and `UID.fromURN(urn, entityClass)` (refuses an urn of another entity), `UID.of(urn)` is deprecated**
+* [DataModel] Fix the params of a criteria, named by field and value without ambiguity : two fields no longer share a param (`code` + `Postal75`, `codePostal` + `75`), the usual names are unchanged
+* [DataStore] The local copy of a large S3 object (more than 100 KB) is deleted when its stream is closed (it was deleted by the purge of the temp files) ; this copy and the temporary copy of a `VFile` (`VFileUtil.obtainReadOnlyPath`) are deleted when the copy fails
+* **[Database] The names, functions and times of the queries of `TimeSeriesManager` are checked (else `IllegalArgumentException`) ; the Flux plugin escapes the values written as strings**
+* **[Account] A `!=` security rule on a security key with several values for the user is true only when the field is none of these values (it was true when the field differed from one of them)**
+* [Account] The check of a password does the same computation for a known or an unknown login (`authentication.store`, `authentication.text`) ; `PasswordHelper.checkPassword` compares in a constant time, a malformed encoded password gives false (it failed)
+* [DataFactory] The removal of the deleted key concepts from the index searches each id as a phrase, like the other reindex tasks
+* [DataFactory] The value of a selected term facet is searched as a phrase, its `\` and `"` escaped : a facet value holding a `"` selects its documents ; add `ListFilter.ofTerm(fieldName, value)`
+* [Ui] Fix the table of the protected values shared by the request threads (`ProtectedValueUtil`) : it is synchronized
+* [Ui] `vu:dsfr-v-fileupload` read only (read mode or `readonly=true`) declares its field not modifiable : a value posted for it is refused
+* [Ui] `vu:select-multiple` and `vu:dsfr-select-multiple` show their labels as texts in read mode
+* [Ui] The values written by the components in a javascript string (urls of the links and of the uploaders, actions of the submit buttons, services of the autocompletes, geolocations in read mode) are escaped for javascript : a value holding a quote is kept as written
+* **[Ui] A `vu:slot` is given to its component according to its `th:if`, `th:unless` and `vu:authz` ; its other attributes (`th:with`...) are evaluated where the slot is inserted, they were ignored**
+* **[Ui] The autocomplete services (`/autocomplete/_searchFullText`, `/autocomplete/_searchByValue`) return only the fields of the list declared for the client by the page, or its id and display fields, as the page sends them ; another field is refused, a field sent as a protected value is not searched (empty result) ; add `ViewContextMap.listForClient(key, fieldKeys, dtListSupplier)`**
+* [DataFactory] `IndexDtListFunctionBuilder.filterByValue` escapes the `\` of the value, as its `"`
+* **[Account][Ui] `@Secured` on a class is inherited : for a controller or a service, the closest annotation applies (the method, else the class of the called controller or service, else its parent classes), also for a method inherited from a parent class (it was the class declaring the method)**
+* [DataStore] Add `FileInfoURIUrnAdapter` : the adapter of a `FileInfoURI` read and written as its urn, to store it (the pages keep `FileInfoURIAdapter` of vertigo-ui) ; `FileInfoURI.fromURN` checks that the urn is `<definition>@<key>`
+* [All] Fix typos in the messages (French accents and agreements, English wording), the last ISO-8859-1 bundles are in UTF-8 ; the message of an ElasticSearch document whose type is not the type of its index names both types (it named the index type twice) ; the vertigo-ui and vue-dsfr js bundles rebuilt
+* [Ui] `vu:chips-autocomplete` without `staticData` sends its list to the page (static mode by default), the list was sent only with `staticData="true"`
+* [DataFactory] On a word or a phrase typed by the user, each of its modifiers replaces the same one of the query pattern : its form (wildcards `*` `?`, fuzziness `~N`, or a phrase with its slop `~N`), its boost (`^N`) ; the other ones of the query pattern stay (`#query*#` and `word^2` give `word*^2`, `#query^2#` and `"a b"` give `"a b"^2`), as its modifiers on the whole criteria (`#query#^2`) and the boost of a field, after its block (`[F1,F2^2]:#+query*#` and `word^3` give `F2:(word*^3)^2`)
+* [Vega] The Swagger UI page loads no font from Google Fonts : it calls no external site, its texts keep the fonts of swagger-ui (sans-serif, monospace)
+* [Vega] OIDC : the callback works again with oauth2-oidc-sdk 11.39+ : the response uri given to the OIDC client is absolute, built from the external url of the application (a project that pinned oauth2-oidc-sdk 11.38 can remove it)
+* [Ui] vertigo-ui keeps serving its local copies of the previous versions next to the defaults : vue 3.5.46 and 3.5.39 next to 3.5.47, quasar 2.35.6 and 2.21.1 next to 2.36.0, axios 1.21.1 and 1.18.1 next to 1.22.0 (those of 4.5.0 and of 4.4.1) ; chosen by the `vueJsVersion`, `quasarVersion` and `axiosVersion` params of `vu:head` / `vu:head-meta`
+* [DataFactory] A search query refused by ElasticSearch is logged as a warning, with its reason and the query (the user still gets the syntax error message)
+* [Ui] The Vertigo DSFR components are built with vue-dsfr 9.4.1 by default (`vueDsfrVersion` param of `vu:head` / `vu:head-meta`), 8.21.0 and 8.17.0 are still served
+* **[Ui] With vue-dsfr 9, a `dsfr-data-table` used directly in a page has no default `row-key` anymore (without it, its rows are identified by their position) ; `vu:dsfr-table` is not concerned**
+* [Ui] Deprecate the Vue.js template precompilation (`VuejsSsrFilter`, `vuiSsr` of `vu:page` / `vu:head`, `vertigo-ui-mpa-ssr.js`, `vertigo-ui-server-ssr`, optional `nashorn-core`) : it targets Vue 2 and is not functional since Vertigo 4.0 (Vue 3) ; it will be removed in 5.0
+* [Ui] `v-alert-unsaved-updates` logs an explicit error when its value is not the javascript string of the vueData keys to watch, as `v-alert-unsaved-updates="'movie'"` (it was a `TypeError`, the whole page was not mounted with `vuejsDevMode`)
+* Update libs
+  - tika-core 3.3.3 -> 3.4.0
+  - thymeleaf-layout-dialect 3.4.0 -> 4.0.1, with Groovy 5 (its `layout:collect` processor is removed)
+  - jackson-core / jackson-dataformat-cbor / jackson-dataformat-smile / jackson-dataformat-yaml 2.23.0 -> 2.23.1 (tests)
+  - junit-jupiter-params 5.14.4 -> 6.1.3 (tests)
+  - rest-assured 5.5.7 -> 7.0.0, with its JSON path engine json-path-gpath 7.0.0 (tests)
+  - playwright 1.65.1 -> 1.65.2 (tests)
+  - selenium 4.54.0 -> 4.55.0 (tests)
+  - vue 3.5.46 -> 3.5.47
+  - quasar 2.35.6 -> 2.36.0
+  - axios 1.21.1 -> 1.22.0
+  - @gouvminint/vue-dsfr 8.21.0 -> 9.4.1 (vertigo-ui-dsfr, the DSFR stays 1.14.4)
+  - @tiptap/* 2.27.3 -> 3.35.2 (vertigo-ui-wysiwyg, the editor of `vu:text-editor` : its tag `v-wysiwyg`, its css and its global `WYSIWYG` are unchanged)
+  - roboto v51 : the font files of v51 (the folder `roboto/v51` held the files of v47)
+  - swagger-ui 5.20.1 -> 5.36.0 (Swagger UI embedded in vertigo-vega, with the oauth2-redirect page of 5.36.0, without the source maps)
+  - vite 8.3.8 -> 8.4.3
+  - @vitejs/plugin-vue 6.0.11 -> 6.1.1
+  - sass-embedded 1.108.2 -> 1.109.0
+  - eslint 10.15.0 -> 10.17.0
+  - eslint-plugin-vue 10.12.1 -> 10.13.0
+  - vitest / @vitest/coverage-v8 4.1.12 -> 5.1.2, jsdom 29.1.1 -> 31.3.0 (tests of vertigo-ui-dsfr)
+
+more to come :)
+
+
 Release 4.5.0 - 2026/11/24
 ----------------------
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-441-to-450)

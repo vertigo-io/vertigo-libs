@@ -20,6 +20,7 @@ package io.vertigo.ui.data.controllers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -68,6 +69,11 @@ public class MovieController extends AbstractVSpringMvcController {
 			@ViewAttribute("movie") final Movie movie) {
 		movieServices.save(movie);
 		return "redirect:/movie/" + movie.getMovId();
+	}
+
+	@PatchMapping("/_save")
+	public String doPatch(@ViewAttribute("movie") final Movie movie) {
+		return doSave(movie);
 	}
 
 }

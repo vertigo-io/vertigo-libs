@@ -43,6 +43,8 @@ import io.vertigo.datamodel.smarttype.definitions.SmartTypeDefinition;
  */
 public final class DtListPatternFilterUtil {
 	private static final String DATE_PATTERN = "dd/MM/yyyy";
+	//a term value is a phrase : its \ and " are escaped
+	private static final Pattern TERM_ESCAPED_CHAR_PATTERN = Pattern.compile("\\\\([\\\\\"])");
 
 	private static final Map<String, Pattern> TOKENIZED_INDEX_TYPES = new HashMap<>();
 
@@ -184,7 +186,7 @@ public final class DtListPatternFilterUtil {
 	}
 
 	private static <D extends DataObject> Predicate<D> createDtListTermKeywordFilter(final String[] parsedFilter, final String fieldName, final BasicType dataType) {
-		final Serializable filterValue = convertToValue(parsedFilter[2], dataType, false);
+		final Serializable filterValue = convertToValue(unescapeTermValue(parsedFilter[2]), dataType, false);
 		final Predicate predicate;
 		if (filterValue != null) {
 			predicate = Criterions.isEqualTo(() -> fieldName, filterValue).toPredicate();
@@ -197,7 +199,7 @@ public final class DtListPatternFilterUtil {
 	private static <D extends DataObject> Predicate<D> createDtListTermTokenizedFilter(final String[] parsedFilter, final DataField dtField, final BasicType dataType, final SmartTypeDefinition smartTypeDefinition) {
 		Assertion.check().isTrue(dataType == BasicType.String, "Only String types can be used with tokenized indexType");
 
-		final String filterValue = parsedFilter[2];
+		final String filterValue = unescapeTermValue(parsedFilter[2]);
 		return (final D item) -> {
 			final Object value = dtField.getDataAccessor().getValue(item);
 
@@ -213,6 +215,10 @@ public final class DtListPatternFilterUtil {
 
 			return false;
 		};
+	}
+
+	private static String unescapeTermValue(final String termValue) {
+		return TERM_ESCAPED_CHAR_PATTERN.matcher(termValue).replaceAll("$1");
 	}
 
 	private static <D extends DataObject> Predicate<D> createDtListRangeFilter(

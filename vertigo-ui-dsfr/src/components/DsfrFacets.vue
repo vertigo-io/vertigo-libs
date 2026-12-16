@@ -1,7 +1,7 @@
 <template>
   <div class="facets-component">
     <div class="fr-mb-2w flex flex-column gap--sm" v-if="isAnyFacetValueSelected()" aria-live="polite">
-      <ul aria-label="Liste des filtres selectionnés">
+      <ul aria-label="Liste des filtres sélectionnés">
         <template v-for="(selectedFacetValues, selectedFacet) in selectedFacets" :key="selectedFacet">
           <template v-if="facetByCode(selectedFacet) && !facetMultipleByCode(selectedFacet)">
             <li v-for="selectedFacetValue in selectedFacetValues" :key="selectedFacetValue.code">

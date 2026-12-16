@@ -27,7 +27,9 @@ import jakarta.servlet.WriteListener;
 /**
  * Impl of ServletOutputStream to intercept and return content as String.
  * @author npiedeloup
+ * @deprecated targets Vue 2 : not functional since Vertigo 4.0 (Vue 3), removed in 5.0
  */
+@Deprecated
 class VuejsSsrResponseStream extends ServletOutputStream {
 	private final OutputStream stream;
 

@@ -23,12 +23,17 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.ErrorCause;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.Result;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
@@ -78,6 +83,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	private final ElasticsearchClient esClient;
 	private final ESDocumentCodec esDocumentCodec;
 	private final Map<Class, BasicTypeAdapter> typeAdapters;
+	private final Optional<Set<String>> userRestrictionFields;
 
 	/**
 	 * Constructor.
@@ -86,17 +92,20 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	 * @param indexName Index name
 	 * @param esClient Client ElasticSearch.
 	 */
-	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final ElasticsearchClient esClient, final Map<Class, BasicTypeAdapter> typeAdapters) {
+	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final ElasticsearchClient esClient, final Map<Class, BasicTypeAdapter> typeAdapters,
+			final Optional<Set<String>> userRestrictionFields) {
 		Assertion.check()
 				.isNotBlank(indexName)
 				.isNotNull(esDocumentCodec)
 				.isNotNull(esClient)
-				.isNotNull(typeAdapters);
+				.isNotNull(typeAdapters)
+				.isNotNull(userRestrictionFields);
 		//-----
 		this.indexName = indexName;
 		this.esClient = esClient;
 		this.esDocumentCodec = esDocumentCodec;
 		this.typeAdapters = typeAdapters;
+		this.userRestrictionFields = userRestrictionFields;
 	}
 
 	/**
@@ -188,7 +197,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			for (final Hit<Map> hit : searchResponse.hits().hits()) {
 				final String urn = hit.id();
 				final Serializable value = decodeVersionValue(versionField, hit.source().get(versionField.name()));
-				result.put(UID.of(urn), value);
+				result.put(UID.fromURN(urn), value);
 			}
 			return result;
 		} catch (final ElasticsearchException e) {
@@ -250,6 +259,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 		Assertion.check().isNotNull(searchQuery);
 		//-----
 		final ESSearchRequestBuilder builder = new ESSearchRequestBuilder(indexNames, esClient, typeAdapters)
+				.withUserRestrictionFields(userRestrictionFields)
 				.withIndexDtDefinition(indexDtDefinition)
 				.withSearchQuery(searchQuery)
 				.withListState(listState, defaultMaxRows);
@@ -277,6 +287,9 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			vue.initCause(e);
 			return vue;
 		} else if (errorMessage.contains("Failed to parse") || errorMessage.contains("search_phase_execution_exception")) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user) in the reasons of the root causes
+			final String rootCauses = e.error().rootCause().stream().map(ErrorCause::reason).filter(Objects::nonNull).collect(Collectors.joining(" ; "));
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, rootCauses.isEmpty() ? errorMessage : rootCauses);
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			return vue;

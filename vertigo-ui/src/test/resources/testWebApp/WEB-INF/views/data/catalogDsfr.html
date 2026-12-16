@@ -17,11 +17,15 @@
 					<vu:dsfr-tabnav label="First tab" href="@{/catalogDsfr/}" active="true"/>
 					<vu:dsfr-tabnav label="Second tab" href="@{/componentsDemoDsfr/}"/>
 					<vu:dsfr-tabnav label="Anchor tab" href="#catalog-anchor"/>
+					<vu:dsfr-tabnav label="City tab" href="@{/catalogDsfr/(city='Saint-Jean-d\'Angély')}"/>
 				</vu:dsfr-tabnav-list>
 				<vu:dsfr-card class="catalog-dsfr-card">
 					<div class="fr-card__body"><div class="fr-card__content"><p class="fr-card__desc">Card content</p></div></div>
 				</vu:dsfr-card>
-				<vu:dsfr-button-link url="@{/componentsDemo/myFiles}" label="Download"/>
+				<vu:dsfr-tab-list class="catalog-dsfr-tabs">
+					<vu:dsfr-tab label="City" url="@{/catalogDsfr/(city='Saint-Jean-d\'Angély')}" active="true"/>
+				</vu:dsfr-tab-list>
+				<vu:dsfr-button-link url="@{/componentsDemo/myFiles(city='Saint-Jean-d\'Angély')}" label="Download"/>
 				<vu:dsfr-button-link url="@{/componentsDemo/myFiles}" icon="fr-icon-download-line" title="Download the file"/>
 				<div class="catalog-dsfr-label">
 					<vu:dsfr-label object="movie" field="title"/>
@@ -31,12 +35,33 @@
 						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="pictures" label="Pictures" multiple ref="catalogUploader"/>
 					</vu:dsfr-v-fileupload-dropzone>
 				</div>
+				<div class="catalog-dsfr-select-multiple-read">
+					<th:block th:with="readonly=true">
+						<vu:dsfr-select-multiple object="form" field="nodeIds" list="nodes" valueField="nodeId" labelField="label"/>
+					</th:block>
+				</div>
+				<div class="catalog-dsfr-upload-readonly">
+					<th:block th:with="readonly=true">
+						<vu:dsfr-v-fileupload url="@{/commons/upload}" object="movie" field="mainPicture" label="Locked picture"
+								downloadUrl="@{/commons/upload/{folder}/download/(folder='Saint-Jean-d\'Angély')}"/>
+					</th:block>
+				</div>
 				<div class="catalog-dsfr-facets">
 					<vu:search resultKey="result" searchUrl="@{/catalogDsfr/_search}" collectionComponentId="catalogMovies">
 						<vu:dsfr-facets resultKey="result"/>
 					</vu:search>
 				</div>
+				<!-- inputs saved with the page : the select and the radio show the same field -->
+				<div class="catalog-dsfr-inputs">
+					<vu:dsfr-text-field object="movie" field="year"/>
+					<vu:dsfr-select object="form" field="nodeId" list="nodes" valueField="nodeId" labelField="label"/>
+					<vu:dsfr-radio object="form" field="nodeId" list="nodes" valueField="nodeId" labelField="label"/>
+					<vu:dsfr-checkbox object="form" field="accepted"/>
+				</div>
 			</vu:dsfr-block>
+			<vu:dsfr-button-submit id="saveAction" label="Save" action="@{_save(city='Saint-Jean-d\'Angély')}"/>
+			<vu:dsfr-button-submit-confirm label="Save after confirmation" action="@{_save(city='Saint-Jean-d\'Angély')}" titleMessage="Save"
+					confirmMessage="Save the page ?"/>
 		</vu:form>
 	</div>
 </body>

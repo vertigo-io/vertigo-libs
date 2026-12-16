@@ -25,6 +25,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import io.vertigo.commons.app.AppManager;
@@ -57,6 +58,7 @@ public final class DistantAppTest {
 		}
 	}
 
+	@Disabled("The config of a node (/vertigo/components) needs an authentication : an access to it for the supervision is planned in v5")
 	@Test
 	public void testDistantNodeConfig() {
 

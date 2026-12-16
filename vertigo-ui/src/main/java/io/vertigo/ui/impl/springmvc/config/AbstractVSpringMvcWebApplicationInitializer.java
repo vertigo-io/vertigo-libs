@@ -17,6 +17,8 @@
  */
 package io.vertigo.ui.impl.springmvc.config;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.springframework.web.context.WebApplicationContext;
@@ -29,6 +31,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.SessionTrackingMode;
 
 public abstract class AbstractVSpringMvcWebApplicationInitializer extends AbstractAnnotationConfigDispatcherServletInitializer {
 
@@ -44,6 +47,7 @@ public abstract class AbstractVSpringMvcWebApplicationInitializer extends Abstra
 	public void onStartup(final ServletContext servletContext) throws ServletException {
 		super.onStartup(servletContext);
 		//---
+		servletContext.setSessionTrackingModes(getSessionTrackingModes());
 		servletContext.addListener(new ServletContextListener() {
 			@Override
 			public void contextInitialized(final ServletContextEvent sce) {
@@ -58,6 +62,16 @@ public abstract class AbstractVSpringMvcWebApplicationInitializer extends Abstra
 				}
 			}
 		});
+	}
+
+	/**
+	 * How the session of a user is kept. By default, by a cookie only : the session is never written in the urls of the pages.
+	 * Override it to change, for example <code>EnumSet.of(SessionTrackingMode.COOKIE, SessionTrackingMode.URL)</code> to keep the session
+	 * in the urls too when the browser refuses cookies.
+	 * @return the session tracking modes
+	 */
+	protected Set<SessionTrackingMode> getSessionTrackingModes() {
+		return EnumSet.of(SessionTrackingMode.COOKIE);
 	}
 
 	@Override

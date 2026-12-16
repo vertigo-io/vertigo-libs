@@ -40,6 +40,7 @@ import java.util.stream.Collectors;
 import org.thymeleaf.context.IEngineContext;
 import org.thymeleaf.context.ITemplateContext;
 import org.thymeleaf.exceptions.TemplateProcessingException;
+import org.thymeleaf.model.AttributeValueQuotes;
 import org.thymeleaf.model.IAttribute;
 import org.thymeleaf.model.ICloseElementTag;
 import org.thymeleaf.model.IComment;
@@ -101,6 +102,11 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 	private static final String SLOTS_SUFFIX = "slot";
 	private static final String ATTRS_SUFFIX = "attrs";
 	private static final String CONTENT_TAGS = "contentTags";
+	private static final String SLOT_UNLESS_ATTRIBUTE = "th:unless";
+	private static final String SLOT_AUTHZ_ATTRIBUTE = "vu:authz";
+	/** The attributes of a slot deciding its presence, evaluated at its extraction ; its name */
+	private static final Set<String> SLOT_PRESENCE_ATTRIBUTES = Set.of("name", "th:if", SLOT_UNLESS_ATTRIBUTE, SLOT_AUTHZ_ATTRIBUTE);
+	private static final String BLOCK_TAG_NAME = "th:block";
 
 	private static final int PRECEDENCE = 1500; //same as Fragment
 
@@ -275,8 +281,8 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 					Assertion.check().isNotNull(slotName);
 					//Si on est à la base, on ajout que le model qu'on a préparé, on le close et on reset pour la boucle suivante
 					final IModel firstLevelTagModel = buildingModel.cloneModel();
-					if (isVisible(context, firstLevelTagModel)) {
-						removeContainerTag(firstLevelTagModel); //we remove the slot tag itself
+					if (isSlotVisible(context, firstLevelTagModel)) {
+						replaceSlotTag(context, firstLevelTagModel);
 						slotContents.put(slotName, firstLevelTagModel);
 					}
 					buildingModel.reset(); //we prepare next buildingModel
@@ -287,6 +293,43 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 		}
 		Assertion.check().isTrue(tapDepth == 0, "Can't extract component slots, tags may be missclosed in slot {0}", slotName);
 		return slotContents;
+	}
+
+	/**
+	 * The presence of a slot is decided at its extraction (a component tests it : actions_slot != null) : by its th:if, th:unless and vu:authz.
+	 * In authz dev mode, a slot without its authorizations is kept.
+	 */
+	private static boolean isSlotVisible(final ITemplateContext context, final IModel slotModel) {
+		if (!isVisible(context, slotModel)) {
+			return false;
+		}
+		final IProcessableElementTag slotTag = (IProcessableElementTag) slotModel.get(0);
+		final IAttribute authzAttribute = slotTag.getAttribute(SLOT_AUTHZ_ATTRIBUTE);
+		if (authzAttribute != null
+				&& !AuthzAttributeTagProcessor.isAuthorized(context, authzAttribute.getValue())
+				&& !AuthzAttributeTagProcessor.isAuthzDevMode(context)) {
+			return false;
+		}
+		final IAttribute unlessAttribute = slotTag.getAttribute(SLOT_UNLESS_ATTRIBUTE);
+		return unlessAttribute == null || !evaluateAsBoolean(context, unlessAttribute.getValue());
+	}
+
+	/**
+	 * Removes the slot tag itself : its other attributes (th:with...) are kept on a th:block, evaluated where the slot is inserted.
+	 */
+	private static void replaceSlotTag(final ITemplateContext context, final IModel slotModel) {
+		final Map<String, String> otherAttributes = new LinkedHashMap<>();
+		for (final IAttribute attribute : ((IProcessableElementTag) slotModel.get(0)).getAllAttributes()) {
+			if (!SLOT_PRESENCE_ATTRIBUTES.contains(attribute.getAttributeCompleteName())) {
+				otherAttributes.put(attribute.getAttributeCompleteName(), attribute.getValue());
+			}
+		}
+		removeContainerTag(slotModel);
+		if (!otherAttributes.isEmpty() && slotModel.size() > 0) {
+			final var modelFactory = context.getModelFactory();
+			slotModel.insert(0, modelFactory.createOpenElementTag(BLOCK_TAG_NAME, otherAttributes, AttributeValueQuotes.DOUBLE, false));
+			slotModel.add(modelFactory.createCloseElementTag(BLOCK_TAG_NAME));
+		}
 	}
 
 	private static IModel cleanAndExtractContent(final IModel model) {
@@ -346,13 +389,17 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 		} else if (firstLevelTag instanceof IProcessableElementTag) {
 			final IAttribute ifAttribute = ((IProcessableElementTag) firstLevelTag).getAttribute("th:if");
 			if (ifAttribute != null) {
-				final IStandardExpressionParser expressionParser = StandardExpressions.getExpressionParser(context.getConfiguration());
-				final IStandardExpression expression = expressionParser.parseExpression(context, ifAttribute.getValue());
-				final Object value = expression.execute(context);
-				return EvaluationUtils.evaluateAsBoolean(value);
+				return evaluateAsBoolean(context, ifAttribute.getValue());
 			}
 		}
 		return true;
+	}
+
+	private static boolean evaluateAsBoolean(final ITemplateContext context, final String expressionValue) {
+		final IStandardExpressionParser expressionParser = StandardExpressions.getExpressionParser(context.getConfiguration());
+		final IStandardExpression expression = expressionParser.parseExpression(context, expressionValue);
+		final Object value = expression.execute(context);
+		return EvaluationUtils.evaluateAsBoolean(value);
 	}
 
 	private static IProcessableElementTag processElementTag(final ITemplateContext context, final IModel model) {
@@ -858,8 +905,8 @@ public class NamedComponentElementProcessor extends AbstractElementModelProcesso
 	private static String kebabToCamelCase(final String str) {
 		Assertion.check()
 				.isNotNull(str)
-				.isTrue(str.length() > 0, "Chaine à modifier invalide (ne doit pas être vide)")
-				.isFalse(str.contains("--"), "Chaine à modifier invalide : {0} (-- interdit)", str);
+				.isTrue(str.length() > 0, "Chaîne à modifier invalide (ne doit pas être vide)")
+				.isFalse(str.contains("--"), "Chaîne à modifier invalide : {0} (-- interdit)", str);
 		//-----
 		final StringBuilder result = new StringBuilder();
 		boolean upper = false;

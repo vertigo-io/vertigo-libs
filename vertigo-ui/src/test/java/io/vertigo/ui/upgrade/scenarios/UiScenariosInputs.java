@@ -48,6 +48,9 @@ public final class UiScenariosInputs {
 				UiScenario.page("catalog-inputs", FAMILY, PAGE)
 						.withChecks(page -> {
 							assertThat(page.getByText("France").first()).isVisible(); // select-multiple and tree read : labels of the selected nodes
+							// select-multiple read : a chip by selected node, its label shown as written (double braces included)
+							assertThat(page.locator(".catalog-select-multiple .q-chip")).hasCount(3);
+							assertThat(page.locator(".catalog-select-multiple .q-chip").nth(2)).hasText("Notation {{ 1+1 }}");
 							assertThat(page.locator("#editAction")).isVisible();
 							// checkbox-inline read : the given consent, checked and disabled, with its label, nothing sent
 							final var consent = page.locator(".catalog-checkbox-inline [role=checkbox]").first();
@@ -67,7 +70,7 @@ public final class UiScenariosInputs {
 							centerAndClick(page.locator(".catalog-select-multiple .q-field__control").first());
 							waitVisible(page, ".q-menu");
 						})
-						.withChecks(page -> assertThat(page.getByRole(AriaRole.OPTION)).hasCount(4)),
+						.withChecks(page -> assertThat(page.getByRole(AriaRole.OPTION)).hasCount(5)),
 				// checkbox-inline : the label next to the box ("I agree ..."), no dialog ; checkbox-confirm is the former name of checkbox-inline-edit
 				UiScenario.page("catalog-inputs-checkbox-inline", FAMILY, PAGE)
 						.withActions(page -> {

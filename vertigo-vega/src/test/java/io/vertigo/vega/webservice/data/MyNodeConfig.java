@@ -92,9 +92,11 @@ public final class MyNodeConfig {
 				.withJavalinWebServerPlugin()
 				.withWebServicesTokens(Param.of("tokens", "tokens"))
 				.withWebServicesSecurity()
-				.withWebServicesRateLimiting()
+				//each test logs in anonymously : all these logins share the counter of the address of the tests
+				.withWebServicesRateLimiting(Param.of("limitValue", "10000"))
 				.withWebServicesSwagger()
 				.withWebServicesCatalog()
+				.withWebServicesHealthcheck()
 				.withApiKey(Param.of("apiKey", "MyTestApiKey"));
 
 		final ModuleConfigBuilder webserviceApp = ModuleConfig.builder("webservices-app")

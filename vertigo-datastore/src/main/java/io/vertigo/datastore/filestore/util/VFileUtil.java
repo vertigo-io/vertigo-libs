@@ -72,8 +72,9 @@ public final class VFileUtil {
 	}
 
 	private static Path doCreateTempPath(final VFile fileInfo) throws IOException {
-		final File tmpFile = TempFile.of("fileInfo", '.' + FileUtil.getFileExtension(fileInfo.getFileName()));
 		try (final InputStream inputStream = fileInfo.createInputStream()) {
+			//the temp file is created once the stream is opened, FileUtil.copy deletes it if the copy fails
+			final File tmpFile = TempFile.of("fileInfo", '.' + FileUtil.getFileExtension(fileInfo.getFileName()));
 			FileUtil.copy(inputStream, tmpFile);
 			return tmpFile.toPath();
 		}

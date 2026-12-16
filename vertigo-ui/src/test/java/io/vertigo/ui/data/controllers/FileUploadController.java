@@ -112,6 +112,12 @@ public class FileUploadController {
 		return supportServices.getFile(fileInfoUri).getVFile();
 	}
 
+	/** The files of a folder : a download url built with a text. */
+	@GetMapping("/upload/{folder}/download/{fileUri}")
+	public VFile loadFolderFile(@PathVariable("folder") final String folder, @PathVariable("fileUri") final FileInfoURI fileInfoUri) {
+		return supportServices.getFile(fileInfoUri).getVFile();
+	}
+
 	private static UiFileInfoList<FileInfo> obtainUiFileInfoListSession(final UserSession session) {
 		synchronized (session) {
 			UiFileInfoList<FileInfo> uiFileInfoList = session.getAttribute(FILE_INFOS_SESSION_KEY);

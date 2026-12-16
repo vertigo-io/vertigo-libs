@@ -38,9 +38,11 @@ import io.vertigo.datamodel.data.definitions.DataField;
  * @author npiedeloup
  */
 public final class SearchQuery implements Serializable {
-	private static final long serialVersionUID = -3215786603726103410L;
+	private static final long serialVersionUID = -3215786603726103411L;
 
 	private final Object queryCriteria;
+	private final String listFilterBuilderQuery;
+	private final Class<? extends ListFilterBuilder> listFilterBuilderClass;
 	private final ListFilter queryListFilter;
 	private final Optional<DslGeoExpression> dslGeoExpression;
 	private final Optional<ListFilter> securityListFilter;
@@ -89,23 +91,15 @@ public final class SearchQuery implements Serializable {
 				.when(boostedDocumentDateField == null, () -> Assertion.check()
 						.isTrue(numDaysOfBoostRefDocument == null && mostRecentBoost == null, "Lorsque le boost des documents récents est désactivé, numDaysOfBoostRefDocument et mostRecentBoost doivent être null."))
 				.when(numDaysOfBoostRefDocument != null, () -> Assertion.check()
-						.isTrue(numDaysOfBoostRefDocument.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieur à 1."))
+						.isTrue(numDaysOfBoostRefDocument.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieurs à 1."))
 				.when(mostRecentBoost != null, () -> Assertion.check()
-						.isTrue(mostRecentBoost.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieur à 1."));
+						.isTrue(mostRecentBoost.longValue() > 1, "numDaysOfBoostRefDocument et mostRecentBoost doivent être strictement supérieurs à 1."));
 		//-----
 		this.facetedQuery = facetedQuery;
 		this.queryCriteria = queryCriteria;
-
-		if (listFilterBuilderQuery.isEmpty() || "*:*".equals(listFilterBuilderQuery)) {
-			queryListFilter = ListFilter.of("*:*");
-		} else {
-			final ListFilterBuilder<Object> listFilterBuilder = InjectorUtil.newInstance(listFilterBuilderClass);
-			final var listFilter = listFilterBuilder
-					.withListFilterQuery(listFilterBuilderQuery)
-					.withCriteria(queryCriteria)
-					.build();
-			queryListFilter = listFilter.getFilterValue().isEmpty() ? ListFilter.of("*:*") : listFilter;
-		}
+		this.listFilterBuilderQuery = listFilterBuilderQuery;
+		this.listFilterBuilderClass = listFilterBuilderClass;
+		queryListFilter = buildListFilter(Set.of());
 
 		dslGeoExpression = geoSearchQuery.map(DslParserUtil::parseGeoExpression);
 
@@ -165,6 +159,30 @@ public final class SearchQuery implements Serializable {
 	}
 
 	/**
+	 * Filtre principal correspondant aux critères de la recherche, l'utilisateur pouvant restreindre la recherche sur ces champs (field:value).
+	 * @param allowedFields the fields a user may restrict the search on (the fields of the searched index)
+	 * @return Valeur du filtre
+	 */
+	public ListFilter getListFilter(final Set<String> allowedFields) {
+		Assertion.check().isNotNull(allowedFields);
+		//-----
+		return allowedFields.isEmpty() ? queryListFilter : buildListFilter(allowedFields);
+	}
+
+	private ListFilter buildListFilter(final Set<String> allowedFields) {
+		if (listFilterBuilderQuery.isEmpty() || "*:*".equals(listFilterBuilderQuery)) {
+			return ListFilter.of("*:*");
+		}
+		final ListFilterBuilder<Object> listFilterBuilder = InjectorUtil.newInstance(listFilterBuilderClass);
+		final var listFilter = listFilterBuilder
+				.withListFilterQuery(listFilterBuilderQuery)
+				.withCriteria(queryCriteria)
+				.withAllowedFields(allowedFields)
+				.build();
+		return listFilter.getFilterValue().isEmpty() ? ListFilter.of("*:*") : listFilter;
+	}
+
+	/**
 	 * Filtre geo correspondant aux critères geo de la recherche.
 	 * @return Valeur du filtre
 	 */
@@ -213,7 +231,7 @@ public final class SearchQuery implements Serializable {
 	 * @return Nom du champ portant la date du document
 	 */
 	public String getBoostedDocumentDateField() {
-		Assertion.check().isTrue(isBoostMostRecent(), "Le boost des documents les plus récent n'est pas activé sur cette recherche");
+		Assertion.check().isTrue(isBoostMostRecent(), "Le boost des documents les plus récents n'est pas activé sur cette recherche");
 		//-----
 		return boostedDocumentDateFieldName;
 	}

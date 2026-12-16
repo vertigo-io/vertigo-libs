@@ -14,7 +14,8 @@
 		<vu:form>
 			<vu:block id="upload" title="v-fileupload">
 				<div class="catalog-v-fileupload">
-					<vu:v-fileupload url="@{/commons/upload}" object="movie" field="pictures" multiple="true"/>
+					<vu:v-fileupload url="@{/commons/upload}" object="movie" field="pictures" multiple="true"
+						downloadUrl="@{/commons/upload/{folder}/download/(folder='Saint-Jean-d\'Angély')}"/>
 				</div>
 				<div class="catalog-v-fileupload-dropzone">
 					<vu:v-fileupload-dropzone fileComponentId="catalogDropzone">

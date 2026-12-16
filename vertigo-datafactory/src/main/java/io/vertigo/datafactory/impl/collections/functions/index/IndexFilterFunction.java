@@ -106,7 +106,7 @@ public final class IndexFilterFunction<D extends DataObject> implements UnaryOpe
 	public void filterSubList(final int start, final int end) {
 		Assertion.check()
 				.isTrue(start >= 0, "IndexOutOfBoundException, le start du subList doit être positif (start:{0}, end:{1})", String.valueOf(start), String.valueOf(end))
-				.isTrue(start < end, "IndexOutOfBoundException, le start du subList doit être inférieur au end (start:{0}, end:{1})", String.valueOf(start), String.valueOf(end));
+				.isTrue(start < end, "IndexOutOfBoundException, le start du subList doit être inférieur à end (start:{0}, end:{1})", String.valueOf(start), String.valueOf(end));
 		//-----
 		skip = start;
 		top = end - start;

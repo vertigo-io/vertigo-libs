@@ -302,19 +302,19 @@ public final class ESFacetedQueryResultBuilder<I extends DataObject> implements 
 
 	private static FacetValue createFacetTermValue(final String bucketValueAsString, final FacetDefinition facetDefinition) {
 		final String label;
-		final String query;
+		final ListFilter listFilter;
 		if (!StringUtil.isBlank(bucketValueAsString)) {
 			label = bucketValueAsString;
 		} else {
 			label = EMPTY_TERM;
 		}
 		if (bucketValueAsString != null) {
-			query = facetDefinition.getDataField().name() + ":\"" + bucketValueAsString + "\"";
+			listFilter = ListFilter.ofTerm(facetDefinition.getDataField().name(), bucketValueAsString);
 		} else {
-			query = "!_exists_:" + facetDefinition.getDataField().name(); //only for null value, empty ones use FIELD:""
+			listFilter = ListFilter.of("!_exists_:" + facetDefinition.getDataField().name()); //only for null value, empty ones use FIELD:""
 		}
 
-		return new FacetValue(label, ListFilter.of(query), LocaleMessageText.of(label));
+		return new FacetValue(label, listFilter, LocaleMessageText.of(label));
 	}
 
 	private static Facet createFacetRange(final FacetDefinition facetDefinition, final Aggregate aggregate) {

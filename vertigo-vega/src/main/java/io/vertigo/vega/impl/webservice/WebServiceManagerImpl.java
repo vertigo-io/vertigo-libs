@@ -33,6 +33,7 @@ import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.core.node.definition.SimpleDefinitionProvider;
 import io.vertigo.vega.plugins.webservice.handler.AccessTokenWebServiceHandlerPlugin;
+import io.vertigo.vega.plugins.webservice.handler.ApiKeyWebServiceHandlerPlugin;
 import io.vertigo.vega.plugins.webservice.handler.CorsAllowerWebServiceHandlerPlugin;
 import io.vertigo.vega.plugins.webservice.handler.ExceptionWebServiceHandlerPlugin;
 import io.vertigo.vega.plugins.webservice.handler.HandlerChain;
@@ -73,6 +74,7 @@ public final class WebServiceManagerImpl implements WebServiceManager, SimpleDef
 	private final WebServiceScannerPlugin webServiceScannerPlugin;
 	private final WebServerPlugin webServerPlugin;
 	private final HandlerChain handlerChain;
+	private final boolean apiKeyHandled;
 
 	/**
 	 * Constructor.
@@ -103,6 +105,7 @@ public final class WebServiceManagerImpl implements WebServiceManager, SimpleDef
 		//-----
 		this.webServiceScannerPlugin = webServiceScannerPlugin;
 		this.webServerPlugin = webServerPlugin;
+		apiKeyHandled = sortedWebServiceHandlerPlugins.stream().anyMatch(ApiKeyWebServiceHandlerPlugin.class::isInstance);
 		handlerChain = new HandlerChain(sortedWebServiceHandlerPlugins);
 
 	}
@@ -118,6 +121,12 @@ public final class WebServiceManagerImpl implements WebServiceManager, SimpleDef
 		//2- We sort by path, parameterized path should be after strict path
 		final List<WebServiceDefinition> allWebServiceDefinitions = new ArrayList<>(Node.getNode().getDefinitionSpace().getAll(WebServiceDefinition.class));
 		allWebServiceDefinitions.sort(Comparator.comparing(WebServiceDefinition::getSortPath));
+		//a web service with @RequireApiKey must not be open without its handler
+		allWebServiceDefinitions.stream()
+				.filter(WebServiceDefinition::isNeedApiKey)
+				.findFirst()
+				.ifPresent(webServiceDefinition -> Assertion.check().isTrue(apiKeyHandled,
+						"The web service {0} has @RequireApiKey : declare the ApiKeyWebServiceHandlerPlugin (VegaFeatures.withApiKey)", webServiceDefinition.getName()));
 		webServerPlugin.registerWebServiceRoute(handlerChain, allWebServiceDefinitions);
 	}
 

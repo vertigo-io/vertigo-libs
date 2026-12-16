@@ -10,15 +10,10 @@ function HideTopbarPlugin() {
 	
 window.onload = function() {
   // Begin Swagger UI call region	
-  var url = window.location.search.match(/url=([^&]+)/);
-    if (url && url.length > 1) {
-      url = decodeURIComponent(url[1]);
-    } else {
-      url = "../swaggerApi";
-    }
+  // the api of this application
   // Build a system
   const ui = SwaggerUIBundle({
-    url: url,
+    url: "../swaggerApi",
     dom_id: '#swagger-ui',
     deepLinking: true,
 	validatorUrl: null,

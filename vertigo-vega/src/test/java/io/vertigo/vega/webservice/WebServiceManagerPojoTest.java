@@ -20,7 +20,6 @@ package io.vertigo.vega.webservice;
 import java.util.Arrays;
 import java.util.Map;
 
-import org.apache.http.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hamcrest.Matchers;
@@ -40,6 +39,7 @@ import io.restassured.specification.ResponseSpecification;
 import io.vertigo.core.lang.MapBuilder;
 import io.vertigo.core.node.AutoCloseableNode;
 import io.vertigo.vega.webservice.data.MyNodeConfig;
+import jakarta.servlet.http.HttpServletResponse;
 
 public final class WebServiceManagerPojoTest {
 
@@ -79,7 +79,7 @@ public final class WebServiceManagerPojoTest {
 
 		loggedAndExpect(RestAssured.given().body(newContact))
 				.body("firstName", Matchers.equalTo("Catherine"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/testPojo/contact");
 	}
@@ -91,7 +91,7 @@ public final class WebServiceManagerPojoTest {
 		loggedAndExpect(RestAssured.given().body(newContact))
 				.body("firstName", Matchers.equalTo("Catherine"))
 				.body("email", Matchers.nullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/testPojo/contactExcludeFieldsOut");
 	}
@@ -103,7 +103,7 @@ public final class WebServiceManagerPojoTest {
 		loggedAndExpect(RestAssured.given().body(newContact))
 				.body("firstName", Matchers.equalTo("Catherine"))
 				.body("email", Matchers.nullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/testPojo/contactExcludeFieldsIn");
 	}
@@ -115,7 +115,7 @@ public final class WebServiceManagerPojoTest {
 				.body("size()", Matchers.equalTo(2))
 				.body("[0]", Matchers.equalTo("first"))
 				.body("[1]", Matchers.equalTo("second"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/testPojo/stringArray");
 	}
@@ -127,7 +127,7 @@ public final class WebServiceManagerPojoTest {
 				.body("size()", Matchers.equalTo(2))
 				.body("[0]", Matchers.equalTo("first"))
 				.body("[1]", Matchers.equalTo("second"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.get("/testPojo/stringSet");
 	}
@@ -141,7 +141,7 @@ public final class WebServiceManagerPojoTest {
 				.body("[0].firstName", Matchers.equalTo("Catherine"))
 				.body("[0].email", Matchers.nullValue())
 				.body("[1].email", Matchers.nullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/testPojo/contactArrayExcludeFieldsOut");
 	}
@@ -158,7 +158,7 @@ public final class WebServiceManagerPojoTest {
 				.body("[0].honorificCode", Matchers.nullValue())
 				.body("[1].firstName", Matchers.equalTo("Catherine"))
 				.body("[1].email", Matchers.nullValue())
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.when()
 				.post("/testPojo/contactArrayIncludedFieldsOut");
 	}

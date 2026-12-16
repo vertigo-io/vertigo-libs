@@ -24,7 +24,6 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-import org.apache.http.HttpStatus;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -36,6 +35,7 @@ import io.restassured.RestAssured;
 import io.restassured.parsing.Parser;
 import io.vertigo.core.node.AutoCloseableNode;
 import io.vertigo.vega.webservice.data.MyNodeConfig;
+import jakarta.servlet.http.HttpServletResponse;
 
 public final class RoutesOrderTest {
 
@@ -111,6 +111,9 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /contacts () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /contacts/contactView/{conId} (long :Path:conId) -> ContactView"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /contacts/{conId} (long :Path:conId) -> Contact"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /healthcheck/complete () -> interface java.util.List<HealthCheck>"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /healthcheck/ping () -> String"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /healthcheck/readiness () -> String"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /login ()"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /secured/contacts () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /secured/contacts/contactView/{conId} (long :Path:conId) -> ContactView"))
@@ -122,8 +125,6 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /swaggerUi/ (interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
 				.body("get(" + i++ + ")",
 						Matchers.equalTo("Get /swaggerUi/{resourceUrl} (class java.lang.String :Path:resourceUrl, interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
-				.body("get(" + i++ + ")", Matchers.equalTo(
-						"Get /swaggerUi/{resourcePathUrl}/{resourceUrl} (class java.lang.String :Path:resourcePathUrl, class java.lang.String :Path:resourceUrl, interface jakarta.servlet.http.HttpServletResponse :Implicit:Response)"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/anonymousTest () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/authentifiedTest () -> interface java.util.List<Contact>"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /test/contactExtended/{conId} (long :Path:conId) -> class io.vertigo.vega.webservice.model.ExtendedObject<Contact>"))
@@ -166,10 +167,10 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /testPojo/logout ()"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /testPojo/stringArray () -> String[]"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /testPojo/stringSet () -> interface java.util.Set<String>"))
-				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components () -> NodeConfig"))
-				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/modules () -> String"))
-				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/modules/{moduleName} (class java.lang.String :Path:moduleName) -> String"))
-				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/{componentId} (class java.lang.String :Path:componentId) -> String"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components () -> JsonObject"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/modules () -> JsonArray"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/modules/{moduleName} (class java.lang.String :Path:moduleName) -> JsonObject"))
+				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/components/{componentId} (class java.lang.String :Path:componentId) -> JsonObject"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/definitions () -> DefinitionSpace"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/definitions/types/{definitionType} (class java.lang.String :Path:definitionType) -> String"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Get /vertigo/definitions/{definitionName} (class java.lang.String :Path:definitionName) -> Definition"))
@@ -255,7 +256,7 @@ public final class RoutesOrderTest {
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/instant (class java.time.Instant :Query:date) -> UiContext"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/localDate (class java.time.LocalDate :Query:date) -> UiContext"))
 				.body("get(" + i++ + ")", Matchers.equalTo("Put /test/zonedDateTime (class java.time.ZonedDateTime :Query:date) -> UiContext"))
-				.statusCode(HttpStatus.SC_OK)
+				.statusCode(HttpServletResponse.SC_OK)
 				.log().ifValidationFails()
 				.when()
 				.get("/catalog");

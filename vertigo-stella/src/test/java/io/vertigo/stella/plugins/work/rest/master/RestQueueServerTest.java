@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.Serializable;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +46,40 @@ public class RestQueueServerTest {
 
 	private final CodecManager codecManager = new CodecManagerImpl();
 	private final RestQueueServer restQueueServer = new RestQueueServer(NODE_TIMEOUT_SECONDS, 60, codecManager, 1);
+
+	@Test
+	void testMemoryLimits() {
+		final RestQueueServer server = new RestQueueServer(60, 60, codecManager, 0);
+		//the work types given by a heartBeat
+		assertThrows(IllegalStateException.class, () -> server.heartBeat("node1", workTypes(101), 60));
+		server.heartBeat("node1", workTypes(100), 60);
+		//the work queues created by the polls and the known nodes
+		for (int i = 0; i < 1500; i++) {
+			server.pollWork("type" + i, "node" + i);
+		}
+		assertEquals(1000, server.getWorkQueuesCount());
+		assertEquals(1000, server.getKnownNodesCount());
+		//a work put by the master always gets its queue
+		server.putWorkItem(newWorkItem("work1"));
+		assertEquals(1001, server.getWorkQueuesCount());
+		//a node not tracked gets no work, a known node gets it
+		assertArrayEquals(new String[] {}, server.pollWork(WORK_TYPE, "node1500"));
+		assertEquals("work1", server.pollWork(WORK_TYPE, "node0")[0]);
+	}
+
+	@Test
+	void testWorkTypesLimitOfANode() {
+		final RestQueueServer server = new RestQueueServer(60, 60, codecManager, 0);
+		server.heartBeat("node1", workTypes(100), 60);
+		server.putWorkItem(newWorkItem("work1"));
+		//a node with all its work types gets no work for another type, another node gets it
+		assertArrayEquals(new String[] {}, server.pollWork(WORK_TYPE, "node1"));
+		assertEquals("work1", server.pollWork(WORK_TYPE, "node2")[0]);
+	}
+
+	private static Set<String> workTypes(final int count) {
+		return IntStream.range(0, count).mapToObj(i -> "type" + i).collect(Collectors.toSet());
+	}
 
 	@Test
 	void testDeadNodeWorksRequeuedOnce() throws InterruptedException {

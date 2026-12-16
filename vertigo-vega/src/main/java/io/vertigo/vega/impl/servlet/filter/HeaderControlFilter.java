@@ -21,9 +21,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
@@ -91,9 +89,9 @@ public final class HeaderControlFilter extends AbstractFilter {
 
 		final HttpServletRequest httpRequest = (HttpServletRequest) req;
 		final HttpServletResponse httpResponse = (HttpServletResponse) res;
-		final Set<String> alreadySetHeaders = new HashSet<>(Collections.list(httpRequest.getHeaderNames()));
+		//a header already set on the response (by a previous filter) is kept, except with force-override
 		headers.forEach((h, v) -> {
-			if (forceOverride || !alreadySetHeaders.contains(h)) {
+			if (forceOverride || !httpResponse.containsHeader(h)) {
 				httpResponse.setHeader(h, v);
 			}
 		});

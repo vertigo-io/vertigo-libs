@@ -185,7 +185,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 		final Optional<UserAuthorizations> userPermissionsOpt = getUserAuthorizationsOpt();
 		if (userPermissionsOpt.isEmpty()) {
 			// Si il n'y a pas de session alors pas d'autorisation.
-			return ""; //Attention : pas de *:*
+			return SearchSecurityRuleTranslator.ES_ALWAYS_FALSE;
 		}
 
 		final DataDefinition dataDefinition = DataModelUtil.findDataDefinition(entityClass);
@@ -203,7 +203,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 
 		if (permissions.isEmpty()) {
 			// Si il n'y a pas d'autorisation.
-			return ""; //Attention : pas de *:*
+			return SearchSecurityRuleTranslator.ES_ALWAYS_FALSE;
 		}
 
 		for (final Authorization permission : permissions) {

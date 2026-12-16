@@ -190,9 +190,8 @@ public final class FacetFactory {
 				label = valueAsString;
 			}
 			final LocaleMessageText labelMsg = LocaleMessageText.of(label);
-			//on garde la syntaxe Solr pour l'instant, en echappant les " et en entourant la valeur de " pour les cas ou il y a des espaces ou des caractères spéciaux.
-			final var valueEscaped = valueAsString.replace("\"", "\\\"");
-			final ListFilter listFilter = ListFilter.of(dtField.name() + ":\"" + valueEscaped + "\"");
+			//on garde la syntaxe Solr pour l'instant : la valeur est une phrase entourée de " pour les cas ou il y a des espaces ou des caractères spéciaux.
+			final ListFilter listFilter = ListFilter.ofTerm(dtField.name(), valueAsString);
 			facetValue = new FacetValue(label, listFilter, labelMsg);
 			facetFilterIndex.put(valueAsString, facetValue);
 			clusterValues.put(facetValue, new DtList<>(dtList.getDefinition()));

@@ -41,12 +41,14 @@ public class CatalogInputsController extends AbstractVSpringMvcController {
 
 	private final ViewContextKey<CatalogForm> formKey = ViewContextKey.of("form");
 	private final ViewContextKey<CatalogNode> nodesKey = ViewContextKey.of("nodes");
+	private final ViewContextKey<CatalogNode> keywordsKey = ViewContextKey.of("keywords");
 
 	@GetMapping("/")
 	public void initContext(final ViewContext viewContext) {
 		final var form = new CatalogForm();
 		form.setNodeId(2L);
-		form.setNodeIds(List.of(2L, 3L));
+		form.setNodeIds(List.of(2L, 3L, 5L));
+		form.setTags(List.of("Mountain"));
 		form.setComment("<p>Catalog of the inputs</p>");
 		form.setAccepted(Boolean.FALSE);
 		form.setConfirmed(Boolean.FALSE);
@@ -57,7 +59,12 @@ public class CatalogInputsController extends AbstractVSpringMvcController {
 						CatalogNode.of(1, "Europe", null),
 						CatalogNode.of(2, "France", 1L),
 						CatalogNode.of(3, "Italia", 1L),
-						CatalogNode.of(4, "Asia", null)))
+						CatalogNode.of(4, "Asia", null),
+						CatalogNode.of(5, "Notation {{ 1+1 }}", null))) // a label written with double braces
+				.publishDtList(keywordsKey, DtList.of(
+						CatalogNode.of(1, "Mountain", null),
+						CatalogNode.of(2, "Sea", null),
+						CatalogNode.of(3, "Countryside", null)))
 				.toModeReadOnly();
 	}
 

@@ -217,6 +217,8 @@ public final class ViewContext implements Serializable {
 	/* ================================== ContextRef =====================================*/
 
 	/**
+	 * Publishes a simple value (String, number, boolean, date...) or a copy of an object, never a shared instance (session or cache object).
+	 * A value named by a component of the page is sent whole to the browser, without the field filtering of publishDto / publishDtList.
 	 * @param key Clé de context
 	 * @return UiObject du context
 	 */
@@ -226,6 +228,8 @@ public final class ViewContext implements Serializable {
 	}
 
 	/**
+	 * Publishes a value with the type used to read it back from the browser (json).
+	 * As publishRef : a simple value or a copy of an object, never a shared instance ; a value named by a component of the page is sent whole to the browser.
 	 * @param key Clé de context
 	 * @return UiObject du context
 	 */

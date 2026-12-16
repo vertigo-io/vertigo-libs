@@ -99,7 +99,7 @@ public final class ESDocumentCodec {
 		/* On lit du document les données persistantes. */
 		/* 1. UID */
 		final var urn = searchHit.id();
-		final UID uid = io.vertigo.datamodel.data.model.UID.of(urn);
+		final UID uid = io.vertigo.datamodel.data.model.UID.fromURN(urn);
 		/* 2 : Result stocké */
 		final I resultDtObject;
 		final var source = searchHit.source();
@@ -117,7 +117,7 @@ public final class ESDocumentCodec {
 				.isNotNull(resultDtObject)
 				//On vérifie la consistance des données.
 				.isTrue(indexDtDefinition.equals(resultDtDefinition),
-						"Le type l'objet indexé ({1}) ne correspond pas à celui de l'index ({1})", resultDtDefinition.getName(), indexDtDefinition.getName());
+						"Le type de l'objet indexé ({0}) ne correspond pas à celui de l'index ({1})", resultDtDefinition.getName(), indexDtDefinition.getName());
 		//-----
 		return resultDtObject;
 	}

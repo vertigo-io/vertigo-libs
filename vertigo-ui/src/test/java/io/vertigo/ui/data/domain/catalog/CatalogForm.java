@@ -32,6 +32,7 @@ public final class CatalogForm implements DataObject {
 
 	private Long nodeId;
 	private List<Long> nodeIds;
+	private List<String> tags;
 	private String comment;
 	private Boolean accepted;
 	private Boolean confirmed;
@@ -54,6 +55,15 @@ public final class CatalogForm implements DataObject {
 
 	public void setNodeIds(final List<Long> nodeIds) {
 		this.nodeIds = nodeIds;
+	}
+
+	@Field(smartType = "STyLabelLong", cardinality = Cardinality.MANY, label = "Tags")
+	public List<String> getTags() {
+		return tags;
+	}
+
+	public void setTags(final List<String> tags) {
+		this.tags = tags;
 	}
 
 	@Field(smartType = "STyComment", label = "Comment")

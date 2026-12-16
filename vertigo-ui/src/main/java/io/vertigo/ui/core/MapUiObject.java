@@ -86,7 +86,7 @@ public final class MapUiObject<D extends DataObject> extends VegaUiObject<D> imp
 		final var keyFieldName = String.class.cast(key);
 		Assertion.check()
 				.isNotBlank(keyFieldName)
-				.isTrue(Character.isLowerCase(keyFieldName.charAt(0)) && !keyFieldName.contains("_"), "Le nom du champs doit-être en camelCase ({0}).", keyFieldName);
+				.isTrue(Character.isLowerCase(keyFieldName.charAt(0)) && !keyFieldName.contains("_"), "Le nom du champ doit être en camelCase ({0}).", keyFieldName);
 		//-----
 		final var dtField = getDataField(keyFieldName);
 		if (dtField.cardinality().hasMany()) {
@@ -336,7 +336,7 @@ public final class MapUiObject<D extends DataObject> extends VegaUiObject<D> imp
 		final var keyFieldName = String.class.cast(key);
 		Assertion.check()
 				.isNotBlank(keyFieldName)
-				.isTrue(Character.isLowerCase(keyFieldName.charAt(0)) && !keyFieldName.contains("_"), "Le nom du champs doit-être en camelCase ({0}).", keyFieldName);
+				.isTrue(Character.isLowerCase(keyFieldName.charAt(0)) && !keyFieldName.contains("_"), "Le nom du champ doit être en camelCase ({0}).", keyFieldName);
 		//---
 		final var dtField = getDataField(keyFieldName);
 		final var smartType = dtField.smartTypeDefinition();

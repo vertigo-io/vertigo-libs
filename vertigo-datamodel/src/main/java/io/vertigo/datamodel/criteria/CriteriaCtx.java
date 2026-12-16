@@ -35,11 +35,15 @@ public final class CriteriaCtx {
 	private final Map<String, DataFieldName> attributeNames = new HashMap<>();
 
 	public String attributeName(final DataFieldName dataFieldName, final Object value) {
-		final String attributeValueName = dataFieldName.name() + value;
+		//a field name never contains @
+		final String attributeValueName = dataFieldName.name() + '@' + value;
 		String attributeName = fieldValueNames.get(attributeValueName);
 		if (attributeName == null) {
-			attributeName = dataFieldName.name() + i;
-			i++;
+			//the name may be already set by another field (code + 11 and code1 + 1) : next counter
+			do {
+				attributeName = dataFieldName.name() + i;
+				i++;
+			} while (attributeValues.containsKey(attributeName));
 			fieldValueNames.put(attributeValueName, attributeName);
 			attributeValues.put(attributeName, value);
 			attributeNames.put(attributeName, dataFieldName);

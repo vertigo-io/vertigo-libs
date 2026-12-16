@@ -438,14 +438,14 @@ public final class UiUtil implements Serializable {
 	}
 
 	private static DataField getDataField(final String fieldPath) {
-		Assertion.check().isTrue(fieldPath.contains("."), "Le champs n'est pas porté par un Object ({0})", fieldPath);
+		Assertion.check().isTrue(fieldPath.contains("."), "Le champ n'est pas porté par un Object ({0})", fieldPath);
 
 		final var contextKey = fieldPath.substring(0, fieldPath.lastIndexOf('.'));
 		final var fieldName = removeUiModifier(fieldPath.substring(fieldPath.lastIndexOf('.') + 1));
 		final var viewContext = UiRequestUtil.getCurrentViewContext();
 		final Object contextObject = viewContext.get(contextKey);
 		Assertion.check()
-				.isNotNull(contextObject, "{0} n''est pas dans le context", contextKey)
+				.isNotNull(contextObject, "{0} n''est pas dans le contexte", contextKey)
 				.isTrue(contextObject instanceof UiObject || contextObject instanceof UiList, "{0}({1}) doit être un UiObject ou une UiList ", contextKey,
 						contextObject.getClass().getSimpleName());
 

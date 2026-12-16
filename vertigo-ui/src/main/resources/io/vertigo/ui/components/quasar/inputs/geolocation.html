@@ -27,8 +27,8 @@
 	th:with="mySuffix=${model.util.smartTypeUnit(object, field, suffix)}, useSuffix=${model.vContext[__${object}__][__${field}__]!='' && mySuffix!=''}">
 	<vu:label-read label=${label} after_label_slot="after_label_slot" label_attrs="${label_attrs}" >
 		<v-map  tabindex="1" th:id="|map_${object}_${field}|" :initial-zoom-level="11" th:attr="__${map_attrs}__" >
-			<v-map-layer th:if="${nameField}" th::object="|{'geoLocation' : '${model.vContext[__${object}__][__${field}__]}', 'tooltip' : '${model.vContext[__${object}__][__${nameField}__]}' }|" field="geoLocation" name-field="tooltip" marker-color="#027BE3"></v-map-layer>
-			<v-map-layer th:unless="${nameField}" th::object="|{'geoLocation' : '${model.vContext[__${object}__][__${field}__]}'}|" field="geoLocation" marker-color="#027BE3"></v-map-layer>
+			<v-map-layer th:if="${nameField}" th::object="|{'geoLocation' : '${#strings.escapeJavaScript(model.vContext[__${object}__][__${field}__])}', 'tooltip' : '${#strings.escapeJavaScript(model.vContext[__${object}__][__${nameField}__])}' }|" field="geoLocation" name-field="tooltip" marker-color="#027BE3"></v-map-layer>
+			<v-map-layer th:unless="${nameField}" th::object="|{'geoLocation' : '${#strings.escapeJavaScript(model.vContext[__${object}__][__${field}__])}'}|" field="geoLocation" marker-color="#027BE3"></v-map-layer>
 		</v-map>
 	</vu:label-read>
 </th:block>

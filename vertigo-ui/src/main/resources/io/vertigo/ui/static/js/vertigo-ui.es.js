@@ -1,9 +1,9 @@
 // \0rolldown/runtime.js
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, i, o, s) => {
-	if (i && typeof i == "object" || typeof i == "function") for (var c = r(i), l = 0, u = c.length, d; l < u; l++) d = c[l], !a.call(e, d) && d !== o && t(e, d, {
-		get: ((e) => i[e]).bind(null, d),
-		enumerable: !(s = n(i, d)) || s.enumerable
-	});
+	if (i && typeof i == "object" || typeof i == "function") for (let c of r(i)) !a.call(e, c) && c !== o && (s = n(i, c), t(e, c, {
+		get: s && s.get && !s.configurable ? s.get : () => i[c],
+		enumerable: !s || s.enumerable
+	}));
 	return e;
 }, c = (n, r, o) => (o = n == null ? {} : e(i(n)), s(r || !n || !n.__esModule || !a.call(n, "default") ? t(o, "default", {
 	value: n,
@@ -1457,15 +1457,37 @@ var xn = /*#__PURE__*/ l(un, [["render", bn]]), Sn = /* @__PURE__ */ c((/* @__PU
 	var n = NaN, r = /^\s+|\s+$/g, i = /^[-+]0x[0-9a-f]+$/i, a = /^0b[01]+$/i, o = /^0o[0-7]+$/i, s = parseInt, c = typeof global == "object" && global && global.Object === Object && global, l = typeof self == "object" && self && self.Object === Object && self, u = c || l || Function("return this")(), d = Object.prototype.toString, f = Math.max, p = Math.min, m = function() {
 		return u.Date.now();
 	};
-	function h(e, t, n) {
-		var r, i, a, o, s, c, l = 0, u = !1, d = !1, h = !0;
+	function h(e) {
+		var t = typeof e;
+		return !!e && (t == "object" || t == "function");
+	}
+	function g(e) {
+		return !!e && typeof e == "object";
+	}
+	function _(e) {
+		return typeof e == "symbol" || g(e) && d.call(e) == "[object Symbol]";
+	}
+	function v(e) {
+		if (typeof e == "number") return e;
+		if (_(e)) return n;
+		if (h(e)) {
+			var t = typeof e.valueOf == "function" ? e.valueOf() : e;
+			e = h(t) ? t + "" : t;
+		}
+		if (typeof e != "string") return e === 0 ? e : +e;
+		e = e.replace(r, "");
+		var c = a.test(e);
+		return c || o.test(e) ? s(e.slice(2), c ? 2 : 8) : i.test(e) ? n : +e;
+	}
+	t.exports = function(e, t, n) {
+		var r, i, a, o, s, c, l = 0, u = !1, d = !1, g = !0;
 		if (typeof e != "function") throw TypeError("Expected a function");
-		t = y(t) || 0, g(n) && (u = !!n.leading, d = "maxWait" in n, a = d ? f(y(n.maxWait) || 0, t) : a, h = "trailing" in n ? !!n.trailing : h);
+		t = v(t) || 0, h(n) && (u = !!n.leading, d = "maxWait" in n, a = d ? f(v(n.maxWait) || 0, t) : a, g = "trailing" in n ? !!n.trailing : g);
 		function _(t) {
 			var n = r, a = i;
-			return r = i = void 0, l = t, o = e.apply(a, n), o;
+			return r = i = void 0, l = t, o = e.apply(a, n);
 		}
-		function v(e) {
+		function y(e) {
 			return l = e, s = setTimeout(te, t), u ? _(e) : o;
 		}
 		function ee(e) {
@@ -1482,47 +1504,22 @@ var xn = /*#__PURE__*/ l(un, [["render", bn]]), Sn = /* @__PURE__ */ c((/* @__PU
 			s = setTimeout(te, ee(e));
 		}
 		function ne(e) {
-			return s = void 0, h && r ? _(e) : (r = i = void 0, o);
+			return s = void 0, g && r ? _(e) : (r = i = void 0, o);
 		}
 		function re() {
-			s !== void 0 && clearTimeout(s), l = 0, r = c = i = s = void 0;
-		}
-		function ie() {
-			return s === void 0 ? o : ne(m());
-		}
-		function ae() {
 			var e = m(), n = b(e);
 			if (r = arguments, i = this, c = e, n) {
-				if (s === void 0) return v(c);
+				if (s === void 0) return y(c);
 				if (d) return s = setTimeout(te, t), _(c);
 			}
 			return s === void 0 && (s = setTimeout(te, t)), o;
 		}
-		return ae.cancel = re, ae.flush = ie, ae;
-	}
-	function g(e) {
-		var t = typeof e;
-		return !!e && (t == "object" || t == "function");
-	}
-	function _(e) {
-		return !!e && typeof e == "object";
-	}
-	function v(e) {
-		return typeof e == "symbol" || _(e) && d.call(e) == "[object Symbol]";
-	}
-	function y(e) {
-		if (typeof e == "number") return e;
-		if (v(e)) return n;
-		if (g(e)) {
-			var t = typeof e.valueOf == "function" ? e.valueOf() : e;
-			e = g(t) ? t + "" : t;
-		}
-		if (typeof e != "string") return e === 0 ? e : +e;
-		e = e.replace(r, "");
-		var c = a.test(e);
-		return c || o.test(e) ? s(e.slice(2), c ? 2 : 8) : i.test(e) ? n : +e;
-	}
-	t.exports = h;
+		return re.cancel = function() {
+			s !== void 0 && clearTimeout(s), l = 0, r = c = i = s = void 0;
+		}, re.flush = function() {
+			return s === void 0 ? o : ne(m());
+		}, re;
+	};
 })))()), P = window.ol, Cn = {
 	props: {
 		id: {
@@ -2484,8 +2481,13 @@ function li(e, t, n, r, i, a) {
 					dense: "",
 					flat: "",
 					icon: e.$q.iconSet.uploader.clear,
+					"aria-label": e.$q.lang.vui.uploader.remove,
 					onClick: (e) => t.removeFile(n)
-				}, null, 8, ["icon", "onClick"])) : W("", !0)
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				])) : W("", !0)
 			])], 2))], 64))), 128)), (H(!0), G(Vr, null, Br(e.files, (t) => (H(), G("div", {
 				key: t.name,
 				class: "q-uploader__file relative-position q-uploader__file--uploaded"
@@ -2527,10 +2529,15 @@ function li(e, t, n, r, i, a) {
 			a.globalCanAddFiles(t.files) ? (H(), G("div", ci, [
 				V(s, {
 					icon: e.$q.iconSet.uploader.add,
+					"aria-label": e.$q.lang.vui.uploader.add,
 					flat: "",
 					dense: "",
 					onClick: t.pickFiles
-				}, null, 8, ["icon", "onClick"]),
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				]),
 				V(o, null, {
 					default: B(() => [Rr(z(e.$q.lang.vui.uploader.add), 1)]),
 					_: 1
@@ -2541,6 +2548,7 @@ function li(e, t, n, r, i, a) {
 				key: 2,
 				type: "a",
 				icon: e.$q.iconSet.uploader.clear,
+				"aria-label": e.$q.lang.vui.uploader.abort,
 				flat: "",
 				dense: "",
 				onClick: t.abort
@@ -2550,7 +2558,11 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0)
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0)
 		])) : W("", !0)]), Ur(e.$slots, "footer")]),
 		_: 2
 	}, [e.$props.simple ? {
@@ -2564,6 +2576,7 @@ function li(e, t, n, r, i, a) {
 				key: 0,
 				type: "a",
 				icon: e.$q.iconSet.uploader.clear_all,
+				"aria-label": e.$q.lang.vui.uploader.clear_all,
 				flat: "",
 				dense: "",
 				onClick: t.removeQueuedFiles
@@ -2573,7 +2586,11 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0),
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0),
 			K("div", qr, [e.$props.label === void 0 ? W("", !0) : (H(), G("div", Jr, z(e.$props.label), 1)), t.isUploading ? (H(), G("div", Yr, z(a.getGlobalSizeLabel()) + " / " + z(t.uploadProgressLabel), 1)) : (H(), G("div", Xr, z(a.getGlobalSizeLabel()), 1))]),
 			t.isUploading ? (H(), U(c, {
 				key: 1,
@@ -2584,6 +2601,7 @@ function li(e, t, n, r, i, a) {
 				type: "a",
 				href: "#",
 				icon: e.$q.iconSet.uploader.clear,
+				"aria-label": e.$q.lang.vui.uploader.abort,
 				flat: "",
 				dense: "",
 				onClick: t.abort
@@ -2593,14 +2611,23 @@ function li(e, t, n, r, i, a) {
 					_: 1
 				})]),
 				_: 1
-			}, 8, ["icon", "onClick"])) : W("", !0),
+			}, 8, [
+				"icon",
+				"aria-label",
+				"onClick"
+			])) : W("", !0),
 			a.globalCanAddFiles(t.files) && !t.readonly ? (H(), G("div", Zr, [
 				V(s, {
 					icon: e.$q.iconSet.uploader.add,
+					"aria-label": e.$q.lang.vui.uploader.add,
 					flat: "",
 					dense: "",
 					onClick: t.pickFiles
-				}, null, 8, ["icon", "onClick"]),
+				}, null, 8, [
+					"icon",
+					"aria-label",
+					"onClick"
+				]),
 				V(o, null, {
 					default: B(() => [Rr(z(e.$q.lang.vui.uploader.add), 1)]),
 					_: 1
@@ -2635,154 +2662,154 @@ function fi(e, t) {
 }
 function pi() {}
 var mi = .7, hi = 1 / mi, gi = "\\s*([+-]?\\d+)\\s*", _i = "\\s*([+-]?(?:\\d*\\.)?\\d+(?:[eE][+-]?\\d+)?)\\s*", q = "\\s*([+-]?(?:\\d*\\.)?\\d+(?:[eE][+-]?\\d+)?)%\\s*", vi = /^#([0-9a-f]{3,8})$/, yi = RegExp(`^rgb\\(${gi},${gi},${gi}\\)$`), bi = RegExp(`^rgb\\(${q},${q},${q}\\)$`), xi = RegExp(`^rgba\\(${gi},${gi},${gi},${_i}\\)$`), Si = RegExp(`^rgba\\(${q},${q},${q},${_i}\\)$`), Ci = RegExp(`^hsl\\(${_i},${q},${q}\\)$`), wi = RegExp(`^hsla\\(${_i},${q},${q},${_i}\\)$`), Ti = {
-	aliceblue: 15792383,
-	antiquewhite: 16444375,
+	aliceblue: 0xf0f8ff,
+	antiquewhite: 0xfaebd7,
 	aqua: 65535,
 	aquamarine: 8388564,
-	azure: 15794175,
-	beige: 16119260,
-	bisque: 16770244,
+	azure: 0xf0ffff,
+	beige: 0xf5f5dc,
+	bisque: 0xffe4c4,
 	black: 0,
-	blanchedalmond: 16772045,
+	blanchedalmond: 0xffebcd,
 	blue: 255,
 	blueviolet: 9055202,
-	brown: 10824234,
-	burlywood: 14596231,
+	brown: 0xa52a2a,
+	burlywood: 0xdeb887,
 	cadetblue: 6266528,
 	chartreuse: 8388352,
-	chocolate: 13789470,
-	coral: 16744272,
+	chocolate: 0xd2691e,
+	coral: 0xff7f50,
 	cornflowerblue: 6591981,
-	cornsilk: 16775388,
-	crimson: 14423100,
+	cornsilk: 0xfff8dc,
+	crimson: 0xdc143c,
 	cyan: 65535,
 	darkblue: 139,
 	darkcyan: 35723,
-	darkgoldenrod: 12092939,
-	darkgray: 11119017,
+	darkgoldenrod: 0xb8860b,
+	darkgray: 0xa9a9a9,
 	darkgreen: 25600,
-	darkgrey: 11119017,
-	darkkhaki: 12433259,
+	darkgrey: 0xa9a9a9,
+	darkkhaki: 0xbdb76b,
 	darkmagenta: 9109643,
 	darkolivegreen: 5597999,
-	darkorange: 16747520,
-	darkorchid: 10040012,
+	darkorange: 0xff8c00,
+	darkorchid: 0x9932cc,
 	darkred: 9109504,
-	darksalmon: 15308410,
+	darksalmon: 0xe9967a,
 	darkseagreen: 9419919,
 	darkslateblue: 4734347,
 	darkslategray: 3100495,
 	darkslategrey: 3100495,
 	darkturquoise: 52945,
 	darkviolet: 9699539,
-	deeppink: 16716947,
+	deeppink: 0xff1493,
 	deepskyblue: 49151,
 	dimgray: 6908265,
 	dimgrey: 6908265,
 	dodgerblue: 2003199,
-	firebrick: 11674146,
-	floralwhite: 16775920,
+	firebrick: 0xb22222,
+	floralwhite: 0xfffaf0,
 	forestgreen: 2263842,
-	fuchsia: 16711935,
-	gainsboro: 14474460,
-	ghostwhite: 16316671,
-	gold: 16766720,
-	goldenrod: 14329120,
+	fuchsia: 0xff00ff,
+	gainsboro: 0xdcdcdc,
+	ghostwhite: 0xf8f8ff,
+	gold: 0xffd700,
+	goldenrod: 0xdaa520,
 	gray: 8421504,
 	green: 32768,
-	greenyellow: 11403055,
+	greenyellow: 0xadff2f,
 	grey: 8421504,
-	honeydew: 15794160,
-	hotpink: 16738740,
-	indianred: 13458524,
+	honeydew: 0xf0fff0,
+	hotpink: 0xff69b4,
+	indianred: 0xcd5c5c,
 	indigo: 4915330,
-	ivory: 16777200,
-	khaki: 15787660,
-	lavender: 15132410,
-	lavenderblush: 16773365,
+	ivory: 0xfffff0,
+	khaki: 0xf0e68c,
+	lavender: 0xe6e6fa,
+	lavenderblush: 0xfff0f5,
 	lawngreen: 8190976,
-	lemonchiffon: 16775885,
-	lightblue: 11393254,
-	lightcoral: 15761536,
-	lightcyan: 14745599,
-	lightgoldenrodyellow: 16448210,
-	lightgray: 13882323,
+	lemonchiffon: 0xfffacd,
+	lightblue: 0xadd8e6,
+	lightcoral: 0xf08080,
+	lightcyan: 0xe0ffff,
+	lightgoldenrodyellow: 0xfafad2,
+	lightgray: 0xd3d3d3,
 	lightgreen: 9498256,
-	lightgrey: 13882323,
-	lightpink: 16758465,
-	lightsalmon: 16752762,
+	lightgrey: 0xd3d3d3,
+	lightpink: 0xffb6c1,
+	lightsalmon: 0xffa07a,
 	lightseagreen: 2142890,
 	lightskyblue: 8900346,
 	lightslategray: 7833753,
 	lightslategrey: 7833753,
-	lightsteelblue: 11584734,
-	lightyellow: 16777184,
+	lightsteelblue: 0xb0c4de,
+	lightyellow: 0xffffe0,
 	lime: 65280,
 	limegreen: 3329330,
-	linen: 16445670,
-	magenta: 16711935,
+	linen: 0xfaf0e6,
+	magenta: 0xff00ff,
 	maroon: 8388608,
 	mediumaquamarine: 6737322,
 	mediumblue: 205,
-	mediumorchid: 12211667,
+	mediumorchid: 0xba55d3,
 	mediumpurple: 9662683,
 	mediumseagreen: 3978097,
 	mediumslateblue: 8087790,
 	mediumspringgreen: 64154,
 	mediumturquoise: 4772300,
-	mediumvioletred: 13047173,
+	mediumvioletred: 0xc71585,
 	midnightblue: 1644912,
-	mintcream: 16121850,
-	mistyrose: 16770273,
-	moccasin: 16770229,
-	navajowhite: 16768685,
+	mintcream: 0xf5fffa,
+	mistyrose: 0xffe4e1,
+	moccasin: 0xffe4b5,
+	navajowhite: 0xffdead,
 	navy: 128,
-	oldlace: 16643558,
+	oldlace: 0xfdf5e6,
 	olive: 8421376,
 	olivedrab: 7048739,
-	orange: 16753920,
-	orangered: 16729344,
-	orchid: 14315734,
-	palegoldenrod: 15657130,
-	palegreen: 10025880,
-	paleturquoise: 11529966,
-	palevioletred: 14381203,
-	papayawhip: 16773077,
-	peachpuff: 16767673,
-	peru: 13468991,
-	pink: 16761035,
-	plum: 14524637,
-	powderblue: 11591910,
+	orange: 0xffa500,
+	orangered: 0xff4500,
+	orchid: 0xda70d6,
+	palegoldenrod: 0xeee8aa,
+	palegreen: 0x98fb98,
+	paleturquoise: 0xafeeee,
+	palevioletred: 0xdb7093,
+	papayawhip: 0xffefd5,
+	peachpuff: 0xffdab9,
+	peru: 0xcd853f,
+	pink: 0xffc0cb,
+	plum: 0xdda0dd,
+	powderblue: 0xb0e0e6,
 	purple: 8388736,
 	rebeccapurple: 6697881,
-	red: 16711680,
-	rosybrown: 12357519,
+	red: 0xff0000,
+	rosybrown: 0xbc8f8f,
 	royalblue: 4286945,
 	saddlebrown: 9127187,
-	salmon: 16416882,
-	sandybrown: 16032864,
+	salmon: 0xfa8072,
+	sandybrown: 0xf4a460,
 	seagreen: 3050327,
-	seashell: 16774638,
-	sienna: 10506797,
-	silver: 12632256,
+	seashell: 0xfff5ee,
+	sienna: 0xa0522d,
+	silver: 0xc0c0c0,
 	skyblue: 8900331,
 	slateblue: 6970061,
 	slategray: 7372944,
 	slategrey: 7372944,
-	snow: 16775930,
+	snow: 0xfffafa,
 	springgreen: 65407,
 	steelblue: 4620980,
-	tan: 13808780,
+	tan: 0xd2b48c,
 	teal: 32896,
-	thistle: 14204888,
-	tomato: 16737095,
+	thistle: 0xd8bfd8,
+	tomato: 0xff6347,
 	turquoise: 4251856,
-	violet: 15631086,
-	wheat: 16113331,
-	white: 16777215,
-	whitesmoke: 16119285,
-	yellow: 16776960,
-	yellowgreen: 10145074
+	violet: 0xee82ee,
+	wheat: 0xf5deb3,
+	white: 0xffffff,
+	whitesmoke: 0xf5f5f5,
+	yellow: 0xffff00,
+	yellowgreen: 0x9acd32
 };
 di(pi, Ai, {
 	copy(e) {
@@ -3584,27 +3611,30 @@ function Xa(e, t, n, r, i, a) {
 var Za = /*#__PURE__*/ l(Ka, [["render", Xa]]), Qa = {
 	mounted: function(e, t, n) {
 		var r = t.value;
-		if (!window.watcherUpdates && (window.watcherUpdates = {
-			originalDocumentTitle: document.title,
-			updates_detected: !1,
-			acceptedUpdates: function() {
-				window.watcherUpdates.updates_detected = !1, document.title = window.watcherUpdates.originalDocumentTitle;
-			},
-			beforeWindowUnload: function(e) {
-				window.watcherUpdates.updates_detected && (e.preventDefault(), e.returnValue = "Voulez-vous quitter cette page ? \n Les modifications que vous avez apportées ne seront peut-être pas enregistrées");
+		if (typeof r != "string") console.error("v-alert-unsaved-updates needs the vueData keys to watch, as a javascript string : v-alert-unsaved-updates=\"'object1,object2'\"");
+		else {
+			if (!window.watcherUpdates && (window.watcherUpdates = {
+				originalDocumentTitle: document.title,
+				updates_detected: !1,
+				acceptedUpdates: function() {
+					window.watcherUpdates.updates_detected = !1, document.title = window.watcherUpdates.originalDocumentTitle;
+				},
+				beforeWindowUnload: function(e) {
+					window.watcherUpdates.updates_detected && (e.preventDefault(), e.returnValue = "Voulez-vous quitter cette page ? \n Les modifications que vous avez apportées ne seront peut-être pas enregistrées");
+				}
+			}, window.addEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload), t.instance.$root.uiMessageStack)) {
+				var i = t.instance.$root.uiMessageStack, a = i.globalErrors.length > 0;
+				for (let e of r.split(",")) if (a ||= i.objectFieldErrors[e]) break;
+				a && (window.watcherUpdates.updates_detected = !0);
 			}
-		}, window.addEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload), t.instance.$root.uiMessageStack)) {
-			var i = t.instance.$root.uiMessageStack, a = i.globalErrors.length > 0;
-			for (let e of r.split(",")) if (a ||= i.objectFieldErrors[e], a) break;
-			a && (window.watcherUpdates.updates_detected = !0);
+			e.addEventListener("click", window.watcherUpdates.acceptedUpdates);
+			for (let e of r.split(",")) t.instance.$root.$watch("vueData." + e, function() {
+				window.watcherUpdates.updates_detected = !0, document.title = "*" + window.watcherUpdates.originalDocumentTitle;
+			}, { deep: !0 });
 		}
-		e.addEventListener("click", window.watcherUpdates.acceptedUpdates);
-		for (let e of r.split(",")) t.instance.$root.$watch("vueData." + e, function() {
-			window.watcherUpdates.updates_detected = !0, document.title = "*" + window.watcherUpdates.originalDocumentTitle;
-		}, { deep: !0 });
 	},
 	unmounted: function() {
-		window.removeEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload);
+		window.watcherUpdates && window.removeEventListener("beforeunload", window.watcherUpdates.beforeWindowUnload);
 	}
 }, $a = { mounted: function(e, t, n) {
 	t.value && !window.autofocus && (window.autofocus = !0, e.focus());
@@ -3743,7 +3773,7 @@ function yo() {
 	let n = e.offsetWidth;
 	t.style.overflow = "scroll";
 	let r = e.offsetWidth;
-	return n === r && (r = t.clientWidth), t.remove(), vo = n - r, vo;
+	return n === r && (r = t.clientWidth), t.remove(), vo = n - r;
 }
 function bo(e, t = !0) {
 	return !e || e.nodeType !== Node.ELEMENT_NODE ? !1 : t ? e.scrollHeight > e.clientHeight && (e.classList.contains("scroll") || e.classList.contains("overflow-auto") || ["auto", "scroll"].includes(window.getComputedStyle(e)["overflow-y"])) : e.scrollWidth > e.clientWidth && (e.classList.contains("scroll") || e.classList.contains("overflow-auto") || ["auto", "scroll"].includes(window.getComputedStyle(e)["overflow-x"]));
@@ -3978,7 +4008,7 @@ var $ = window.Quasar, Oo = {
 		let r = n === !0 ? -1 : 1, i = (e) => e[t], a = new Intl.Collator();
 		return e.sort((e, t) => {
 			let n = i(e), o = i(t);
-			return n == null ? -1 * r : o == null ? 1 * r : Do(n) === !0 && Do(o) === !0 ? (n - o) * r : Eo(n) === !0 && Eo(o) === !0 ? To(n, o) * r : typeof n == "boolean" && typeof o == "boolean" ? (n - o) * r : ([n, o] = [n, o].map((e) => (e + "").toLocaleString()), a.compare(n, o) * r);
+			return n == null ? -1 * r : o == null ? +r : Do(n) === !0 && Do(o) === !0 ? (n - o) * r : Eo(n) === !0 && Eo(o) === !0 ? To(n, o) * r : typeof n == "boolean" && typeof o == "boolean" ? (n - o) * r : ([n, o] = [n, o].map((e) => (e + "").toLocaleString()), a.compare(n, o) * r);
 		});
 	},
 	selectedFunction: function(e, t, n) {
@@ -4047,7 +4077,7 @@ var $ = window.Quasar, Oo = {
 	compareDates: function(e, t, n) {
 		let r = (e) => {
 			let t = $.date.extractDate(e, n).getTime();
-			return isNaN(t) ? -Infinity : t;
+			return isNaN(t) ? -1e400 : t;
 		}, i = r(e), a = r(t);
 		return i === a ? 0 : i > a ? 1 : -1;
 	},
@@ -4372,7 +4402,7 @@ var $ = window.Quasar, Oo = {
 	},
 	commands: {
 		globalPlaceholder: "Taper / pour afficher les commandes disponibles",
-		executeCommand: "Appuyer sur entrée pour executer la commande",
+		executeCommand: "Appuyer sur entrée pour exécuter la commande",
 		linkLabel: "Voir les détails"
 	},
 	uploader: {
