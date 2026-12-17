@@ -28,6 +28,16 @@ public final class WebAuthenticationUtil {
 	}
 
 	/**
+	 * A request of a web service (its Accept header asks for json) : the authentication answers it without a redirection.
+	 * @param request http request
+	 * @return if the request asks for json
+	 */
+	public static boolean isJsonRequest(final HttpServletRequest request) {
+		final String acceptHeader = request.getHeader("Accept");
+		return acceptHeader != null && acceptHeader.contains("application/json");
+	}
+
+	/**
 	 * Resolve redirect Url after login.
 	 * @param request http request
 	 * @return the URL to redirect to (GET)

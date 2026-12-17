@@ -126,11 +126,6 @@ public final class WebAuthenticationManagerImpl implements WebAuthenticationMana
 		plugin.doRedirectToSso(httpRequest, httpResponse);
 	}
 
-	public static boolean isJsonRequest(final HttpServletRequest request) {
-		final String acceptHeader = request.getHeader("Accept");
-		return acceptHeader != null && acceptHeader.contains("application/json");
-	}
-
 	private Tuple<Boolean, HttpServletRequest> handleCallback(final HttpServletRequest httpRequest, final HttpServletResponse httpResponse) {
 		final var plugin = getPluginForUrlCallBackRequest(httpRequest);
 		final Optional<String> requestedUrL = plugin.getRequestedUri(httpRequest);

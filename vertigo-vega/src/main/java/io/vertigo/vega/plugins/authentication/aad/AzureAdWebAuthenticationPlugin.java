@@ -58,7 +58,6 @@ import io.vertigo.core.lang.WrappedException;
 import io.vertigo.core.param.ParamValue;
 import io.vertigo.core.util.StringUtil;
 import io.vertigo.vega.impl.authentication.AuthenticationResult;
-import io.vertigo.vega.impl.authentication.WebAuthenticationManagerImpl;
 import io.vertigo.vega.impl.authentication.WebAuthenticationPlugin;
 import io.vertigo.vega.impl.authentication.WebAuthenticationUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -289,7 +288,7 @@ public class AzureAdWebAuthenticationPlugin implements WebAuthenticationPlugin<I
 		AzureAdSessionManagementUtil.storeStateAndNonceInSession(httpRequest.getSession(), state, nonce, requestedUri);
 		try {
 			final String authorizationCodeUrl = getAuthorizationCodeUrl(httpRequest.getParameter("claims"), scope, redirectURL, state, nonce);
-			if (!WebAuthenticationManagerImpl.isJsonRequest(httpRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
+			if (!WebAuthenticationUtil.isJsonRequest(httpRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
 				httpResponse.sendRedirect(authorizationCodeUrl);
 			} else {
 				httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

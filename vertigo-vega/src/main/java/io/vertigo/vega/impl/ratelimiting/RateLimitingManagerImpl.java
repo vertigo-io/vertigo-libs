@@ -18,9 +18,6 @@
 package io.vertigo.vega.impl.ratelimiting;
 
 import java.io.IOException;
-import java.net.Inet6Address;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
@@ -68,7 +65,6 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 	private static final String HEADER_RATE_LIMIT_LIMIT = "X-Rate-Limit-Limit"; //the rate limit ceiling for that given request
 	private static final String HEADER_RATE_LIMIT_REMAINING = "X-Rate-Limit-Remaining"; //the number of requests left for the M minute window
 	private static final String HEADER_RATE_LIMIT_RESET = "X-Rate-Limit-Reset"; //the remaining seconds before the rate limit resets
-	private static final Set<String> USER_EXCLUDED_IPS = Set.of("127.0.0.1", "[0:0:0:0:0:0:0:1]"); //some IP can't be use as user IP
 
 	public static final int DEFAULT_WINDOW_SECONDS = 5 * 60; //the time windows use to limit calls rate
 	private static final long DEFAULT_MAX_REQUESTS_VALUE = 150; //the rate limit ceiling value
@@ -212,7 +208,7 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 		if (ipWhitelistHelper.isIpInWhitelist(clientKey)) { //fast path (exact address)
 			return true;
 		}
-		final var userKey = toIpv6Prefix(clientKey); //an IPv6 address is counted by its /64 prefix
+		final var userKey = UserIpUtil.toIpv6Prefix(clientKey); //an IPv6 address is counted by its /64 prefix
 
 		final var banishUntil = rateLimitingStorePlugin.getBanishInstant(userKey);
 		final var now = Instant.now();
@@ -346,14 +342,14 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 
 	private Optional<String> obtainUserIp(final HttpServletRequest request) {
 		if (useHeaderUserIp.isPresent()) {
-			final var userIp = obtainUserIpFromHeader(request, useHeaderUserIp.get()); //if no useHeaderUserIp : use X-Forwarded-For or remoteAddr
+			final var userIp = UserIpUtil.obtainUserIpFromHeader(request, useHeaderUserIp.get()); //if no useHeaderUserIp : use X-Forwarded-For or remoteAddr
 			if (userIp.isPresent()) {//userIp is empty if header not found
 				return userIp;
 			}
 			//if no useHeaderUserIp : use X-Forwarded-For or remoteAddr
 		}
 		if (useForwardedFor) {
-			final var userIp = obtainUserIpFromHeader(request, "X-Forwarded-For"); //if no useHeaderUserIp : use X-Forwarded-For or remoteAddr
+			final var userIp = UserIpUtil.obtainUserIpFromHeader(request, "X-Forwarded-For"); //if no useHeaderUserIp : use X-Forwarded-For or remoteAddr
 			if (userIp.isPresent()) {//userIp is empty if header not found
 				return userIp;
 			}
@@ -364,65 +360,6 @@ public final class RateLimitingManagerImpl implements RateLimitingManager {
 			return Optional.of(remoteAddr);
 		}
 		return Optional.empty();
-	}
-
-	/**
-	 * Reads the address of the client in a header : the first address of the header, without the empty ones and the local ones.
-	 * Also used by the rate limiting of the web services.
-	 *
-	 * @param request the request
-	 * @param headerName the name of the header (X-Forwarded-For, or a header set by a CDN like True-Client-Ip)
-	 * @return the address of the client, empty if the header is not found or holds only empty or local addresses
-	 */
-	public static Optional<String> obtainUserIpFromHeader(final HttpServletRequest request, final String headerName) {
-		Assertion.check()
-				.isNotNull(request)
-				.isNotNull(headerName);
-		//-----
-		final var ipEnumeration = request.getHeaders(headerName);
-		if (ipEnumeration != null) {
-			while (ipEnumeration.hasMoreElements()) {
-				// a header line may be a proxy chain "client, proxy1, proxy2" (X-Forwarded-For) : the first address is the client one.
-				// The reverse proxy in front of the application is responsible for the reliability of this header : the first proxy managed by the
-				// application team overwrites it ; behind a CDN that appends to it, use useHeaderUserIp with the header set by the CDN.
-				// TODO : a param for the proxies, read from the right : their number (the address that many from the right), or their
-				// address ranges (the first address not in them, from right to left).
-				for (final String headerUserIp : ipEnumeration.nextElement().split(",")) {
-					final var useHeaderUserIp = headerUserIp.trim();
-					if (useHeaderUserIp.isEmpty() || USER_EXCLUDED_IPS.contains(useHeaderUserIp)) {
-						continue;
-					}
-					return Optional.of(useHeaderUserIp);
-				}
-			}
-		}
-		return Optional.empty();//header not found
-	}
-
-	/**
-	 * An IPv6 address is counted by its /64 prefix : a client usually gets a whole /64 and may use any address in it.
-	 * Any other key (IPv4 address, session id, invalid value) is returned as is. An IP literal is parsed, never resolved.
-	 * Also used by the rate limiting of the web services.
-	 *
-	 * @param userKey the user key
-	 * @return the /64 prefix of an IPv6 address (ie: 2001:db8:1:2:0:0:0:0/64), else the user key
-	 */
-	public static String toIpv6Prefix(final String userKey) {
-		final var address = IpWhitelistHelper.removeBracketsIpv6Address(userKey);
-		if (address.indexOf(':') < 0 || !IpWhitelistHelper.IP_LITERAL_PATTERN.matcher(address).matches()) {
-			return userKey;
-		}
-		try {
-			final var inetAddress = InetAddress.getByName(address);
-			if (!(inetAddress instanceof Inet6Address)) {
-				return userKey; //an IPv4 mapped address (::ffff:1.2.3.4) is an IPv4 address
-			}
-			final byte[] prefix = inetAddress.getAddress();
-			Arrays.fill(prefix, 8, prefix.length, (byte) 0);
-			return InetAddress.getByAddress(prefix).getHostAddress() + "/64";
-		} catch (final UnknownHostException e) {
-			return userKey; //not a valid IP : counted as is
-		}
 	}
 
 	private static Optional<String> obtainSessionId(final HttpServletRequest request) {

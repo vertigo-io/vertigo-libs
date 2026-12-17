@@ -123,7 +123,7 @@ public abstract class AbstractFilter implements Filter {
 	 * @return if the request is refused
 	 * @throws IOException if the error can't be sent
 	 */
-	public static final boolean refuseDotSegment(final HttpServletRequest request, final HttpServletResponse response) throws IOException {
+	private static boolean refuseDotSegment(final HttpServletRequest request, final HttpServletResponse response) throws IOException {
 		if (hasDotSegment(request.getRequestURI())) {
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST, DOT_SEGMENT_ERROR);
 			return true;
@@ -173,7 +173,7 @@ public abstract class AbstractFilter implements Filter {
 	 * @return the path of the request in the application (without context), as resolved by the servlet container :
 	 * decoded, normalized, without path parameters (as ;jsessionid)
 	 */
-	public static final String getPathInApplication(final HttpServletRequest httpRequest) {
+	protected static final String getPathInApplication(final HttpServletRequest httpRequest) {
 		final String pathInfo = httpRequest.getPathInfo();
 		return pathInfo == null ? httpRequest.getServletPath() : httpRequest.getServletPath() + pathInfo;
 	}
