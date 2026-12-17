@@ -35,7 +35,7 @@ import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.core.node.definition.SimpleDefinitionProvider;
 import io.vertigo.core.param.ParamValue;
-import io.vertigo.vega.impl.ratelimiting.RateLimitingManagerImpl;
+import io.vertigo.vega.impl.ratelimiting.UserIpUtil;
 import io.vertigo.vega.impl.webservice.WebServiceHandlerPlugin;
 import io.vertigo.vega.webservice.definitions.WebServiceDefinition;
 import io.vertigo.vega.webservice.exception.SessionException;
@@ -139,13 +139,13 @@ public final class RateLimitingWebServiceHandlerPlugin implements WebServiceHand
 		return userSessionOpt
 				.filter(UserSession::isAuthenticated)
 				.map(userSession -> userSession.getSessionUUID().toString())
-				.orElseGet(() -> RateLimitingManagerImpl.toIpv6Prefix(obtainUserIp(request)));
+				.orElseGet(() -> UserIpUtil.toIpv6Prefix(obtainUserIp(request)));
 	}
 
 	private String obtainUserIp(final HttpServletRequest request) {
 		//the address in the header set by the CDN if any, else the address of the request
 		return useHeaderUserIp
-				.flatMap(headerName -> RateLimitingManagerImpl.obtainUserIpFromHeader(request, headerName))
+				.flatMap(headerName -> UserIpUtil.obtainUserIpFromHeader(request, headerName))
 				.orElseGet(request::getRemoteAddr);
 	}
 

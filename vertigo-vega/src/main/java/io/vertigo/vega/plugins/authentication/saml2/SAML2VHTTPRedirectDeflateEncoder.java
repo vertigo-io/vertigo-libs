@@ -73,7 +73,7 @@ import org.w3c.dom.Element;
 import com.google.common.collect.Lists;
 
 import io.vertigo.core.lang.Assertion;
-import io.vertigo.vega.impl.authentication.WebAuthenticationManagerImpl;
+import io.vertigo.vega.impl.authentication.WebAuthenticationUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import net.shibboleth.shared.codec.Base64Support;
@@ -127,7 +127,7 @@ final class SAML2HTTPRedirectDeflateEncoder {
 		httpServletResponse.setCharacterEncoding("UTF-8");
 
 		try {
-			if (!WebAuthenticationManagerImpl.isJsonRequest(httpServletRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
+			if (!WebAuthenticationUtil.isJsonRequest(httpServletRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
 				httpServletResponse.sendRedirect(redirectURL);// send 302 redirect to SAML auth endpoint
 			} else {
 				httpServletResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

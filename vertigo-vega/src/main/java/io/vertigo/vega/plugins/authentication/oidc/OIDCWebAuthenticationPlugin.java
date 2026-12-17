@@ -45,7 +45,6 @@ import io.vertigo.core.lang.VSystemException;
 import io.vertigo.core.lang.WrappedException;
 import io.vertigo.core.param.ParamValue;
 import io.vertigo.vega.impl.authentication.AuthenticationResult;
-import io.vertigo.vega.impl.authentication.WebAuthenticationManagerImpl;
 import io.vertigo.vega.impl.authentication.WebAuthenticationPlugin;
 import io.vertigo.vega.impl.authentication.WebAuthenticationUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -200,7 +199,7 @@ public class OIDCWebAuthenticationPlugin implements WebAuthenticationPlugin<OIDC
 				requestedScopes);
 
 		try {
-			if (!WebAuthenticationManagerImpl.isJsonRequest(httpRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
+			if (!WebAuthenticationUtil.isJsonRequest(httpRequest)) {//If WebService call the 302 redirection is not possible, we return a 401
 				LOG.info("Redirecting user to OIDC auth endpoint");
 				httpResponse.sendRedirect(loginUrl);// send 302 redirect to OIDC auth endpoint
 			} else {

@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 import javax.inject.Inject;
 
 import io.vertigo.account.authorization.AuthorizationManager;
+import io.vertigo.account.authorization.AuthorizationUtil;
 import io.vertigo.account.authorization.UserAuthorizations;
 import io.vertigo.account.authorization.definitions.Authorization;
 import io.vertigo.account.authorization.definitions.AuthorizationName;
@@ -38,7 +39,6 @@ import io.vertigo.account.impl.authorization.dsl.translator.SearchSecurityRuleTr
 import io.vertigo.account.security.UserSession;
 import io.vertigo.account.security.VSecurityManager;
 import io.vertigo.core.lang.Assertion;
-import io.vertigo.core.node.Node;
 import io.vertigo.datamodel.criteria.Criteria;
 import io.vertigo.datamodel.criteria.Criterions;
 import io.vertigo.datamodel.data.definitions.DataDefinition;
@@ -113,7 +113,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 		}
 		final UserAuthorizations userPermissions = userPermissionsOpt.get();
 		final DataDefinition dataDefinition = DataModelUtil.findDataDefinition(entity);
-		final SecuredEntity securedEntity = findSecuredEntity(dataDefinition);
+		final SecuredEntity securedEntity = AuthorizationUtil.findSecuredEntity(dataDefinition);
 		final Optional<Authorization> authorization = userPermissions.getEntityAuthorizations(dataDefinition).stream()
 				.filter(permission -> permission.getOperation().orElse("").equals(operationName.name())
 						|| permission.getOverrides().contains(operationName.name()))
@@ -145,7 +145,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 		}
 
 		final UserAuthorizations userPermissions = userPermissionsOpt.get();
-		final SecuredEntity securedEntity = findSecuredEntity(dataDefinition);
+		final SecuredEntity securedEntity = AuthorizationUtil.findSecuredEntity(dataDefinition);
 
 		final List<Criteria<E>> criterions = userPermissions.getEntityAuthorizations(dataDefinition).stream()
 				.filter(permission -> permission.getOperation().get().equals(operation.name())
@@ -189,7 +189,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 		}
 
 		final DataDefinition dataDefinition = DataModelUtil.findDataDefinition(entityClass);
-		final SecuredEntity securedEntity = findSecuredEntity(dataDefinition);
+		final SecuredEntity securedEntity = AuthorizationUtil.findSecuredEntity(dataDefinition);
 
 		final UserAuthorizations userPermissions = userPermissionsOpt.get();
 		final SearchSecurityRuleTranslator securityRuleTranslator = new SearchSecurityRuleTranslator()
@@ -234,7 +234,7 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 		}
 		final UserAuthorizations userPermissions = userPermissionsOpt.get();
 		final DataDefinition dataDefinition = DataModelUtil.findDataDefinition(entity);
-		final SecuredEntity securedEntity = findSecuredEntity(dataDefinition);
+		final SecuredEntity securedEntity = AuthorizationUtil.findSecuredEntity(dataDefinition);
 
 		return userPermissions.getEntityAuthorizations(dataDefinition).stream()
 				.filter(permission -> permission.getRules().stream()
@@ -246,18 +246,6 @@ public final class AuthorizationManagerImpl implements AuthorizationManager {
 								.toPredicate().test(entity)))
 				.flatMap(authorization -> Stream.concat(Stream.of(authorization.getOperation().get()), authorization.getOverrides().stream()))
 				.collect(Collectors.toSet());
-	}
-
-	/**
-	 * Finds the SecuredEntity from a type of 'dataDefinition'
-	 * @param dataDefinition the 'dataDefinition'
-	 * @return SecuredEntity
-	 */
-	public static SecuredEntity findSecuredEntity(final DataDefinition dataDefinition) {
-		Assertion.check().isNotNull(dataDefinition);
-		//---
-		final String name = SecuredEntity.PREFIX + dataDefinition.getName();
-		return Node.getNode().getDefinitionSpace().resolve(name, SecuredEntity.class);
 	}
 
 }

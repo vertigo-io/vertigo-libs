@@ -267,7 +267,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			builder.withHighlight();
 		}
 		final SearchRequest searchRequest = builder.build();
-		LOGGER.info("loadList {}", searchRequest);
+		LOGGER.debug("loadList {}", searchRequest); //the query holds the criteria typed by the user
 		try {
 			final SearchResponse<Map> searchResponse = esClient.search(searchRequest, Map.class);
 			return new ESFacetedQueryResultBuilder(esDocumentCodec, indexDtDefinition, searchResponse, searchQuery)
@@ -287,9 +287,12 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			vue.initCause(e);
 			return vue;
 		} else if (errorMessage.contains("Failed to parse") || errorMessage.contains("search_phase_execution_exception")) {
-			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user) in the reasons of the root causes
-			final String rootCauses = e.error().rootCause().stream().map(ErrorCause::reason).filter(Objects::nonNull).collect(Collectors.joining(" ; "));
-			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, rootCauses.isEmpty() ? errorMessage : rootCauses);
+			//the user sees a syntax error ; the reasons of the root causes hold the query (its query pattern and the criteria typed by the user) : in debug only
+			LOGGER.warn("Search query refused by ElasticSearch on {} (syntax error, the query is logged in debug)", indexName);
+			if (LOGGER.isDebugEnabled()) {
+				final String rootCauses = e.error().rootCause().stream().map(ErrorCause::reason).filter(Objects::nonNull).collect(Collectors.joining(" ; "));
+				LOGGER.debug("Search query refused by ElasticSearch on {} : {}", indexName, rootCauses.isEmpty() ? errorMessage : rootCauses);
+			}
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			return vue;

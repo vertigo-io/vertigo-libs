@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+  xmlns:vu="https://vertigo.io/thymeleaf/vertigo-ui"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{templates/dsfrLayout}"
+>
+
+<head>
+	<title>Demo of the slots of vu:dsfr-table</title>
+</head>
+
+<body>
+	<div layout:fragment="content">
+		<vu:form>
+			<vu:dsfr-table list="movies" componentId="displayActionsTable" title="Table with a display_actions_slot"
+					subtitle="The display actions are next to the rows per page select">
+				<vu:slot name="top_right_slot">
+					<dsfr-button size="sm" secondary icon="ri-add-line" label="top_right_slot (for comparison)"></dsfr-button>
+				</vu:slot>
+				<vu:slot name="display_actions_slot">
+					<dsfr-button size="sm" tertiary icon="ri-layout-column-line" label="Columns"></dsfr-button>
+					<dsfr-button size="sm" tertiary icon="ri-line-height" label="Density"></dsfr-button>
+					<dsfr-button size="sm" tertiary icon="ri-fullscreen-line" icon-only title="Full screen"></dsfr-button>
+				</vu:slot>
+				<vu:dsfr-column field="movId"/>
+				<vu:dsfr-column field="title"/>
+				<vu:dsfr-column field="year"/>
+			</vu:dsfr-table>
+
+			<vu:dsfr-table list="movies" componentId="noPaginationTable" title="Same table without pagination"
+					subtitle="pagination=false : the display_actions_slot is still shown" pagination="false">
+				<vu:slot name="display_actions_slot">
+					<dsfr-button size="sm" tertiary icon="ri-layout-column-line" label="Columns"></dsfr-button>
+				</vu:slot>
+				<vu:dsfr-column field="movId"/>
+				<vu:dsfr-column field="title"/>
+			</vu:dsfr-table>
+
+			<vu:dsfr-table list="movies" componentId="noActionsTable" title="Table without actions" rowsPerPage="5">
+				<vu:dsfr-column field="movId"/>
+				<vu:dsfr-column field="title"/>
+			</vu:dsfr-table>
+		</vu:form>
+	</div>
+</body>
+</html>

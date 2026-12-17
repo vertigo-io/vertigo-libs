@@ -121,6 +121,9 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 	 * @param defaultMaxRows Nombre de lignes
 	 * @param codecManager Manager de codec
 	 * @param configFile Fichier de configuration des indexs
+	 * @param connectorNameOpt the name of the ElasticSearch connector (main by default)
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, by typing field:value, comma separated ("" for none) ;
+	 * the fields of the index by default
 	 * @param resourceManager Manager des resources
 	 */
 	@Inject
@@ -555,7 +558,7 @@ public final class RestClientESSearchServicesPlugin implements SearchServicesPlu
 		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
 				.map(String::trim)
 				.filter(field -> !field.isEmpty())
-				.collect(Collectors.toSet()));
+				.collect(Collectors.toUnmodifiableSet()));
 	}
 
 	private static String obtainPkIndexDataType(final SmartTypeDefinition smartTypeDefinition) {

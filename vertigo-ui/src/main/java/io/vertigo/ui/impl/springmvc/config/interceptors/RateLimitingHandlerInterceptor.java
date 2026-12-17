@@ -24,7 +24,6 @@ import javax.inject.Inject;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import io.vertigo.core.util.InjectorUtil;
-import io.vertigo.vega.impl.servlet.filter.AbstractFilter;
 import io.vertigo.vega.ratelimiting.RateLimitingManager;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -50,10 +49,7 @@ public final class RateLimitingHandlerInterceptor implements HandlerInterceptor 
 		if (!rateLimitingManager.isActive()) { //fast bypass
 			return true;
 		}
-		if (AbstractFilter.refuseDotSegment(request, response)) {
-			return false;
-		}
-		final String requestUrl = AbstractFilter.getPathInApplication(request);
+		final String requestUrl = getPathInApplication(request);
 		boolean requestRateLimited = false;
 		for (final String urlPrefix : urlPrefixes) {
 			if (requestUrl.startsWith(urlPrefix)) {
@@ -66,5 +62,17 @@ public final class RateLimitingHandlerInterceptor implements HandlerInterceptor 
 		}
 
 		return rateLimitingManager.preHandle(request, response);
+	}
+
+	/**
+	 * The path of the request in the application (without context), as resolved by the servlet container : decoded, normalized
+	 * (no '.' or '..' segment), without path parameters (as ;jsessionid). A prefix is compared to this path.
+	 *
+	 * @param request the request
+	 * @return the path of the request in the application
+	 */
+	private static String getPathInApplication(final HttpServletRequest request) {
+		final String pathInfo = request.getPathInfo();
+		return pathInfo == null ? request.getServletPath() : request.getServletPath() + pathInfo;
 	}
 }

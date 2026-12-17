@@ -23,6 +23,9 @@ import java.util.Map;
 
 import javax.inject.Inject;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -31,13 +34,14 @@ import com.google.gson.JsonParser;
 
 import io.vertigo.core.analytics.AnalyticsManager;
 import io.vertigo.core.analytics.health.HealthCheck;
+import io.vertigo.core.analytics.health.HealthMeasure;
+import io.vertigo.core.analytics.health.HealthStatus;
 import io.vertigo.core.lang.Assertion;
 import io.vertigo.core.lang.VSystemException;
 import io.vertigo.core.node.Node;
 import io.vertigo.core.node.definition.Definition;
 import io.vertigo.core.node.definition.DefinitionSpace;
 import io.vertigo.vega.engines.webservice.json.JsonEngine;
-import io.vertigo.vega.impl.webservice.healthcheck.HealthcheckWebServices;
 import io.vertigo.vega.webservice.WebServices;
 import io.vertigo.vega.webservice.stereotype.AnonymousAccessAllowed;
 import io.vertigo.vega.webservice.stereotype.GET;
@@ -45,7 +49,9 @@ import io.vertigo.vega.webservice.stereotype.PathParam;
 import io.vertigo.vega.webservice.stereotype.SessionLess;
 
 public final class ComponentCmdWebServices implements WebServices {
+	private static final Logger LOGGER = LogManager.getLogger(ComponentCmdWebServices.class);
 	private static final String HIDDEN_VALUE = "***";
+	private static final String NOT_GREEN_MESSAGE = "KO";
 
 	@Inject
 	private JsonEngine jsonEngine;
@@ -61,7 +67,7 @@ public final class ComponentCmdWebServices implements WebServices {
 	@AnonymousAccessAllowed
 	@GET("/vertigo/healthcheck")
 	public List<HealthCheck> healthcheck() {
-		return HealthcheckWebServices.hideNotGreenDetails(analyticsManager.getHealthChecks());
+		return hideNotGreenDetails(analyticsManager.getHealthChecks());
 	}
 
 	@GET("/vertigo/components")
@@ -170,4 +176,24 @@ public final class ComponentCmdWebServices implements WebServices {
 		return Node.getNode().getDefinitionSpace().resolve(definitionName, Definition.class);
 	}
 
+	/**
+	 * A check not green gives the fixed message KO : its detail stays in the logs.
+	 * @param healthChecks the health checks of the node
+	 * @return the health checks without the detail of the ones not green
+	 */
+	private static List<HealthCheck> hideNotGreenDetails(final List<HealthCheck> healthChecks) {
+		return healthChecks.stream()
+				.map(ComponentCmdWebServices::hideNotGreenDetail)
+				.toList();
+	}
+
+	private static HealthCheck hideNotGreenDetail(final HealthCheck healthCheck) {
+		final HealthMeasure healthMeasure = healthCheck.healthMeasure();
+		if (healthMeasure.status() == HealthStatus.GREEN) {
+			return healthCheck;
+		}
+		LOGGER.warn("Health check {} of {} is {} : {}", healthCheck.name(), healthCheck.checker(), healthMeasure.status(), healthMeasure.message());
+		return new HealthCheck(healthCheck.name(), healthCheck.checker(), healthCheck.module(), healthCheck.feature(), healthCheck.checkInstant(),
+				new HealthMeasure(healthMeasure.status(), NOT_GREEN_MESSAGE));
+	}
 }

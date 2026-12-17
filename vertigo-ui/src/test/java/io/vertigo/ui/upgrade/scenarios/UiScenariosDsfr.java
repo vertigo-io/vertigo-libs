@@ -41,6 +41,7 @@ public final class UiScenariosDsfr {
 	private static final String FAMILY = "dsfr";
 	private static final String CATALOG = "/catalogDsfr/";
 	private static final String DEMO = "/componentsDemoDsfr/";
+	private static final String TABLE_DEMO = "/dsfrTableDemo/";
 	/** The year of the catalog movie, a text field */
 	private static final String YEAR = "input[name='vContext[movie][year]']";
 	private static final String ACCEPTED = "input[type=checkbox][name='vContext[form][accepted]']";
@@ -219,6 +220,24 @@ public final class UiScenariosDsfr {
 							assertThat(page.locator(".fr-pagination [aria-current=page]")).hasText("1");
 							assertThat(rows.first().locator("input[type=checkbox]")).isChecked();
 							assertThat(page.locator("main")).containsText(Pattern.compile("selection : \\[\\s*\"?1003"));
+						}),
+				// dsfr-table : its footer has the zones of the DSFR, the display actions next to the rows per page select, also without pagination
+				UiScenario.page("dsfr-table-display-actions", FAMILY, TABLE_DEMO)
+						.withChecks(page -> {
+							final var footers = page.locator(".fr-table__footer");
+							assertThat(footers).hasCount(3);
+							final var paginated = footers.nth(0);
+							assertThat(paginated.locator(":scope > div")).hasCount(2);
+							assertThat(paginated.locator(".fr-table__footer--start select")).isVisible();
+							assertThat(paginated.locator(".fr-table__footer--start").getByText("Columns")).isVisible();
+							assertThat(paginated.locator(".fr-table__footer--middle .fr-pagination")).isVisible();
+							final var notPaginated = footers.nth(1);
+							assertThat(notPaginated.locator(".fr-pagination")).hasCount(0);
+							assertThat(notPaginated.locator(".fr-table__footer--start").getByText("Columns")).isVisible();
+							assertThat(footers.nth(2).getByText("Columns")).hasCount(0);
+							// the rows per page select of each paginated table has its own id
+							assertThat(page.locator("select[id$='-pagination-options']")).hasCount(2);
+							assertThat(page.locator("#pagination-options")).hasCount(0);
 						}),
 				// dsfr-header : its navigation menu and its user menu open ; the footer of the layout
 				UiScenario.page("dsfr-header-menus", FAMILY, DEMO).withOverlay()

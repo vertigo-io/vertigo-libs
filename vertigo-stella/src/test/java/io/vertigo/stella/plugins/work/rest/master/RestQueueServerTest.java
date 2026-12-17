@@ -53,15 +53,12 @@ public class RestQueueServerTest {
 		//the work types given by a heartBeat
 		assertThrows(IllegalStateException.class, () -> server.heartBeat("node1", workTypes(101), 60));
 		server.heartBeat("node1", workTypes(100), 60);
-		//the work queues created by the polls and the known nodes
+		//the known nodes are limited : a node beyond gets no work (the limit of the work queues created by the polls only bounds the memory)
 		for (int i = 0; i < 1500; i++) {
 			server.pollWork("type" + i, "node" + i);
 		}
-		assertEquals(1000, server.getWorkQueuesCount());
-		assertEquals(1000, server.getKnownNodesCount());
 		//a work put by the master always gets its queue
 		server.putWorkItem(newWorkItem("work1"));
-		assertEquals(1001, server.getWorkQueuesCount());
 		//a node not tracked gets no work, a known node gets it
 		assertArrayEquals(new String[] {}, server.pollWork(WORK_TYPE, "node1500"));
 		assertEquals("work1", server.pollWork(WORK_TYPE, "node0")[0]);

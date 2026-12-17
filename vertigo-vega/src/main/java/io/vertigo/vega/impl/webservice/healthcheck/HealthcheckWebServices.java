@@ -90,7 +90,7 @@ public final class HealthcheckWebServices implements WebServices {
 	 * @param healthChecks the health checks of the node
 	 * @return the health checks without the detail of the ones not green
 	 */
-	public static List<HealthCheck> hideNotGreenDetails(final List<HealthCheck> healthChecks) {
+	private static List<HealthCheck> hideNotGreenDetails(final List<HealthCheck> healthChecks) {
 		return healthChecks.stream()
 				.map(HealthcheckWebServices::hideNotGreenDetail)
 				.toList();

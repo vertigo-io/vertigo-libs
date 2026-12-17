@@ -273,16 +273,6 @@ final class RestQueueServer {
 		return "1.0.0";
 	}
 
-	/** @return the number of work queues */
-	synchronized int getWorkQueuesCount() {
-		return workQueueMap.size();
-	}
-
-	/** @return the number of known nodes */
-	int getKnownNodesCount() {
-		return knownNodes.size();
-	}
-
 	/** @return true if a waiting copy of the work was removed */
 	private synchronized boolean removeWaitingWork(final String workId) {
 		boolean removed = false;

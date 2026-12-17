@@ -43,8 +43,9 @@ import io.vertigo.vega.impl.ratelimiting.RateLimitingStorePlugin;
 
 /**
  * Rate limiting counting in memory storage.
- * The counters are purged every windowSeconds (at least 15s) : this windowSeconds must be the same as the windowSeconds
- * of the RateLimitingManager. A key counted with a longer window (the daily key) keeps its own deadline.
+ * The counters are purged every windowSeconds (at least 15s) : this windowSeconds must be at most the windowSeconds
+ * of the RateLimitingManager. A key counted with a longer window (the window of the manager when it is longer, the daily
+ * key) keeps its own deadline ; with a longer purge period, the counters would be kept longer than the window of the manager.
  *
  * @author npiedeloup
  */
@@ -87,7 +88,7 @@ public final class RateLimitingMemStorePlugin implements RateLimitingStorePlugin
 	/**
 	 * Constructor.
 	 *
-	 * @param windowSeconds Time window for rate limiting (default: 5 minutes), must be the same as the windowSeconds of the RateLimitingManager :
+	 * @param windowSeconds Time window for rate limiting (default: 5 minutes), at most the windowSeconds of the RateLimitingManager :
 	 * the counters are purged at this period (at least 15s)
 	 * @param maxBanishSeconds Maximum ban duration (default: 7 days)
 	 */
