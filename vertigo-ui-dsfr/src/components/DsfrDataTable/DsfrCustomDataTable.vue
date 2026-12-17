@@ -392,6 +392,7 @@ defineExpose({resetCurrentPage})
                   {{ option }}
                 </option>
               </select>
+              <slot name="display-actions" />
             </div>
             <div class="flex ml-1">
               <p class="self-center"

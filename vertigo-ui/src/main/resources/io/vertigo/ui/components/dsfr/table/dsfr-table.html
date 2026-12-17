@@ -1,5 +1,5 @@
 <th:block
-        th:fragment="dsfr-table(list, componentId, title, v-title, subtitle, v-subtitle, dontUseHeading, noHeader, selectable, pagination, rowKey, rowsPerPage, sortUrl, sortBy, descending, noResultLabel, title_slot, top_left_slot, top_right_slot, actions_slot, header_slot, table_slot, table_attrs)"
+        th:fragment="dsfr-table(list, componentId, title, v-title, subtitle, v-subtitle, dontUseHeading, noHeader, selectable, pagination, rowKey, rowsPerPage, sortUrl, sortBy, descending, noResultLabel, title_slot, top_left_slot, top_right_slot, actions_slot, header_slot, table_slot, display_actions_slot, table_attrs)"
         th:assert="${componentId} != null and (${title} != null or ${vTitle} != null) and !(${sortUrl} != null and ${sortBy} != null) and !(${descending} != null and ${sortBy} == null)"
         th:with="dsfrTableKey=${list},
                  listSize=${model.vContext[__${list}__].size()},
@@ -90,6 +90,9 @@
 		            </vu:dsfr-column>
 		        </template>
 			</th:block>
+			<template v-slot:display-actions th:if="${display_actions_slot != null}">
+			   <div class="fr-grid-row" vu:slot="display_actions_slot" th:with="label=null,title=null,vTitle=null,rowIndex=null" ></div>
+			</template>
 	    </dsfr-custom-data-table>
 	</div>
 </th:block>
