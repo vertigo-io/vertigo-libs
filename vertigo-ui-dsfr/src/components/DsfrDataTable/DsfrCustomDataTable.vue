@@ -12,6 +12,9 @@
  * - Ajoute la possibilité de masquer le libellé d’une colonne via un sr-only
  * - Ajoute la possibilité de reset la page courante via la méthode resetCurrentPage()
  * - Ajoute une meilleure accessibilité pour les entêtes triables
+ * - Pied de tableau aux zones du DSFR (fr-table__footer--start / --middle, sœurs), avec le slot `display-actions`
+ *   (actions sur le rendu du tableau, à côté du nombre de lignes par page), affiché aussi sans pagination ;
+ *   un slot `pagination` fourni garde un conteneur neutre (classe bottomActionBarClass seule), comme avant
  *
  */
 
@@ -347,68 +350,75 @@ defineExpose({resetCurrentPage})
       </div>
     </div>
     <div
-        :class="bottomActionBarClass"
+        v-if="pagination || $slots.pagination || $slots['display-actions']"
+        :class="$slots.pagination ? bottomActionBarClass : ['fr-table__footer', bottomActionBarClass, paginationWrapperClass]"
     >
       <slot name="pagination">
-        <template
-            v-if="pagination && !$slots.pagination"
+        <div
+            v-if="pagination || $slots['display-actions']"
+            class="fr-table__footer--start"
         >
+          <p class="fr-table__detail fr-mb-0"
+             :class="{ 'fr-text--sm': isFooterSizeSm }"
+             v-if="showNbRows && pagination">{{ rows.length }} résultat(s)</p>
           <div
-              class="flex justify-between items-center flex-wrap"
-              :class="paginationWrapperClass"
+              v-if="pagination"
+              class="fr-select-group fr-mb-0 flex gap-2 items-center"
           >
-            <p class="fr-mb-0 fr-ml-1v"
-               :class="{ 'fr-text--sm': isFooterSizeSm }"
-               v-if="showNbRows">{{ rows.length }} résultat(s)</p>
-
-            <div class="flex gap-2 items-center">
-              <label
-                  class="fr-label"
-                  :class="{ 'fr-text--sm': isFooterSizeSm }"
-                  for="pagination-options"
+            <label
+                class="fr-label"
+                :class="{ 'fr-text--sm': isFooterSizeSm }"
+                :for="`${id}-pagination-options`"
+            >
+              Résultats par page :
+            </label>
+            <select
+                :id="`${id}-pagination-options`"
+                v-model="rowsPerPage"
+                class="fr-select"
+                @change="onPaginationOptionsChange()"
+            >
+              <option
+                  value=""
+                  :selected="!paginationOptions.includes(rowsPerPage)"
+                  disabled="true"
+                  hidden="hidden"
               >
-                Résultats par page :
-              </label>
-              <select
-                  id="pagination-options"
-                  v-model="rowsPerPage"
-                  class="fr-select"
-                  @change="onPaginationOptionsChange()"
+                Sélectionner une option
+              </option>
+              <option
+                  v-for="(option, idx) in paginationOptions"
+                  :key="idx"
+                  :value="option"
+                  :selected="+option === rowsPerPage"
               >
-                <option
-                    value=""
-                    :selected="!paginationOptions.includes(rowsPerPage)"
-                    disabled="true"
-                    hidden="hidden"
-                >
-                  Sélectionner une option
-                </option>
-                <option
-                    v-for="(option, idx) in paginationOptions"
-                    :key="idx"
-                    :value="option"
-                    :selected="+option === rowsPerPage"
-                >
-                  {{ option }}
-                </option>
-              </select>
-              <slot name="display-actions" />
-            </div>
-            <div class="flex ml-1">
-              <p class="self-center"
-                    :class="{ 'fr-text--sm': isFooterSizeSm }"
-              >
-                Page {{ currentPage + 1 }} sur {{ pageCount }}
-              </p>
-            </div>
-            <DsfrCustomPagination
-                v-model:current-page="currentPage"
-                :pages="pages"
-                next-page-title="Suivant"
-                prev-page-title="Précédent"
-            />
+                {{ option }}
+              </option>
+            </select>
           </div>
-        </template>
+          <div
+              v-if="$slots['display-actions']"
+              class="flex flex-wrap gap-2 items-center"
+          >
+            <slot name="display-actions" />
+          </div>
+        </div>
+        <div
+            v-if="pagination"
+            class="fr-table__footer--middle flex flex-wrap gap-2 items-center"
+        >
+          <p class="fr-mb-0 nowrap"
+             :class="{ 'fr-text--sm': isFooterSizeSm }"
+          >
+            Page {{ currentPage + 1 }} sur {{ pageCount }}
+          </p>
+          <DsfrCustomPagination
+              v-model:current-page="currentPage"
+              :pages="pages"
+              next-page-title="Suivant"
+              prev-page-title="Précédent"
+          />
+        </div>
       </slot>
     </div>
   </div>
@@ -419,10 +429,6 @@ defineExpose({resetCurrentPage})
   display: flex;
 }
 
-.justify-between {
-  justify-content: space-between;
-}
-
 .items-center {
   align-items: center;
 }
@@ -431,8 +437,20 @@ defineExpose({resetCurrentPage})
   gap: 0.5rem;
 }
 
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
 :deep(.fr-pagination__link) {
   margin-bottom: 0 !important;
+}
+
+.fr-table__footer--middle .fr-pagination {
+  margin-top: 0;
 }
 
 .sortable-header {

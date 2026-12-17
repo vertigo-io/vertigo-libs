@@ -91,7 +91,7 @@
 		        </template>
 			</th:block>
 			<template v-slot:display-actions th:if="${display_actions_slot != null}">
-			   <div class="fr-grid-row" vu:slot="display_actions_slot" th:with="label=null,title=null,vTitle=null,rowIndex=null" ></div>
+			    <vu:content-slot name="display_actions_slot" th:with="label=null, title=null, vTitle=null, rowIndex=null"/>
 			</template>
 	    </dsfr-custom-data-table>
 	</div>
