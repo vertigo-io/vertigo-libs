@@ -327,7 +327,7 @@ final class DslUserCriteriaRule {
 			i++;
 		}
 		final int colon = indexOfColon(value, escaped, i, end);
-		if (colon >= 0 && depth == 0 && isFieldColon(value, escaped, colon) && hasFieldValue(value, escaped, match, colon + 1, end)) {
+		if (colon >= 0 && depth == 0 && isFieldColon(value, escaped, colon) && hasFieldValue(value, match, colon + 1, end)) {
 			final char first = colon + 1 < value.length() ? value.charAt(colon + 1) : ' ';
 			if (first == '[' || first == '{') {
 				return rangeEnd(value, colon + 1); //checked by hasFieldValue
@@ -368,7 +368,7 @@ final class DslUserCriteriaRule {
 	}
 
 	/** @return if a field value starts here : one word, one phrase, one group of words, one range [a TO b] */
-	private static boolean hasFieldValue(final String value, final boolean[] escaped, final int[] match, final int from, final int end) {
+	private static boolean hasFieldValue(final String value, final int[] match, final int from, final int end) {
 		if (from < end) {
 			return value.charAt(from) != '[' && value.charAt(from) != '{' || rangeEnd(value, from) > from;
 		} else if (from >= value.length() || match[from] <= from) {
@@ -471,7 +471,7 @@ final class DslUserCriteriaRule {
 				i = splitWord(value, escaped, i, structure, criteria);
 			}
 		}
-		if (structure.length() > 0) {
+		if (!structure.isEmpty()) {
 			addToLast(criteria, structure.toString());
 		}
 		return criteria;

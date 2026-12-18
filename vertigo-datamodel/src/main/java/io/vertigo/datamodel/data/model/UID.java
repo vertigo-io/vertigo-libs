@@ -82,7 +82,7 @@ public final class UID<E extends Entity> implements Serializable {
 	 * @return URI to result
 	 * @deprecated use {@link #fromURN(String)}, removed in the next major version
 	 */
-	@Deprecated
+	@Deprecated(since = "4.6.0", forRemoval = true)
 	public static <E extends Entity> UID<E> of(final String urn) {
 		return fromURN(urn);
 	}

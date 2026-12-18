@@ -116,7 +116,7 @@ public final class ListAutocompleteController extends AbstractVSpringMvcControll
 		fieldsForClient.add(labelField);
 		return viewContext.asMap().listForClient(list, fieldsForClient, () -> {
 			try (final VTransactionWritable transaction = transactionManager.createCurrentTransaction()) { //Open a transaction because all fields are indexed. If there is a MDL it is loaded too.
-				final DtList dtList = viewContext.getUiList(() -> list).mergeAndCheckInput(Collections.EMPTY_LIST, getUiMessageStack());
+				final DtList dtList = viewContext.getUiList(() -> list).mergeAndCheckInput(Collections.emptyList(), getUiMessageStack());
 				return listFilter.apply(dtList);
 			}
 		});

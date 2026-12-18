@@ -51,11 +51,9 @@ public final class CompressionRequestStreamTest {
 		final byte[] compressed = gzip(new byte[4 * 1024 * 1024]); //ratio about 1000
 		Assertions.assertThrows(IOException.class, () -> readAll(compressed));
 		//also when skipped
-		Assertions.assertThrows(IOException.class, () -> {
-			try (InputStream in = new CompressionRequestStream(requestOf(compressed))) {
-				in.skip(Long.MAX_VALUE);
-			}
-		});
+		try (InputStream in = new CompressionRequestStream(requestOf(compressed))) {
+			Assertions.assertThrows(IOException.class, () -> in.skip(Long.MAX_VALUE));
+		}
 	}
 
 	@Test

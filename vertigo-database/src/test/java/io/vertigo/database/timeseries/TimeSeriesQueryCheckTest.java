@@ -73,7 +73,7 @@ public final class TimeSeriesQueryCheckTest {
 		final DataFilter dataFilter = DataFilter.builder("temperature").addFilter("equipment", "ms01").addFilter("site", "Saint-Jean-d'Angély \"North\"").build();
 		for (final String from : List.of("-1h", "- 1h", "-365d", "now() - 3d", "now()-1w", "2026-12-01", "2026-12-01T08:00:00Z", "2026-12-01T08:00:00.500+01:00")) {
 			final TimeFilter timeFilter = TimeFilter.builder(from, "now() + 1h").withTimeDim("6m").build();
-			timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:mean", "value:MAX", "duration:quantile__q_0.9"), dataFilter, timeFilter);
+			timeSeriesManager.getTimeSeries(DB_NAME, List.of("value:mean", "value:MAX", "duration:quantile__q_0.9", "duration:QUANTILE__Q_0.9"), dataFilter, timeFilter);
 		}
 		final TimeFilter timeFilter = TimeFilter.builder("-3d", "now()").withTimeDim("1h").build();
 		timeSeriesManager.getClusteredTimeSeries(DB_NAME, new ClusteredMeasure("value:count", Arrays.asList(10, 20)), dataFilter, timeFilter);

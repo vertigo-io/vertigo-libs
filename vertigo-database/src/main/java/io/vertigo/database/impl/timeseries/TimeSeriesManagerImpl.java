@@ -53,7 +53,7 @@ public class TimeSeriesManagerImpl implements TimeSeriesManager {
 	/** Name of a measure, a field, a tag, a filter key or a group by. */
 	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z0-9_.-]+");
 	/** Aggregate function, with its numeric arguments (quantile__q_0.9). */
-	private static final Pattern FUNCTION_PATTERN = Pattern.compile("(count|first|last|max|mean|median|min|mode|percentile|quantile|spread|stddev|sum)(__[A-Za-z]+_-?\\d+(\\.\\d+)?)*", Pattern.CASE_INSENSITIVE);
+	private static final Pattern FUNCTION_PATTERN = Pattern.compile("(count|first|last|max|mean|median|min|mode|percentile|quantile|spread|stddev|sum)(__[a-z]+_-?\\d+(\\.\\d+)?)*", Pattern.CASE_INSENSITIVE);
 	private static final String DURATION_REGEX = "(\\d+(ns|us|ms|s|m|h|d|w|mo|y))+";
 	/** Duration (1h, 6m). */
 	private static final Pattern DURATION_PATTERN = Pattern.compile(DURATION_REGEX);

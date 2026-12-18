@@ -209,7 +209,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 
 	private boolean appendExpression(final StringBuilder query, final DslExpression expressionDefinition, final boolean appendOperator) {
 		final StringBuilder expressionQuery = new StringBuilder();
-		appendQuery(expressionDefinition, expressionQuery, expressionDefinition.getQuery(), appendOperator);
+		appendQuery(expressionDefinition, expressionQuery, expressionDefinition.getQuery());
 		return flushExpressionToQuery(query, expressionDefinition, expressionQuery, appendOperator);
 	}
 
@@ -293,11 +293,11 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 				.append(':');
 	}
 
-	private void appendMultiQuery(final StringBuilder query, final DslBlockQuery dslMultiQueryDefinition, final DslExpression expressionDefinition, final boolean appendOperator) {
+	private void appendMultiQuery(final StringBuilder query, final DslBlockQuery dslMultiQueryDefinition, final DslExpression expressionDefinition) {
 		final boolean flushEveryQuery = expressionDefinition.getMultiField().isPresent();
 		final StringBuilder expressionMultiQuery = new StringBuilder();
 		for (final DslQuery dslQuery : dslMultiQueryDefinition.getQueries()) {
-			appendQuery(expressionDefinition, expressionMultiQuery, dslQuery, appendOperator);
+			appendQuery(expressionDefinition, expressionMultiQuery, dslQuery);
 			if (flushEveryQuery) {
 				flushSubQueryToQuery(query, dslMultiQueryDefinition.getPreBody(), dslMultiQueryDefinition.getPostBody(), true, expressionMultiQuery);
 			}
@@ -309,19 +309,19 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 		}
 	}
 
-	private void appendQuery(final DslExpression expressionDefinition, final StringBuilder expressionQuery, final DslQuery dslQuery, final boolean appendOperator) {
+	private void appendQuery(final DslExpression expressionDefinition, final StringBuilder expressionQuery, final DslQuery dslQuery) {
 		if (dslQuery instanceof DslTermQuery) {
 			if (expressionDefinition.getMultiField().isPresent() && ((DslTermQuery) dslQuery).getPreTerm().isEmpty()) {
 				//recherche compact (multifield et terms optionnels) => on boucle les fields puis les user terms
 				appendCompactFields(expressionQuery, expressionDefinition, dslQuery);
 			} else {
 				//recherche multifield => on boucle les users terms puis les fields
-				appendTermQuery(expressionQuery, (DslTermQuery) dslQuery, expressionDefinition, true, appendOperator);
+				appendTermQuery(expressionQuery, (DslTermQuery) dslQuery, expressionDefinition, true);
 			}
 		} else if (dslQuery instanceof DslBlockQuery) {
-			appendMultiQuery(expressionQuery, (DslBlockQuery) dslQuery, expressionDefinition, appendOperator);
+			appendMultiQuery(expressionQuery, (DslBlockQuery) dslQuery, expressionDefinition);
 		} else if (dslQuery instanceof DslRangeQuery) {
-			appendRangeQuery(expressionQuery, (DslRangeQuery) dslQuery, expressionDefinition, appendOperator);
+			appendRangeQuery(expressionQuery, (DslRangeQuery) dslQuery, expressionDefinition);
 		} else if (dslQuery instanceof DslFixedQuery) {
 			appendFixedQuery(expressionQuery, (DslFixedQuery) dslQuery);
 		} else {
@@ -346,14 +346,13 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 					firstNotEmpty(dslField.getPostBody(), dslMultiField.getPostBody()) + expressionDefinition.getPostBody());
 			//the operator of the expression is written once, before all the fields
 			final StringBuilder fieldQuery = new StringBuilder();
-			appendTermQuery(fieldQuery, (DslTermQuery) dslQuery, monoFieldExpressionDefinition, true, false);
+			appendTermQuery(fieldQuery, (DslTermQuery) dslQuery, monoFieldExpressionDefinition, true);
 			flushExpressionToQuery(query, monoFieldExpressionDefinition, fieldQuery, false);
 			expressionSep = " ";
 		}
 	}
 
-	private void appendTermQuery(final StringBuilder query, final DslTermQuery dslQuery, final DslExpression expressionDefinition, final boolean restrictionsAllowed,
-			final boolean appendOperator) {
+	private void appendTermQuery(final StringBuilder query, final DslTermQuery dslQuery, final DslExpression expressionDefinition, final boolean restrictionsAllowed) {
 		final String fieldName = dslQuery.getTermField();
 		final Object value;
 		if (USER_QUERY_KEYWORD.equalsIgnoreCase(fieldName)) {
@@ -361,7 +360,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 		} else {
 			value = cleanUserCriteria(BeanUtil.getValue(myCriteria, fieldName), dslQuery.getEscapeMode());
 		}
-		appendTermQueryWithValue(value, query, dslQuery, expressionDefinition, restrictionsAllowed, appendOperator);
+		appendTermQueryWithValue(value, query, dslQuery, expressionDefinition, restrictionsAllowed);
 	}
 
 	private static <O> O cleanUserCriteria(final O value, final EscapeMode escapeMode) {
@@ -391,11 +390,11 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 			final StringBuilder query,
 			final DslTermQuery dslQuery,
 			final DslExpression expressionDefinition,
-			final boolean restrictionsAllowed, final boolean appendOperator) {
+			final boolean restrictionsAllowed) {
 		final boolean useBlock;
 		final StringBuilder queryPart = new StringBuilder();
 		if (value instanceof String) { //so not null too
-			useBlock = appendUserStringCriteria(queryPart, dslQuery, expressionDefinition, (String) value, restrictionsAllowed, appendOperator);
+			useBlock = appendUserStringCriteria(queryPart, dslQuery, expressionDefinition, (String) value, restrictionsAllowed);
 		} else if (value instanceof Instant) { //so not null too
 			useBlock = appendSimpleCriteria(queryPart, dslQuery, formatInstant((Instant) value));
 		} else if (value instanceof LocalDate) { //so not null too
@@ -419,12 +418,12 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 
 	}
 
-	private void appendRangeQuery(final StringBuilder query, final DslRangeQuery dslQuery, final DslExpression expressionDefinition, final boolean appendOperator) {
+	private void appendRangeQuery(final StringBuilder query, final DslRangeQuery dslQuery, final DslExpression expressionDefinition) {
 		final DslQuery startQueryDefinition = dslQuery.getStartQueryDefinitions();
 		final DslQuery endQueryDefinition = dslQuery.getEndQueryDefinitions();
 		final StringBuilder startRangeQuery = new StringBuilder();
 		if (startQueryDefinition instanceof DslTermQuery) {
-			appendTermQuery(startRangeQuery, (DslTermQuery) startQueryDefinition, expressionDefinition, false, appendOperator); //no restriction in a range
+			appendTermQuery(startRangeQuery, (DslTermQuery) startQueryDefinition, expressionDefinition, false); //no restriction in a range
 		} else if (startQueryDefinition instanceof DslFixedQuery) {
 			appendFixedQuery(startRangeQuery, (DslFixedQuery) startQueryDefinition);
 		} else {
@@ -433,7 +432,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 		}
 		final StringBuilder endRangeQuery = new StringBuilder();
 		if (endQueryDefinition instanceof DslTermQuery) {
-			appendTermQuery(endRangeQuery, (DslTermQuery) endQueryDefinition, expressionDefinition, false, appendOperator); //no restriction in a range
+			appendTermQuery(endRangeQuery, (DslTermQuery) endQueryDefinition, expressionDefinition, false); //no restriction in a range
 		} else if (endQueryDefinition instanceof DslFixedQuery) {
 			appendFixedQuery(endRangeQuery, (DslFixedQuery) endQueryDefinition);
 		} else {
@@ -515,7 +514,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 			final DslTermQuery dslTermDefinition,
 			final DslExpression expressionDefinition,
 			final String userString,
-			final boolean restrictionsAllowed, final boolean appendOperator) {
+			final boolean restrictionsAllowed) {
 		//in a quoted query pattern, the user criteria is a phrase : its quotes are removed, its brackets are a text (in a phrase, it means the same)
 		final boolean quotedPattern = dslTermDefinition.getPreBody().contains("\"");
 		final boolean quotedTerms = dslTermDefinition.getPreTerm().contains("\"");
@@ -684,7 +683,7 @@ public final class DslListFilterBuilder<C> implements ListFilterBuilder<C> {
 				openBrackets.setLength(last);
 			}
 		}
-		return openBrackets.length() == 0 && !inQuote;
+		return openBrackets.isEmpty() && !inQuote;
 	}
 
 	/**
