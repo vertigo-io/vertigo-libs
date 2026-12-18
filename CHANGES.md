@@ -8,7 +8,7 @@ Running 5.0.0
 more to come :)
 
 
-Running 4.6.0-SNAPSHOT - 2027-XX-XX
+Release 4.6.0 - 2026/12/18
 ----------------------
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-460)
 
@@ -98,8 +98,6 @@ Running 4.6.0-SNAPSHOT - 2027-XX-XX
   - eslint 10.15.0 -> 10.17.0
   - eslint-plugin-vue 10.12.1 -> 10.13.0
   - vitest / @vitest/coverage-v8 4.1.12 -> 5.1.2, jsdom 29.1.1 -> 31.3.0 (tests of vertigo-ui-dsfr)
-
-more to come :)
 
 
 Release 4.5.0 - 2026/11/24
