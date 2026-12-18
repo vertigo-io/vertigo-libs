@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -286,11 +287,11 @@ final class RestQueueServer {
 		try {
 			//take attend qu'un élément soit disponible toutes les secondes.
 			//Poll attend (1s) qu'un élément soit disponible et sinon renvoit null
-			final BlockingQueue<WaitingWorkInfos> workQueue = obtainPolledWorkQueue(workType);
-			if (workQueue == null) {
+			final Optional<BlockingQueue<WaitingWorkInfos>> workQueue = obtainPolledWorkQueue(workType);
+			if (workQueue.isEmpty()) {
 				return null; //too many work types asked by the nodes : no work
 			}
-			final WaitingWorkInfos waitingWorkInfos = workQueue.poll(pullTimeoutInSeconds, TimeUnit.SECONDS);
+			final WaitingWorkInfos waitingWorkInfos = workQueue.get().poll(pullTimeoutInSeconds, TimeUnit.SECONDS);
 			return waitingWorkInfos != null ? waitingWorkInfos.getWorkItem() : null;
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt(); // Preserve interrupt status
@@ -319,13 +320,13 @@ final class RestQueueServer {
 		}
 	}
 
-	/** @return the queue of a work type asked by a node, null if it is not known and there are too many */
-	private synchronized BlockingQueue<WaitingWorkInfos> obtainPolledWorkQueue(final String workType) throws InterruptedException {
+	/** @return the queue of a work type asked by a node, empty if it is not known and there are too many */
+	private synchronized Optional<BlockingQueue<WaitingWorkInfos>> obtainPolledWorkQueue(final String workType) throws InterruptedException {
 		if (!workQueueMap.containsKey(workType) && workQueueMap.size() >= MAX_WORK_QUEUES) {
 			LOG.warn("Too many work types ({}) : work type {} ignored", MAX_WORK_QUEUES, workType);
-			return null;
+			return Optional.empty();
 		}
-		return obtainWorkQueue(workType);
+		return Optional.of(obtainWorkQueue(workType));
 	}
 
 	private synchronized BlockingQueue<WaitingWorkInfos> obtainWorkQueue(final String workType) throws InterruptedException {

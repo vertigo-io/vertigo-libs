@@ -74,7 +74,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * @author mlaroche
  * @deprecated targets Vue 2 : not functional since Vertigo 4.0 (Vue 3), removed in 5.0
  */
-@Deprecated
+@Deprecated(since = "4.6.0", forRemoval = true)
 public final class VuejsSsrFilter extends AbstractFilter implements SimpleDefinitionProvider {
 	private static final int CONNECTION_TIMEOUT_MS = 500;
 	private static final String VUEJS_SSR_CACHE_URL_SUFFIX = "@SSR-";

@@ -29,7 +29,7 @@ import jakarta.servlet.WriteListener;
  * @author npiedeloup
  * @deprecated targets Vue 2 : not functional since Vertigo 4.0 (Vue 3), removed in 5.0
  */
-@Deprecated
+@Deprecated(since = "4.6.0", forRemoval = true)
 class VuejsSsrResponseStream extends ServletOutputStream {
 	private final OutputStream stream;
 
