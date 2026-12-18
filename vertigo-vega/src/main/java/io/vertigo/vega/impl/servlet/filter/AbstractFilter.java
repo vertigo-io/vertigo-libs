@@ -175,7 +175,7 @@ public abstract class AbstractFilter implements Filter {
 	 */
 	protected static final String getPathInApplication(final HttpServletRequest httpRequest) {
 		final String pathInfo = httpRequest.getPathInfo();
-		return pathInfo == null ? httpRequest.getServletPath() : httpRequest.getServletPath() + pathInfo;
+		return (pathInfo == null) ? httpRequest.getServletPath() : (httpRequest.getServletPath() + pathInfo);
 	}
 
 	/**

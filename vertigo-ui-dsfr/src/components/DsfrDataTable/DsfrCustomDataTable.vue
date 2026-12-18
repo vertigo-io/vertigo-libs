@@ -351,7 +351,9 @@ defineExpose({resetCurrentPage})
     </div>
     <div
         v-if="pagination || $slots.pagination || $slots['display-actions']"
-        :class="$slots.pagination ? bottomActionBarClass : ['fr-table__footer', bottomActionBarClass, paginationWrapperClass]"
+        :class="$slots.pagination
+          ? bottomActionBarClass
+          : ['fr-table__footer', bottomActionBarClass, paginationWrapperClass]"
     >
       <slot name="pagination">
         <div
