@@ -73,6 +73,6 @@ public final class RateLimitingHandlerInterceptor implements HandlerInterceptor 
 	 */
 	private static String getPathInApplication(final HttpServletRequest request) {
 		final String pathInfo = request.getPathInfo();
-		return pathInfo == null ? request.getServletPath() : request.getServletPath() + pathInfo;
+		return (pathInfo == null) ? request.getServletPath() : (request.getServletPath() + pathInfo);
 	}
 }
